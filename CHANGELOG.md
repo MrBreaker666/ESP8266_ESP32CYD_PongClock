@@ -1,0 +1,465 @@
+# Changelog
+
+Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie. De nieuwste staat bovenaan.
+Full change history (in Dutch) of the ESP8266 port, newest first.
+
+## Nieuw in v15.45
+
+- Portal weer op een pagina (WiFi en instellingen samen, zoals in v15.27); de aparte "Setup"-pagina uit v15.43 en het geheugenveld op de pagina zijn teruggedraaid. De geheugenmelding blijft in de seriele log.
+
+## Nieuw in v15.44
+
+- Kleinere firmware: de foutopsporingsteksten van de WiFiManager-bibliotheek zijn weggelaten (bouwen met de extra optie `-DWM_NODEBUG`, bijvoorbeeld `--build-property "compiler.cpp.extra_flags=-DWM_NODEBUG"`). Dat scheelt ruim 10 kB flash. Zonder die optie werkt alles hetzelfde, alleen is het bestand groter.
+
+## Nieuw in v15.43
+
+- Portal: de velden (tijdzone, NTP, 12/24 uur, helderheid, portalwachtwoord) staan nu op een eigen pagina "Setup", naast "Configure WiFi". Zo blijft elke pagina klein genoeg voor het werkgeheugen en verschijnen de velden ook na een reset.
+
+## Nieuw in v15.42
+
+- Minder werkgeheugen in gebruik: formaatteksten (snprintf/printf), seriele meldingen, MQTT-namen en korte webpagina's staan nu in flash in plaats van in RAM. Vast RAM-gebruik ging van 70% naar ongeveer 62%, wat meer ruimte laat voor de portal en de webserver.
+- Fabrieksreset wist nu ook de weerinstellingen (bron, plaats, MQTT-topics).
+- De portalpagina toont het vrije geheugen (voor het opsporen van ontbrekende velden) en de seriele log doet dat ook.
+
+## Nieuw in v15.41
+
+- Eerste keer zonder portalwachtwoord: de webpagina toont nu zelf een formulier om een portalwachtwoord te kiezen (8-63 tekens), in plaats van te verwijzen naar de WiFi-portal. Zo kom je ook binnen als de portal de velden niet toont. Werkt alleen zolang er nog geen wachtwoord is.
+
+## Nieuw in v15.40
+
+- Weer (internet): fout opgelost. De klok las maar 160 tekens van het antwoord en bleef dus in de kopregels van wttr.in steken, waardoor er alleen streepjes kwamen. Nu worden de kopregels overgeslagen. Op de webpagina (vouw "Weer-modus") staat nu "Laatste poging" met wat er gebeurde (bijv. ok, geen verbinding, HTTP 301, onbekend antwoord).
+
+## Nieuw in v15.39
+
+- Drie nieuwe modi (na MQTT): Weer, Life en Lava.
+- Weer: links een bewegend weericoontje (zon, maan, wolk, half bewolkt, regen, hoosbui, sneeuw, onweer, mist), rechts de klok en daaronder de temperatuur. Bron kies je op de webpagina (vouw "Weer-modus") of in Home Assistant (select "Weerbron"): Home Assistant/MQTT (topic voor temperatuur en voor weertoestand, bv. rainy/sunny/cloudy) of Internet (wttr.in via gewone HTTP, elke 15 minuten, plaats instelbaar).
+- Life: Conway's Game of Life over het hele scherm, de tijd staat er altijd bovenop; bij stilstand of uitsterven begint een nieuw patroon.
+- Lava: een lavalamp met vier samensmeltende blobs, de tijd staat er leesbaar in het midden.
+- Setup heeft nu modusnummer 16.
+
+## Nieuw in v15.38
+
+- Nieuwjaarsmelding: precies op 1 januari 00:00 vuurwerk (ongeveer 20 s) en daarna de lopende tekst GELUKKIG NIEUWJAAR <jaar>; daarna elk heel uur op 1 januari een kortere versie (ongeveer 30 s). Aan/uit in de webpagina (Weergave) en in Home Assistant (schakelaar "Nieuwjaarsmelding"), met een testknop ("Test nieuwjaar" / "Test nieuwjaarsmelding"). Standaard aan. In de slaapstand alleen als "meldingen tonen tijdens slaapstand" aanstaat. Zit ook in de back-up ("nieuwjaar").
+
+## Nieuw in v15.37
+
+- Kerst-modus: de lichtjes in de boom twinkelen niet meer. Het zijn nu vaste gaatjes (weggelaten ledjes) in de boom, zodat het rustig blijft. Alleen de sneeuw beweegt nog.
+
+## Nieuw in v15.36 / v15.35
+
+- Snake speelt nu echt: de slang eet appeltjes en wordt steeds langer (tot 40). Drie seconden voor de nieuwe minuut (vanaf seconde 57) loopt hij tegen zijn eigen lijf aan, "gaat af" en knippert tot de nieuwe minuut begint. Dan komt de nieuwe tijd en begint een nieuw spel met een korte slang.
+
+## Nieuw in v15.34
+
+- MQTT-modus: elke van de 4 waarden heeft een **Aan/uit**-schakelaar; alleen waarden die aan staan komen aan bod. Het **wisselinterval** (2-255 seconden, standaard 4) bepaalt hoe lang een waarde blijft staan voor de volgende komt, in vaste volgorde 1-2-3-4 of (schakelaar **Willekeurige volgorde**) willekeurig. Bij scrollen blijft een tekst in elk geval tot hij een keer helemaal voorbij is. In Home Assistant: 4 schakelaars "MQTT waarde 1-4", "MQTT wisselinterval" en "MQTT willekeurige volgorde" (33 entiteiten). Instellingen van v15.33 blijven bewaard (alle waarden staan dan aan).
+
+## Nieuw in v15.33
+
+- MQTT-modus opnieuw ingedeeld: de kleine klok staat rechtsboven en links ervan het label (**Prefix**, max 7 tekens, in het kleine lettertype); daaronder de waarde met **Suffix** (de tekst achter de waarde).
+- Weergave **Klein** (12 tekens op regel 2) of **Scrollend** (grote letters; tekst langer dan 8 tekens loopt door het scherm, met instelbare snelheid in pixels per seconde). Instellen op de webpagina en in Home Assistant (select "MQTT weergave", number "MQTT scrolsnelheid"; nu 27 entiteiten).
+- De instellingen van v15.32 worden overgenomen (de oude "tekst ervoor" wordt de Prefix en past tot 5 tekens).
+
+## Nieuw in v15.32
+
+- MQTT-modus: per waarde (4 stuks) stel je op de webpagina (Home Assistant (MQTT) > MQTT-modus: waarden) een eigen **topic** in waarop de klok luistert, met **tekst ervoor en erna**, een optionele **JSON-sleutel** en het aantal **decimalen**. De payload wordt live onder de klok getoond (bijv. `Nu 1234 W`). Waarden op een eigen topic verouderen niet. De topics `<voorvoegsel>/waardeN/set` blijven werken.
+
+## Nieuw in v15.31
+
+- Het MQTT-voorvoegsel van de klok (`pongklok_xxxxxx`, hangt af van de chip) staat nu op de webpagina (Status en onder Home Assistant (MQTT)) en in Home Assistant als sensor "MQTT-voorvoegsel" (diagnostisch). 25 entiteiten.
+
+## Nieuw in v15.30
+
+- Nieuwe modus **MQTT** (modus 12, Setup is nu 13): de kleine klok bovenaan en daaronder een waarde die je via MQTT instuurt, bijvoorbeeld de buitentemperatuur. Topics: `<voorvoegsel>/waarde1/set` t/m `waarde4/set` met een tekst van maximaal 8 tekens (bijv. `21.5�C`). Bij meer waarden wisselen ze elke 4 seconden; een lege tekst haalt een waarde weg; een waarde die 30 minuten niet vernieuwd is verdwijnt vanzelf. Zonder waarden staat de klok in het midden.
+
+## Nieuw in v15.29
+
+- Nieuwe modus **Kerst** (modus 11, Setup is nu 12): links een kerstboom met twinkelende lichtjes, rechts de kleine klok, en over het hele scherm valt sneeuw. Sneeuw blijft onderaan liggen als een laagje (maximaal 2 rijen) en smelt na een tijdje weer weg. Beweegt alleen als de icoontjes mogen bewegen (instelling "Icoontjes bewegen"); de tijd klopt altijd. Ook te kiezen in web en Home Assistant.
+
+## Nieuw in v15.28
+
+- Nieuwe modus **Snake** (modus 10, Setup is nu 11): de kleine klok in het midden en eromheen een slang die appeltjes opeet en daarvan langer wordt. Is hij vol, dan krimpt hij en begint het opnieuw. Beweegt alleen als de icoontjes mogen bewegen (instelling "Icoontjes bewegen"); de tijd klopt altijd. Ook te kiezen in web en Home Assistant.
+
+## Nieuw in v15.27
+
+- Op de klok (knop A, modi wisselen): keuze **Adres** tussen Pac-Man en Setup, toont het IP-adres ~8 seconden zonder herstart.
+
+## Nieuw in v15.26
+
+- Pac-Man-modus (uurwisseling): na de botsing loopt de winnaar (Pac of spook) het scherm volledig uit, in plaats van halverwege te verdwijnen.
+
+## Nieuw in v15.25
+
+- Matrix-modus: 5 seconden intro met echte Matrix-tekens (katakana-stijl, spaarzaam), daarna weer de klassieke puntjes-regenklok zoals in v15.21.
+
+## Nieuw in v15.24
+
+- Matrix-modus: regen veel ijler (minder stromen, kortere staarten, meer ruimte tussen tekens).
+
+## Nieuw in v15.23
+
+- Matrix-modus: de regen gebruikt echte Matrix-achtige tekens (katakana-stijl) in plaats van alleen puntjes; ontcijferen van de tijd ook met die tekens.
+- Pac-Man-modus: na elke wissel (zeker bij een nieuw uur) wordt de tijd opnieuw uit de RTC gezet, zodat nooit een verkeerd uur blijft staan.
+
+## Nieuw in v15.22
+
+- Matrix-modus: bij het starten eerst ~3 seconden volle Matrix-regen over het hele scherm (met flitsende tekens), daarna ontcijfert de tijd in het midden.
+
+## Nieuw in v15.21
+
+- Random: per modus in- of uitschakelen welke modi meedoen (web: checkboxes; Home Assistant: tekstveld met kommagescheiden namen). Standaard alle modi.
+
+## Nieuw in v15.20
+
+- Random-interval: compactere invoervelden op de webpagina; minimum verlaagd naar 1 minuut (was 15).
+
+## Nieuw in v15.19
+
+- Random-interval als uren:minuten (zoals de timer), minimaal 15 minuten en maximaal 24 uur. Op de webpagina en via Home Assistant (MQTT-number in minuten). Standaard 3:00. De modus wisselt op minuuttniveau.
+
+## Nieuw in v15.18
+
+- Random-modus: interval is instelbaar (elk uur tot elke 24 uur) op de webpagina en via Home Assistant (MQTT-select "Random-interval"). Standaard elke 3 uur.
+
+## Nieuw in v15.17
+
+- Pac-Man-modus: de nieuwe tijd wordt in dezelfde richting getekend als Pac-Man at (van links naar rechts of van rechts naar links).
+
+## Nieuw in v15.16
+
+- Optie **Datum automatisch tonen** (om de 10-15 minuten): aan/uit op de webpagina (Klok → Weergave) en via Home Assistant (MQTT-switch "Datum automatisch tonen"). Standaard aan. Handmatig tonen met knop B of de knop "Toon datum" blijft altijd werken.
+
+## Nieuw in v15.15
+
+- Pac-Man-modus: Pac-Man eet de tijd op *vóór* de minuutwisseling (rond seconde 50), daarna ~5 seconden lege gangen, en de nieuwe tijd wordt precies bij de nieuwe minuut getekend.
+- Bij de overgang van :59 naar :00 komt er een spookje van de andere kant. Soms eet Pac-Man het spookje, soms wordt Pac-Man opgegeten en sterft hij (met sterf-animatie).
+- Invader-modus: de oude figuurtjes (robot, eend, raket) zijn vervangen door de drie klassieke Space Invaders (squid, crab, octopus), elk met twee animatieframes.
+
+## Nieuw in v15.13
+
+- Nieuwe modus "Pac-Man" (toen nog "Doolhof"): de kleine klok midden in een doolhof. Bij elke nieuwe minuut komt Pac-Man binnen en eet de punten van de tijd op; 5 seconden nadat hij uit beeld is worden de punten van de nieuwe tijd een voor een getekend. Af en toe komt er een spookje door de opening naar binnen. In de slaapperiode verandert de tijd zonder animatie.
+
+## Nieuw in v15.12
+
+- Nieuwe modus "Domino": drie dominostenen. Links het uur (1-12), dan de tientallen minuten en de minuten. Het totaal aantal stippen op een steen is het getal (bijv. 5 = 3 + 2 stippen). Het uur is altijd 12-uurs.
+
+## Nieuw in v15.11
+
+- Home Assistant: keuzelijst "Slaapstand soort" (scherm uit, gedimd, klok klein), zelfde als op de webpagina.
+
+## Nieuw in v15.10
+
+- Webpagina, Slaapstand: elke wijziging werkt meteen; de knop "Opslaan" is weg.
+
+## Nieuw in v15.9
+
+- Webpagina, Klok > Weergave: elke keuze werkt meteen; de knop "Toepassen" is weg.
+
+## Nieuw in v15.8
+
+- "Icoontjes bewegen" is een keuzelijst (nooit, buiten de slaapperiode, altijd), op de webpagina en in Home Assistant.
+
+## Nieuw in v15.7
+
+- Home Assistant: keuzelijst "Speciale dagen tonen" (niet, elke 5 of 10 minuten, elk kwartier, elk half uur, elk uur).
+
+## Nieuw in v15.6
+
+- Webpagina: de statuslabels bovenaan zijn klikbaar. WiFi gaat naar Systeem > Status, NTP naar Tijd > Synchronisatie en Home Assistant naar Systeem > Home Assistant (MQTT).
+
+## Nieuw in v15.5
+
+- Webpagina: sta je in het veld van "Melding versturen" of bij een speciale dag, dan verschijnt onderaan een balk met de icoontjes, getekend zoals op de klok. Een tik zet het icoontje op de plek van de cursor.
+- Typ `{` en een paar letters: passende icoontjes worden voorgesteld (tik, Enter of Tab; pijltjes omhoog/omlaag kiezen). Esc sluit de balk.
+- Past een icoontje niet meer in het veld, dan staat dat in de balk.
+
+## Nieuw in v15.4
+
+- Webpagina: de helderheid wordt meteen toegepast als je de schuif loslaat, zonder "Toepassen". De andere instellingen in dat blok pas je nog toe met "Toepassen".
+
+## Nieuw in v15.3
+
+- Webpagina (Systeem > Status): signaalstaafjes bij het WiFi-signaal. Groen: -60 dBm of sterker (4, uitstekend) en tot -67 (3, goed); oranje: tot -75 (2, matig); rood: zwakker (1, slecht). Ververst elke minuut mee met de tijd.
+
+## Nieuw in v15.2
+
+- Speciale dagen instellen in Home Assistant, via het veld "Speciale dag invoeren" op de apparaatpagina:
+  - `30-11 Pieter is jarig {cadeau}` voegt de dag toe, of wijzigt hem als de datum al bestaat.
+  - `30-11` zonder tekst wist die dag.
+- Sensor "Speciale dag antwoord" meldt wat er gebeurd is. Sensor "Speciale dagen" toont het aantal; de hele lijst staat in het attribuut `dagen`.
+- Via Home Assistant is er een regel per datum (de webpagina kan er meer per datum).
+- De kop van de webpagina toont de naam van de klok met de firmwareversie.
+
+## Nieuw in v15.1
+
+- De webpagina belast de klok veel minder: tijd ophalen bij openen en daarna eens per minuut, nooit twee verzoeken tegelijk, na een mislukte poging steeds langer wachten (15 s tot 2 min). Na elk antwoord wordt de verbinding gesloten.
+- Is de klok niet bereikbaar, dan worden NTP en Home Assistant grijs.
+- Nieuwe knop "Klok herstarten" in Home Assistant (werkt ook als de webpagina niet reageert; de eerste 10 s na het verbinden doet hij niets).
+
+## Nieuw in v15.0
+
+- Nieuwe webpagina: bovenaan een klok die per seconde meeloopt (de tijd van de klok zelf) met de status van WiFi, NTP en Home Assistant.
+- Vier tabbladen: Klok, Meldingen, Tijd en Systeem. Weinig gebruikte blokken zijn ingeklapt; aan/uit zijn schakelaars; icoontjes zet je met een tik in de melding.
+
+## Nieuw in v14.12
+
+- Hersteld: bij Pong kon de stand een minuut achterblijven (twee fouten uit de originele code): de bal ging al uit op seconde 59, of het batje dat moest missen raakte de bal op hoogte 8 toch.
+
+## Nieuw in v14.11
+
+- Home Assistant: sensor "Kloktijd" (datum en tijd van de klok, elke minuut bijgewerkt) en "Tijdzone" (bij Diagnose).
+- Knop "NTP sync" in Home Assistant en op de webpagina (onder Status). Maximaal 1 keer per 15 seconden.
+
+## Nieuw in v14.10
+
+- Webpagina (Status): "Laatste NTP" en "Volgende NTP" met datum en tijd.
+- Home Assistant: sensoren "NTP laatste sync" en "NTP volgende sync" (bij Diagnose op de apparaatpagina). Bij geen WiFi of een mislukte poging is de volgende keer "onbekend".
+- De klok haalt de tijd elk uur op (NTP_INTERVAL_MS in config.h).
+
+## Nieuw in v14.9
+- Optie **Pong knipper op score**: na een punt knippert het nieuwe getal van de scorende kant
+  3 keer (meestal de minuten; op het hele uur de uren). Daarna gaat de volgende bal pas weg.
+- Aan/uit op drie plekken: webpagina (Klok), Home Assistant (schakelaar "Pong knipper op score")
+  en het knoppenmenu (Setup > Knipper). Standaard uit; zit ook in de back-up.
+- Tijdens de slaapperiode knippert er niets.
+
+## Nieuw in v14.8
+- Bovenste regel van het timerscherm (ook bij "TIJD"): "TIMER" links en rechts de tijd als uu:mm,
+  met een stilstaande dubbele punt. Eerder stonden uren en minuten aan weerszijden van "TIMER".
+
+## Nieuw in v14.7
+- HT_BIT_DELAY_US staat standaard op 3 (was 5): het display wordt sneller aangestuurd. Geeft het
+  beeld storingen, zet de waarde in config.h dan hoger.
+
+## Nieuw in v14.6
+- **Bewegende icoontjes** in meldingen en bij speciale dagen: de bel luidt, het hart klopt, de auto
+  rijdt voorbij, enzovoort (lus van 2,4 s, bij grote en kleine letters). Bij "TIJD" luiden de
+  belletjes.
+- Keuze op de webpagina (Meldingen > Icoontjes bewegen) en in Home Assistant: nooit, buiten de slaapperiode (standaard)
+  of altijd. Zit ook in de back-up.
+- Alleen bij "altijd" bewegen de icoontjes ook in de slaapperiode.
+- Instellingen blijven geldig.
+
+## Nieuw in v14.5
+- Slaapsoort Scherm uit: in plaats van een puntje in het midden (2x2) brandt nu precies 1 punt in de
+  rechteronderhoek.
+
+## Nieuw in v14.4
+- **Alle tijdzones** op de webpagina (Tijdbron): 142 keuzes met de namen en volgorde van Windows.
+  De regels voor zomer- en wintertijd komen uit tzdata 2026.6; verandert een land zijn regels, dan is
+  een nieuwe versie nodig.
+- De portal toont een korte lijst (19 veelgebruikte zones plus je huidige keuze): voor de hele lijst is
+  daar te weinig geheugen.
+- Je gekozen tijdzone en andere instellingen blijven geldig.
+- Groenland: de overgang naar zomertijd valt een uur later dan officieel (1 nacht per jaar).
+- Havana: Cuba houdt eenmalig de zomertijd tot 7 november 2027. Tot half maart 2027 loopt de klok daar
+  een uur achter.
+
+## Nieuw in v14.3
+**Icoontjes** in meldingen, in de Meldingtekst en bij speciale dagen. Zet de naam tussen accolades
+(`{bel} Deurbel`) of gebruik de emoji (`🔔 Deurbel`). Een onbekende naam verschijnt als gewone tekst.
+
+| Code | Icoontje | Emoji |
+|---|---|---|
+| `{bel}` | belletje | 🔔 |
+| `{hart}` | hart | ❤️ |
+| `{mail}` | envelop (ook `{envelop}`, `{post}`) | ✉️ 📧 |
+| `{smiley}` | blij gezicht (ook `{blij}`) | 🙂 😀 |
+| `{sip}` | sip gezicht (ook `{verdrietig}`) | 🙁 😢 |
+| `{huis}` | huis (ook `{thuis}`) | 🏠 |
+| `{telefoon}` | telefoonhoorn (ook `{tel}`) | 📞 📱 |
+| `{letop}` | waarschuwing (ook `{let op}`, `{waarschuwing}`) | ⚠️ |
+| `{vink}` | vinkje (ook `{ok}`) | ✅ ✔️ |
+| `{kruis}` | kruis (ook `{fout}`) | ❌ |
+| `{ster}` | ster | ⭐ |
+| `{muziek}` | muzieknoot | 🎵 |
+| `{koffie}` | kop koffie | ☕ |
+| `{cadeau}` | cadeau (ook `{taart}`) | 🎁 🎂 |
+| `{zon}` | zon | ☀️ |
+| `{regen}` | regenwolk (ook `{wolk}`) | 🌧️ ☁️ |
+| `{auto}` | auto | 🚗 |
+| `{was}` | wasmachine | 🧺 👕 |
+| `{vuilnis}` | prullenbak (ook `{afval}`) | 🗑️ |
+| `{eten}` | vork en mes | 🍴 🍽️ |
+
+- Bij grote letters is een icoontje 7x7 punten, bij kleine letters 5x5. Het telt als twee letters.
+- Bij "TIJD" (timer afgelopen) staat links en rechts een belletje.
+- Voorbeeld in een automatisering:
+
+  ```yaml
+  - action: notify.send_message
+    target:
+      entity_id: notify.pong_klok_melding
+    data:
+      message: "{was} De was is klaar"
+  ```
+- Instellingen blijven geldig.
+
+## Nieuw in v14.2
+- Verbinden met WiFi gaat nu op dezelfde manier als in de portal. Bij het opstarten wacht de klok
+  30 s, met halverwege een tweede poging; daarna blijft hij het elke minuut opnieuw proberen.
+- Lukt het niet, dan staat er 6 s "GEEN WIFI" met de reden en de foutcode:
+  NIET GEZIEN (netwerk niet gevonden), SLEUTEL FOUT (meestal wachtwoord of zwak signaal),
+  GEWEIGERD (access point weigert), SIGNAAL WEG, TE TRAAG (geen antwoord of geen IP-adres).
+
+## Nieuw in v14.1
+- Tijdens de timer blijft de klok zichtbaar in de bovenste regel (indeling aangepast in v14.8).
+  Kort op een knop drukken doet niets meer; 1,5 s vasthouden stopt de timer.
+- De kookwekker heet nu **Timer**. Bestaande entiteit-ID's in Home Assistant blijven gelijk.
+- Nieuw in Home Assistant: **Timer seconden**, om een timer van elders te volgen (bijv. Alexa).
+  Voorbeeld met de integratie Alexa Media Player (pas de twee entiteit-ID's aan):
+
+      alias: Alexa-timer op de Pong Klok
+      mode: restart
+      triggers:
+        - trigger: state
+          entity_id: sensor.keuken_next_timer
+          to:
+      actions:
+        - variables:
+            t: "{{ as_timestamp(states('sensor.keuken_next_timer'), 0) }}"
+            s: "{{ (t - as_timestamp(now())) | round(0) | int }}"
+        - action: number.set_value
+          target:
+            entity_id: number.pong_klok_timer_seconden
+          data:
+            value: "{{ s if 0 < s <= 10800 else 0 }}"
+
+## Nieuw in v14
+- **Updaten via WiFi:** webpagina > Firmware bijwerken > kies een `.bin` > Update. Instellingen blijven bewaard.
+  Een `.bin` maak je in de Arduino IDE met Sketch > Export Compiled Binary (map `build`).
+  **Na het flashen via USB eerst de stroom er even af halen**, anders kan de herstart na de eerste
+  update blijven hangen (bekende ESP8266-eigenschap).
+- **Back-up:** instellingen downloaden als tekstbestand en terugzetten, ook op een andere klok.
+  Zonder wachtwoorden; de naam wordt alleen overgenomen als je dat aanvinkt.
+- **Kookwekker** (1 s t/m 180 min): via de webpagina, of in Home Assistant met "Kookwekker" (minuten,
+  0 = stoppen). Knop kort = 5 s de tijd, 1,5 s vasthouden = stoppen. Is de tijd om, dan 60 s "TIJD" met
+  knipperende rand; "Kookwekker klaar" staat dan aan. De klok heeft geen geluid. Niet bewaard na herstart.
+
+       - action: number.set_value
+         target:
+           entity_id: number.pong_klok_kookwekker
+         data:
+           value: 10
+
+## Nieuw in v13.2
+- Tijdzone kiezen uit een lijst, met een vinkje voor automatische zomer-/wintertijd (webpagina en portal).
+  Er hoeft geen technische (POSIX) tekst meer ingevuld te worden.
+
+## Nieuw in v13.1
+- **Matrix**-modus: digitale regen met de tijd in het midden; nieuwe cijfers "ontcijferen" zich.
+  Snelheid: `MATRIX_FRAME_MS` in config.h (hoger = rustiger).
+
+## Nieuw in v13
+- **Eigen naam per klok** (webpagina > Naam van de klok). "Keuken" geeft in Home Assistant het apparaat
+  Keuken en het adres http://pongklok-keuken.local. Zonder naam: Pong Klok en http://pongklok.local.
+  Al bestaande entiteit-ID's in Home Assistant veranderen niet mee.
+- **Vier meldingsstijlen**, te kiezen op de webpagina en in Home Assistant (Meldingstijl):
+
+  | Stijl | Rand | Tekst |
+  |---|---|---|
+  | Knipperen | geen | knippert |
+  | Rand | brandt | brandt |
+  | Rand + knipperende tekst | brandt | knippert |
+  | Knipperende rand | knippert | brandt |
+
+  Binnen de rand passen 1 regel grote letters (7 tekens) of 2 regels kleine letters (11 tekens).
+- **Meldingtekst**: typ in Home Assistant een melding op de apparaatpagina en druk op Enter.
+
+Stijl kiezen en melden vanuit een automatisering (controleer de entiteitnamen):
+
+       - action: select.select_option
+         target:
+           entity_id: select.pong_klok_meldingstijl
+         data:
+           option: "Knipperende rand"
+       - action: notify.send_message
+         target:
+           entity_id: notify.pong_klok_melding
+         data:
+           message: "Eten!"
+
+## Nieuw in v12.3
+- Slaapsoort Scherm uit: het puntje in het midden knippert niet meer.
+
+## Nieuw in v12.2
+- Klok klein: de dubbele punt knippert niet meer.
+
+## Nieuw in v12.1
+- Modus Cijfers: de dubbele punt knippert nu per seconde, net als bij Invader.
+- Slaapsoort **Klok klein**: kleine cijfers op de laagste helderheid (instellen op de webpagina).
+
+## Nieuw in v12
+- **Invader**-modus: tijd bovenin, onderin loopt een figuurtje (robot, eend of raket) heen en weer.
+- **Slaapstand**: scherm uit met een stil puntje, gedimd of klok klein. Instellen via de webpagina of Setup > Slaap.
+- **Speciale dagen**: tot 20 datums met eigen tekst (max. 36 tekens).
+- **Webinterface**: http://pongklok.local of het IP-adres (Setup > Adres). Gebruiker `admin`,
+  wachtwoord = je portalwachtwoord. WiFi blijft daarom nu aan.
+- **Home Assistant** via MQTT (uit zolang er geen broker is ingevuld).
+- Hersteld: de menu's Tijd en Licht konden een watchdog-reset geven; de modus Cijfers schreef buiten het
+  beeldgeheugen.
+
+## Home Assistant
+1. Installeer in Home Assistant de app Mosquitto broker en de MQTT-integratie; maak een gebruiker voor de klok.
+2. Vul op de webpagina van de klok broker (IP-adres), poort 1883, gebruiker en wachtwoord in.
+3. Het apparaat **Pong Klok** verschijnt vanzelf met: Melding, Modus, Helderheid, Random, Slaapstand, Toon datum.
+4. Melding sturen vanuit een automatisering:
+
+       action: notify.send_message
+       target:
+         entity_id: notify.pong_klok_melding
+       data:
+         message: "De wasmachine is klaar"
+
+   Controleer de naam van de entiteit in Home Assistant. De melding: scherm leeg, 30 seconden knipperen,
+   terug naar de modus. Een knop drukt hem weg; een nieuwe melding vervangt de oude.
+   Lange meldingen (tot 144 tekens) wisselen per pagina; accenten worden weggelaten.
+
+## Installeren
+1. Arduino IDE, Boards Manager: "esp8266 by ESP8266 Community", board "LOLIN(WEMOS) D1 R2 & mini".
+2. Library Manager: installeer **WiFiManager** van **tzapu** (getest met compileren: 2.0.17)
+   en **PubSubClient** van **Nick O'Leary** (2.8).
+3. Map `pongclock_esp8266` openen en uploaden. Er hoeven geen WiFi-gegevens in de code.
+
+## Eerste keer
+Het scherm toont `WIFI AP / PONGCLOCK-SETUP`. Verbind met je telefoon met het netwerk
+**PongClock-Setup**; de instelpagina opent vanzelf (anders: http://192.168.4.1).
+Kies "Configure WiFi", vul je netwerk en wachtwoord in, kies een **portalwachtwoord**
+(minimaal 8 tekens) en sla op. Knop A of B sluit de portal; na 3 minuten zonder
+activiteit sluit hij vanzelf.
+
+## Startscherm
+Knoppen NIET vasthouden bij het inschakelen (D3/D4 zijn opstartpinnen). Wacht op het scherm.
+
+| 3 seconden vasthouden | Actie |
+|---|---|
+| A | Setupmenu |
+| B | WiFi wissen en portal openen (wachtwoord en instellingen blijven) |
+| A + B | Fabrieksreset: alles wissen en herstarten |
+
+Wachtwoord vergeten? Doe de fabrieksreset.
+
+## Goed om te weten
+- Tijd: NTP (ververst elk uur). Blijft NTP 2,5 uur uit, dan volgt de klok de DS3231 (als die er is) en
+  probeert hij elke 5 minuten opnieuw. De klok werkt ook zonder WiFi en zonder Home Assistant.
+- Instellingen van v11 blijven behouden (niet kiezen voor "Erase Flash: All Flash Contents").
+  Ga je terug naar een oudere versie, dan gaan de nieuwe v12-instellingen verloren.
+- De webpagina gebruikt gewoon http: gebruik hem alleen in je eigen netwerk en zet poort 80 niet open naar internet.
+- Alles wissen kan alleen op de klok zelf (A + B bij het opstarten).
+- Vul je in de portal een verkeerd WiFi-wachtwoord in, dan wordt dat wel opgeslagen:
+  probeer opnieuw in de portal, of gebruik later B of Setup > WiFi.
+- Staan er van een eerdere sketch nog WiFi-gegevens op de D1 mini, dan opent de portal niet
+  vanzelf en is er nog geen portalwachtwoord: doe eerst de fabrieksreset.
+- Direct na een upload via USB kan een herstart blijven hangen (bekende ESP8266-eigenschap):
+  haal dan even de spanning eraf.
+
+## Bedrading
+| Functie            | D1 mini |
+|--------------------|---------|
+| DATA               | D7      |
+| WR                 | D5      |
+| CS paneel 1        | D6      |
+| CS paneel 2        | D0      |
+| Knop A -> GND      | D3      |
+| Knop B -> GND      | D4      |
+| DS3231 SDA / SCL   | D2 / D1 (optioneel) |
+| Voeding panelen    | 5V (eigen voeding, GND gemeenschappelijk) |

@@ -1,0 +1,84 @@
+# ESP8266 Pong Klok
+
+Een LED-matrixklok met WiFi voor de **Wemos D1 mini (ESP8266)** en twee **Sure Electronics 2416**-panelen (HT1632C, 48x16). Het is een port en forse uitbreiding van de **Pong Clock v5.1 van Nick Hall** (oorspronkelijk voor een Arduino Nano), met een WiFi-portal, NTP-tijd, een webinterface, updates via WiFi en koppeling met Home Assistant via MQTT.
+
+![Alle weergavemodi](docs/images/overview.png)
+
+*De plaatjes hierboven zijn uit de firmware gerenderd in een simulator (amberkleurige leds), geen foto's.*
+
+[English version: README.md](README.md)
+
+## Functies
+
+- **16 weergavemodi plus een setupmenu:** Normaal, Pong, Cijfers, Woorden (woordklok), Schuif, Hussel (jumble), Invader, Matrix, Domino, Pac-Man, Snake, Kerst, MQTT-waarden, Weer, Life en Lava. Een willekeurige stand kan automatisch wisselen.
+- **WiFi instellen via een portal** (WiFiManager): geen WiFi-gegevens in de code.
+- **Tijd via NTP** met alle tijdzones (142 keuzes, tzdata 2026.6) en automatisch zomer-/wintertijd; een DS3231 kan als reserve dienen.
+- **Webinterface** op `http://pongklok.local` (gebruiker `admin`, wachtwoord = je portalwachtwoord): instellingen, meldingen, speciale dagen, timer, back-up en **firmware bijwerken via WiFi**.
+- **Home Assistant via MQTT** met automatische aanmelding: modus, helderheid, meldingen, timer, speciale dagen, weerbron en meer.
+- **Meldingen** met vier randstijlen en bewegende icoontjes (`{bel}`, `{hart}`, `{mail}` ... zie `docs/images/notification-icons.png`).
+- **Speciale dagen** (tot 20 datums met eigen tekst), een **timer**, een **slaapstand** (uit, gedimd of kleine klok) en een **Nieuwjaar**-show met vuurwerk en lopende tekst.
+- **Weer-modus:** icoon, klok en temperatuur. Bron: je eigen Home Assistant/MQTT-topics of het internet (wttr.in).
+- **Life** (Game of Life) en **Lava** (lavalamp), waarbij de tijd leesbaar blijft.
+- Instellingen staan in EEPROM; werkt zonder internet, behalve tijd en weer.
+
+## Hardware
+
+| Onderdeel | Opmerking |
+|---|---|
+| Wemos D1 mini (ESP8266) | elke D1 mini met de standaard pinout |
+| 2 x Sure Electronics 2416 (HT1632C) ledpaneel | samen 48x16 pixels, doorgelust |
+| 74AHCT125 niveauomzetter | de ESP8266 is 3,3 V, de panelen willen 5 V op DATA/WR/CS |
+| 2 knoppen, optioneel DS3231 | A = D3, B = D4 |
+| 5 V-voeding (USB-C/PD-module) met PTC-zekering | de panelen werken op 5 V |
+
+Aansluitingen:
+
+| D1 mini | Functie |
+|---|---|
+| D5 | WR |
+| D7 | DATA |
+| D6 | CS1 |
+| D0 | CS2 |
+| D3 / D4 | knop A / B naar GND |
+| D2 / D1 | SDA / SCL (optionele DS3231) |
+
+Een draagprint (72 x 60 mm, 2 lagen, doorsteekcomponenten) met niveauomzetter, zekering en TVS-diode staat in [`hardware/pcb`](hardware/pcb); de onderdelenlijst staat in [`hardware/README.md`](hardware/README.md). Een kleine paneeltest staat in [`tools/panel_test`](tools/panel_test). Het printontwerp is met een script gegenereerd en gecontroleerd op afstand en kortsluiting, maar beschouw het als niet geverifieerd tot je er een gebouwd hebt.
+
+## Bouwen en flashen
+
+1. Installeer de **ESP8266 Arduino core 3.1.2** (bord: *LOLIN(WEMOS) D1 R2 & mini*) en de bibliotheken **WiFiManager 2.0.17** (tzapu) en **PubSubClient 2.8**.
+2. Open `firmware/pongclock_esp8266/pongclock_esp8266.ino` (de mapnaam moet gelijk blijven aan de sketchnaam).
+3. Optioneel: voeg `-DWM_NODEBUG` toe aan de compileropties om de debugteksten van WiFiManager weg te laten (ruim 10 kB minder flash).
+4. Upload via USB. **Haal na de eerste USB-flash eenmaal de stroom eraf en weer erop** voordat je updates via de webpagina gebruikt.
+
+Latere updates: webinterface > *Firmware bijwerken* > kies een `.bin` (Arduino IDE: *Sketch > Export Compiled Binary*). Zonder USB kan het ook via TX/RX met een 3,3 V USB-seriële adapter: houd D3 (GPIO0) aan GND tijdens het opstarten en gebruik `esptool.py --baud 115200 write_flash 0x0 firmware.bin`.
+
+## Eerste keer starten
+
+1. Op het startscherm: **A** = setupmenu, **B** = WiFi wissen, **A+B (3 s)** = fabrieksreset.
+2. Zonder opgeslagen WiFi opent de klok het netwerk **PongClock-Setup**. Verbind (telefoon of laptop), open `http://192.168.4.1`, kies je netwerk en sla op.
+3. Open `http://pongklok.local`. Op een nieuwe klok is er nog geen portalwachtwoord: de pagina vraagt je er een te kiezen (8-63 tekens), en daarna log je in als `admin`.
+
+> **Bekend probleem:** op sommige exemplaren verschijnen de extra velden in de portal (tijdzone, NTP, 12/24 uur, helderheid, portalwachtwoord) na een fabrieksreset niet, waarschijnlijk omdat de pagina te groot is voor het vrije geheugen. Het WiFi-deel werkt altijd en op de webpagina kun je het wachtwoord en alle andere instellingen kiezen.
+
+## Home Assistant
+
+Vul de MQTT-broker in op de webpagina. De klok meldt zichzelf aan via MQTT-discovery, met een apparaatnaam van de eigen kloknaam (standaard *Pong Klok*, adres `pongklok.local`). De volledige lijst entiteiten en voorbeelden voor automatiseringen staat in [CHANGELOG.md](CHANGELOG.md) (kop *Home Assistant* en de notities bij v13 en v14).
+
+## Indeling
+
+```
+firmware/pongclock_esp8266/   Arduino-sketch (.ino-bestanden worden samengevoegd: hoofdbestand eerst, dan alfabetisch)
+hardware/pcb/                 draagprint: generatorscript, voorbeeld, Gerbers
+tools/panel_test/             losse test voor de paneelbedrading
+docs/images/                  schermafbeeldingen uit de firmware
+CHANGELOG.md                  volledige geschiedenis (Nederlands)
+```
+
+## Dank en licentie
+
+- Gebaseerd op de **Pong Clock v5.1 van Nick Hall** (https://123led.wordpress.com/), onder de GPL, met het kleine-lettertype van Richard Shipman zoals vermeld in zijn release notes.
+- Bibliotheken: WiFiManager (tzapu), PubSubClient (Nick O'Leary).
+- ESP8266-port en uitbreidingen door Gerard, samen gemaakt met Claude (Anthropic).
+
+Het origineel van Nick Hall zegt "Distributed under the terms of the GPL" zonder een versie te noemen. Deze repository wordt verspreid onder de **GNU General Public License v3** (zie [LICENSE](LICENSE)). Deel je een aangepaste versie, houd haar dan onder de GPL en vermeld Nick Hall.

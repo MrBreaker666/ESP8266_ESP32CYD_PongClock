@@ -1,0 +1,84 @@
+# ESP8266 Pong Clock
+
+A WiFi-connected LED matrix clock for the **Wemos D1 mini (ESP8266)** with two **Sure Electronics 2416** (HT1632C, 48x16) panels. It is a port and large extension of **Nick Hall's Pong Clock v5.1** (originally for an Arduino Nano), with a captive WiFi portal, NTP time, a web interface, over-the-air updates and Home Assistant integration over MQTT.
+
+![All display modes](docs/images/overview.png)
+
+*The pictures above are rendered from the firmware in a simulator (amber LEDs), not photographs.*
+
+[Nederlandse versie: README.nl.md](README.nl.md)
+
+## Features
+
+- **16 display modes plus a setup menu:** Normal, Pong, Digits, Words (Dutch word clock), Slide, Jumble, Invader, Matrix, Domino, Pac-Man, Snake, Christmas, MQTT values, Weather, Life and Lava. A random mode can switch automatically.
+- **WiFi setup via captive portal** (WiFiManager): no WiFi credentials in the code.
+- **Time via NTP** with all time zones (142 choices, tzdata 2026.6) and automatic summer/winter time; optional DS3231 as a backup.
+- **Web interface** at `http://pongklok.local` (user `admin`, password = your portal password): settings, messages, special days, timer, backup/restore and **firmware update over WiFi**.
+- **Home Assistant via MQTT** with automatic discovery: mode, brightness, messages, timer, special days, weather source and more.
+- **Messages** with four border styles and animated icons (`{bell}`, `{heart}`, `{mail}` ... see `docs/images/notification-icons.png`).
+- **Special days** (up to 20 dates with their own text), a **timer**, a **sleep mode** (off, dimmed or small clock), and a **New Year** show with fireworks and scrolling text.
+- **Weather mode:** icon, clock and temperature. Source is your own Home Assistant/MQTT topics or the internet (wttr.in).
+- **Life** (Conway's Game of Life) and **Lava** (lava lamp) modes with the time always readable.
+- Settings are stored in EEPROM; fully offline-capable apart from time and weather.
+
+## Hardware
+
+| Part | Notes |
+|---|---|
+| Wemos D1 mini (ESP8266) | any D1 mini with the standard pinout |
+| 2 x Sure Electronics 2416 (HT1632C) LED panels | 48x16 pixels in total, daisy-chained |
+| 74AHCT125 level shifter | ESP8266 is 3.3 V, the panels want 5 V on DATA/WR/CS |
+| 2 buttons, optional DS3231 RTC | A = D3, B = D4 |
+| 5 V supply (USB-C/PD module) with PTC fuse | panels run on 5 V |
+
+Pin connections:
+
+| D1 mini | Function |
+|---|---|
+| D5 | WR |
+| D7 | DATA |
+| D6 | CS1 |
+| D0 | CS2 |
+| D3 / D4 | button A / B to GND |
+| D2 / D1 | SDA / SCL (optional DS3231) |
+
+A through-hole carrier board (72 x 60 mm, 2 layers) with level shifter, fuse and TVS diode is in [`hardware/pcb`](hardware/pcb); see [`hardware/README.md`](hardware/README.md) for the bill of materials. A small panel test sketch is in [`tools/panel_test`](tools/panel_test). The PCB design has been generated with a script and checked for clearance and shorts, but treat it as unverified until you have built one.
+
+## Build and flash
+
+1. Install the **ESP8266 Arduino core 3.1.2** (board: *LOLIN(WEMOS) D1 R2 & mini*) and the libraries **WiFiManager 2.0.17** (tzapu) and **PubSubClient 2.8**.
+2. Open `firmware/pongclock_esp8266/pongclock_esp8266.ino` (the folder name must stay the same as the sketch name).
+3. Optional: add `-DWM_NODEBUG` to the compiler flags to drop the WiFiManager debug text (about 10 kB less flash).
+4. Upload over USB. **Always switch the power off and on once after the first USB flash** before you use web updates.
+
+Later updates: web interface > *Firmware bijwerken* > choose a `.bin` (Arduino IDE: *Sketch > Export Compiled Binary*). Without USB, you can also flash through TX/RX with a 3.3 V USB-serial adapter: hold D3 (GPIO0) to GND while powering up, then `esptool.py --baud 115200 write_flash 0x0 firmware.bin`.
+
+## First start
+
+1. At the start screen: **A** = setup menu, **B** = erase WiFi, **A+B (3 s)** = factory reset.
+2. With no stored WiFi the clock opens the network **PongClock-Setup**. Connect (phone or laptop), open `http://192.168.4.1`, pick your network and save.
+3. Open `http://pongklok.local`. On a new clock there is no portal password yet: the page asks you to choose one (8-63 characters), and from then on you log in as `admin`.
+
+> **Known issue:** on some units the extra fields in the captive portal (time zone, NTP, 12/24 h, brightness, portal password) do not show after a factory reset, probably because the page is too large for the free memory. The WiFi part always works, and the web interface lets you choose the password and all other settings.
+
+## Home Assistant
+
+Enter the MQTT broker on the web page. The clock announces itself with MQTT discovery, using a device name from the clock's own name (default *Pong Klok*, address `pongklok.local`). The full list of entities and automation examples is in [CHANGELOG.md](CHANGELOG.md) (section *Home Assistant* and the notes for v13 and v14).
+
+## Source layout
+
+```
+firmware/pongclock_esp8266/   Arduino sketch (.ino files are concatenated: main file first, then alphabetical)
+hardware/pcb/                 carrier board: generator script, preview, Gerbers
+tools/panel_test/             stand-alone panel wiring test
+docs/images/                  screenshots rendered from the firmware
+CHANGELOG.md                  full history (Dutch)
+```
+
+## Credits and license
+
+- Based on **Pong Clock v5.1 by Nick Hall** (https://123led.wordpress.com/), released under the GPL, with the lower case font by Richard Shipman as included in his release notes.
+- Libraries: WiFiManager (tzapu), PubSubClient (Nick O'Leary).
+- ESP8266 port and extensions by Gerard, built together with Claude (Anthropic).
+
+Nick Hall's original states "Distributed under the terms of the GPL" without naming a version. This repository is distributed under the **GNU General Public License v3** (see [LICENSE](LICENSE)). If you share a modified version, keep it under the GPL and credit Nick Hall.
