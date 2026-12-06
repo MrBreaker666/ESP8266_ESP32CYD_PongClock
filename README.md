@@ -21,6 +21,26 @@ A WiFi-connected LED matrix clock for the **Wemos D1 mini (ESP8266)** with two *
 - **Life** (Conway's Game of Life) and **Lava** (lava lamp) modes with the time always readable.
 - Settings are stored in EEPROM; fully offline-capable apart from time and weather.
 
+## Web interface
+
+Open `http://pongklok.local` (or the IP address). Everything can be set here; the pages below are rendered from the firmware's own web page (Dutch interface, example data).
+
+| Tab | Contents |
+|---|---|
+| **Klok** (Clock) | mode, brightness, 12/24 h, random mode, New Year show, timer, sleep mode |
+| **Meldingen** (Messages) | send a message with border style and icons, special days |
+| **Tijd** (Time) | NTP status, time zone, NTP server, set the time by hand |
+| **Systeem** (System) | status, clock name, Home Assistant (MQTT), MQTT value mode, weather mode, password and WiFi, backup, firmware update |
+
+<p>
+<img src="docs/images/web/klok.png" width="48%"> <img src="docs/images/web/meldingen.png" width="48%">
+</p>
+<p>
+<img src="docs/images/web/tijd.png" width="48%"> <img src="docs/images/web/systeem-2.png" width="48%">
+</p>
+
+The first half of the System tab (status, clock name, MQTT and MQTT value mode) is in [`docs/images/web/systeem-1.png`](docs/images/web/systeem-1.png).
+
 ## Hardware
 
 | Part | Notes |

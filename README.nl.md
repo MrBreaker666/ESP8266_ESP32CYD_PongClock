@@ -21,6 +21,26 @@ Een LED-matrixklok met WiFi voor de **Wemos D1 mini (ESP8266)** en twee **Sure E
 - **Life** (Game of Life) en **Lava** (lavalamp), waarbij de tijd leesbaar blijft.
 - Instellingen staan in EEPROM; werkt zonder internet, behalve tijd en weer.
 
+## Webinterface
+
+Open `http://pongklok.local` (of het IP-adres). Alles is hier in te stellen; de pagina's hieronder zijn gerenderd uit de eigen webpagina van de firmware (met voorbeeldgegevens).
+
+| Tabblad | Inhoud |
+|---|---|
+| **Klok** | modus, helderheid, 12/24 uur, random, Nieuwjaarsshow, timer, slaapstand |
+| **Meldingen** | melding versturen met randstijl en icoontjes, speciale dagen |
+| **Tijd** | NTP-status, tijdzone, NTP-server, tijd met de hand instellen |
+| **Systeem** | status, kloknaam, Home Assistant (MQTT), MQTT-waarden, weer-modus, wachtwoord en WiFi, back-up, firmware bijwerken |
+
+<p>
+<img src="docs/images/web/klok.png" width="48%"> <img src="docs/images/web/meldingen.png" width="48%">
+</p>
+<p>
+<img src="docs/images/web/tijd.png" width="48%"> <img src="docs/images/web/systeem-2.png" width="48%">
+</p>
+
+De eerste helft van het tabblad Systeem (status, kloknaam, MQTT en MQTT-waarden) staat in [`docs/images/web/systeem-1.png`](docs/images/web/systeem-1.png).
+
 ## Hardware
 
 | Onderdeel | Opmerking |
