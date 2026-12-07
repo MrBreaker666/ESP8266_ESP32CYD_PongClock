@@ -62,7 +62,7 @@ Aansluitingen:
 | D3 / D4 | knop A / B naar GND |
 | D2 / D1 | SDA / SCL (optionele DS3231) |
 
-Een draagprint (72 x 60 mm, 2 lagen, doorsteekcomponenten) met niveauomzetter, zekering en TVS-diode staat in [`hardware/pcb`](hardware/pcb); de onderdelenlijst staat in [`hardware/README.md`](hardware/README.md). Een kleine paneeltest staat in [`tools/panel_test`](tools/panel_test). Het printontwerp is met een script gegenereerd en gecontroleerd op afstand en kortsluiting, maar beschouw het als niet geverifieerd tot je er een gebouwd hebt.
+Een draagprint (72 x 60 mm, 2 lagen, doorsteekcomponenten) met niveauomzetter, zekering en TVS-diode staat in [`hardware/pcb`](hardware/pcb); de onderdelenlijst staat in [`hardware/README.md`](hardware/README.md). Een kleine paneeltest staat in [`tools/panel_test`](tools/panel_test). Van deze bestanden zijn vier printen gebouwd en alle vier werken ze.
 
 ## Bouwen en flashen
 

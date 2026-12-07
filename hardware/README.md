@@ -3,10 +3,14 @@
 Carrier board for the Wemos D1 mini: a level shifter (74AHCT125) for DATA/WR/CS, a PTC fuse and TVS diode on the 5 V input, an I2C header for a DS3231 and two button headers.
 
 - Board: 72 x 60 mm, 2 layers, 1.6 mm, 4 x M3 holes, through-hole parts only.
-- Files: `pcb/pongclock_d1mini_gerbers.zip` (upload to a PCB manufacturer, 2 layers, no assembly), `pcb/gen.py` (the generator), `pcb/preview.png`, `pcb/README.nl.md` (original notes, Dutch).
-- **Status:** generated with a Python script and checked for clearance, shorts and breaks, but not verified by a built board. Check the Gerbers in a viewer before you order, and note that the board size is 72 x 60 mm (the Dutch notes mention 70 x 56 mm for the order form; the Gerbers rule).
+- Files: `pcb/pongclock_d1mini_gerbers.zip` (upload to a PCB manufacturer, 2 layers, no assembly), `pcb/gen.py` (the generator), `pcb/pcb-voorkant.png`, `pcb/pcb-achterkant.png`, `pcb/README.nl.md` (original notes, Dutch).
+- **Status:** four boards have been built from these files and all four work. Check the Gerbers in a viewer before you order, and note that the board size is 72 x 60 mm (the Dutch notes mention 70 x 56 mm for the order form; the Gerbers rule).
 
-![PCB preview](pcb/preview.png)
+**Front (top side)** and **back (bottom side)**:
+
+<img src="pcb/pcb-voorkant.png" width="49%"> <img src="pcb/pcb-achterkant.png" width="49%">
+
+Both together: [`pcb/preview.png`](pcb/preview.png).
 
 ## Bill of materials
 

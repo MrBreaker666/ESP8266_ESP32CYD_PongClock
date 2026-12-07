@@ -1,5 +1,7 @@
 # Pong Clock – D1 mini draagprint (v1)
 
+![Voorkant](pcb-voorkant.png) ![Achterkant](pcb-achterkant.png)
+
 Print v3 (met PTC en TVS): 72 x 60 mm, 2 lagen, 1,6 mm, alleen doorsteekcomponenten (zelf solderen). 4 x M3-gat in de hoeken.
 Bestellen bij JLCPCB: upload `pongclock_d1mini_gerbers.zip`, 2 lagen, 70x56 mm, rest standaard (HASL, groen).
 Alleen printen laten maken (geen assembly).
@@ -36,8 +38,8 @@ Paneelkabel (16-pins): 1 CS1, 2 CS2, 3 CS3 (nc), 4 CS4 (nc), 5 WR, 6 RD (nc), 7 
 Pinnen D0, D5, D6, D7, D1, D2, D3, D4 zijn gelijk aan de huidige `config.h`; de firmware hoeft niet te veranderen.
 
 ## Let op
-- Dit ontwerp is niet in KiCad gemaakt en niet fysiek getest. Het is gegenereerd met `gen.py`, en gecontroleerd op
-  clearance, kortsluiting en onderbrekingen. Bekijk de Gerbers in een viewer (bv. JLCPCB-viewer) voordat je betaalt.
+- Dit ontwerp is niet in KiCad gemaakt maar gegenereerd met `gen.py` (gecontroleerd op clearance, kortsluiting en
+  onderbrekingen). Er zijn vier printen van gebouwd en alle vier werken ze. Bekijk de Gerbers in een viewer (bv. JLCPCB-viewer) voordat je betaalt.
 - Controleer de pinvolgorde van je DS3231-module voor je hem plaatst.
 - D3 (GPIO0) en D4 (GPIO2): niet indrukken tijdens het opstarten.
 - Voed niet tegelijk via USB en schroefklem zonder de D1 mini-diode te kennen; 1 voeding tegelijk is veilig.

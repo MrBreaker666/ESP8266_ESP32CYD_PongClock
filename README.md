@@ -62,7 +62,7 @@ Pin connections:
 | D3 / D4 | button A / B to GND |
 | D2 / D1 | SDA / SCL (optional DS3231) |
 
-A through-hole carrier board (72 x 60 mm, 2 layers) with level shifter, fuse and TVS diode is in [`hardware/pcb`](hardware/pcb); see [`hardware/README.md`](hardware/README.md) for the bill of materials. A small panel test sketch is in [`tools/panel_test`](tools/panel_test). The PCB design has been generated with a script and checked for clearance and shorts, but treat it as unverified until you have built one.
+A through-hole carrier board (72 x 60 mm, 2 layers) with level shifter, fuse and TVS diode is in [`hardware/pcb`](hardware/pcb); see [`hardware/README.md`](hardware/README.md) for the bill of materials. A small panel test sketch is in [`tools/panel_test`](tools/panel_test). Four boards have been built from these files and all four work.
 
 ## Build and flash
 
