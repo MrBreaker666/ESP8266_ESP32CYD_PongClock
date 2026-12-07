@@ -64,6 +64,10 @@ Pin connections:
 
 A through-hole carrier board (72 x 60 mm, 2 layers) with level shifter, fuse and TVS diode is in [`hardware/pcb`](hardware/pcb); see [`hardware/README.md`](hardware/README.md) for the bill of materials. A small panel test sketch is in [`tools/panel_test`](tools/panel_test). Four boards have been built from these files and all four work.
 
+<img src="hardware/pcb/pcb-voorkant.png" width="49%"> <img src="hardware/pcb/pcb-achterkant.png" width="49%">
+
+*Carrier board, front (left) and back (right).*
+
 ## Build and flash
 
 1. Install the **ESP8266 Arduino core 3.1.2** (board: *LOLIN(WEMOS) D1 R2 & mini*) and the libraries **WiFiManager 2.0.17** (tzapu) and **PubSubClient 2.8**.

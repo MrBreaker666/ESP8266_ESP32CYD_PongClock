@@ -64,6 +64,10 @@ Aansluitingen:
 
 Een draagprint (72 x 60 mm, 2 lagen, doorsteekcomponenten) met niveauomzetter, zekering en TVS-diode staat in [`hardware/pcb`](hardware/pcb); de onderdelenlijst staat in [`hardware/README.md`](hardware/README.md). Een kleine paneeltest staat in [`tools/panel_test`](tools/panel_test). Van deze bestanden zijn vier printen gebouwd en alle vier werken ze.
 
+<img src="hardware/pcb/pcb-voorkant.png" width="49%"> <img src="hardware/pcb/pcb-achterkant.png" width="49%">
+
+*Draagprint, voorkant (links) en achterkant (rechts).*
+
 ## Bouwen en flashen
 
 1. Installeer de **ESP8266 Arduino core 3.1.2** (bord: *LOLIN(WEMOS) D1 R2 & mini*) en de bibliotheken **WiFiManager 2.0.17** (tzapu) en **PubSubClient 2.8**.
