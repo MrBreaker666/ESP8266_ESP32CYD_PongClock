@@ -33,6 +33,24 @@ static const uint16_t MZ_PAC[2][5] PROGMEM = {
   { 0x3C, 0x7E, 0x7C, 0x7E, 0x3C }
 };
 
+// Spookjeskop met pupillen naar links / rechts (alleen de bovenste 4 rijen zijn zichtbaar)
+static const uint16_t MZ_GHOST_LOOK[2][5] PROGMEM = {
+  { 0x1C, 0x3E, 0x5D, 0x7F, 0x55 },   // kijkt links
+  { 0x1C, 0x3E, 0x75, 0x7F, 0x55 }    // kijkt rechts
+};
+
+// Kopjes die van boven in een vakje hangen (rij 0-3, de laatste rij komt over de muur heen).
+// Pac-Man: de onderkant; het spookje staat op zijn kop (de kop wijst naar beneden).
+static const uint16_t MZ_PAC_TOP[2][4] PROGMEM = {
+  { 0x7E, 0x70, 0x7E, 0x3C },
+  { 0x7E, 0x7C, 0x7E, 0x3C }
+};
+static const uint16_t MZ_GHOST_TOP[3][4] PROGMEM = {
+  { 0x7F, 0x6B, 0x3E, 0x1C },   // kijkt voor zich uit
+  { 0x7F, 0x5D, 0x3E, 0x1C },   // kijkt links
+  { 0x7F, 0x75, 0x3E, 0x1C }    // kijkt rechts
+};
+
 // Pac-Man sterf-frames (van open naar "ogen" naar niets-achtig)
 static const uint16_t MZ_PAC_DIE[4][5] PROGMEM = {
   { 0x3C, 0x7E, 0x7E, 0x7E, 0x3C },   // bijna dicht
@@ -76,8 +94,23 @@ static byte mz_build_time(uint16_t *img) {
 }
 
 // een kolom van het beeld: muren, tijd en eventueel Pac-Man of het spookje erboven op
+// kopje dat van het plafond hangt: s.y = aantal zichtbare rijen (0..4), de punt wijst naar beneden
+static uint16_t mz_top_column(uint16_t m, const MzSprite &s, byte k) {
+  int off = (int)s.y - 4;
+  uint16_t bits = 0, clr = 0;
+  for (byte r = 0; r < 4; r++) {
+    int sr = r + off;
+    if (sr < 0) continue;
+    if (sr <= 2) clr |= 1 << sr;               // rij 3 is muur: daar komt het kopje overheen
+    uint16_t row = pgm_read_word_near(&s.rows[r]);
+    if ((row >> (s.mirror ? k : s.w - 1 - k)) & 1) bits |= 1 << sr;
+  }
+  return (m & ~clr) | bits;
+}
+
 static uint16_t mz_column(byte x, const uint16_t *timeImg, const MzSprite &s) {
   uint16_t m = pgm_read_word_near(&MZ_WALLS[x]) | timeImg[x];
+  if (s.on && s.top && (int)x >= s.x && (int)x < s.x + s.w) return mz_top_column(m, s, x - s.x);
   if (s.on && (int)x >= s.x && (int)x < s.x + s.w) {
     byte k = x - s.x;
     uint16_t bits = 0;
@@ -97,6 +130,7 @@ static uint16_t mz_column2(byte x, const uint16_t *timeImg, const MzSprite &a, c
     const MzSprite &s = (i == 0) ? a : b;
     if (!s.on || (int)x < s.x || (int)x >= s.x + s.w) continue;
     byte k = x - s.x;
+    if (s.top) { m = mz_top_column(m, s, k); continue; }
     uint16_t bits = 0;
     for (byte r = 0; r < 5; r++) {
       uint16_t row = pgm_read_word_near(&s.rows[r]);
@@ -144,6 +178,12 @@ void doolhof() {
   bool hourChange = false;                      // deze wissel is :59 → :00
   bool pacWins = false;                         // true = Pac eet spook, false = Pac sterft
   bool drawRtl = false;                         // nieuwe tijd van rechts naar links tekenen
+  byte botKind = 0;                             // 0 = geen, 1 = spookje, 2 = Pac-Man onderlangs (buiten de wissel)
+  byte botTurns = 0;                            // nog te bezoeken wanden voordat hij weer zakt
+  byte botPhase = 0, botPause = 0;              // 0 = omhoog komen, 1 = heen en weer, 2 = zakken
+  int8_t botDir = 1;
+  bool botTop = false;                          // vakje boven (kopje hangt van het plafond) of onder
+  int botLo = 0, botHi = 0;                     // grenzen voor de linkerkolom van de sprite
   MzSprite pac = { false, false, MZ_PAC_W, 5, 0, &MZ_PAC[0][0] };
   MzSprite gst = { false, false, MZ_GHOST_W, 5, 0, &MZ_GHOST[0][0] };
   unsigned long last = 0;
@@ -158,6 +198,9 @@ void doolhof() {
       state = 0;
       pac.on = false;
       gst.on = false;
+      botKind = 0;
+      pac.top = false;
+      gst.top = false;
       memset(shown, 0, sizeof(shown));
     }
 
@@ -191,6 +234,14 @@ void doolhof() {
         } else {
           gst.on = false;
           state = 1;
+          if (random(0, 12) == 0) {              // ~5x per uur: een spookje loopt achter Pac-Man aan
+            gst.on = true;
+            gst.mirror = pac.mirror;
+            gst.w = MZ_GHOST_W;
+            gst.y = 5;
+            gst.x = pac.x + (right ? -14 : 14);
+            gst.rows = &MZ_GHOST[0][0];
+          }
         }
       }
     }
@@ -214,12 +265,19 @@ void doolhof() {
         pac.x += pac.mirror ? -1 : 1;
         step++;
         pac.rows = &MZ_PAC[(step >> 1) & 1][0];
+        if (gst.on) {                            // spookje achter Pac-Man aan
+          static const uint8_t gyc[4] = { 5, 4, 5, 6 };
+          gst.x += gst.mirror ? -1 : 1;
+          gst.rows = &MZ_GHOST[(step >> 1) & 1][0];
+          gst.y = gyc[(step >> 2) & 3];
+        }
         // alles voor de neus is opgegeten
         for (byte x = 0; x <= X_MAX; x++)
           if (pac.mirror ? (int)x >= pac.x + 1 : (int)x <= pac.x + MZ_PAC_W - 2) timeImg[x] = 0;
-        mz_flush(timeImg, shown, pac);
+        mz_flush2(timeImg, shown, pac, gst);
 
-        bool fullyOff = (pac.mirror ? pac.x <= -MZ_PAC_W : pac.x > X_MAX);
+        bool fullyOff = (pac.mirror ? pac.x <= -MZ_PAC_W : pac.x > X_MAX) &&
+                        (!gst.on || (gst.mirror ? gst.x <= -MZ_GHOST_W : gst.x > X_MAX));
         bool minuteChanged = (mins != rtc[1]);
 
         // Start nieuwe tijd tekenen zodra minuut gewisseld is, terwijl Pac-Man nog in beeld kan zijn
@@ -234,7 +292,8 @@ void doolhof() {
           // pac blijft aan; wordt in state 3 verder bewogen tot hij uit beeld is
         } else if (fullyOff) {
           pac.on = false;
-          mz_flush(timeImg, shown, pac);
+          gst.on = false;
+          mz_flush2(timeImg, shown, pac, gst);
           state = 2;
           last = now;
         }
@@ -355,13 +414,20 @@ void doolhof() {
     // Pac-Man kan hier nog in beeld zijn en loopt dan parallel verder het scherm uit
     else if (state == 3) {
       // eventueel Pac-Man verder laten lopen terwijl de nieuwe tijd verschijnt
-      if (pac.on && (now - lastPac >= MZ_STEP_MS)) {
+      if ((pac.on || gst.on) && (now - lastPac >= MZ_STEP_MS)) {
         lastPac = now;
-        pac.x += pac.mirror ? -1 : 1;
         step++;
-        pac.rows = &MZ_PAC[(step >> 1) & 1][0];
-        if (pac.mirror ? pac.x <= -MZ_PAC_W : pac.x > X_MAX) {
-          pac.on = false;
+        if (pac.on) {
+          pac.x += pac.mirror ? -1 : 1;
+          pac.rows = &MZ_PAC[(step >> 1) & 1][0];
+          if (pac.mirror ? pac.x <= -MZ_PAC_W : pac.x > X_MAX) pac.on = false;
+        }
+        if (gst.on) {                            // spookje loopt achter Pac-Man aan het scherm uit
+          static const uint8_t gyd[4] = { 5, 4, 5, 6 };
+          gst.x += gst.mirror ? -1 : 1;
+          gst.rows = &MZ_GHOST[(step >> 1) & 1][0];
+          gst.y = gyd[(step >> 2) & 3];
+          if (gst.mirror ? gst.x <= -MZ_GHOST_W : gst.x > X_MAX) gst.on = false;
         }
         // flush gebeurt hieronder of bij de volgende dot
       }
@@ -387,21 +453,22 @@ void doolhof() {
         if (found) {
           timeImg[cx] |= 1 << cy;
           cy++;
-          mz_flush(timeImg, shown, pac);
+          mz_flush2(timeImg, shown, pac, gst);
         } else {
           // animatie klaar: forceer exact de actuele RTC-tijd (voorkomt verkeerd uur)
           get_time();
           targetMin = mz_build_time(target);
           memcpy(timeImg, target, sizeof(timeImg));
           pac.on = false;                       // zeker uit beeld
-          mz_flush(timeImg, shown, pac);
+          gst.on = false;
+          mz_flush2(timeImg, shown, pac, gst);
           mins = targetMin;
           hourChange = false;
           state = 0;
         }
-      } else if (pac.on) {
+      } else if (pac.on || gst.on) {
         // tussentijds Pac-Man-beweging tonen zonder te wachten op volgende dot
-        mz_flush(timeImg, shown, pac);
+        mz_flush2(timeImg, shown, pac, gst);
       }
     }
 
@@ -421,8 +488,35 @@ void doolhof() {
           step = 0;
           last = 0;
         }
+        // soms piept een spookje of Pac-Man in een vakje onderin het doolhof
+        else if (rtc[0] >= 4 && rtc[0] <= 40 && random(0, 20) == 0) {
+          static const byte clb[4] = { 5, 15, 25, 34 }, crb[4] = { 13, 22, 32, 42 };          // vakjes onder
+          static const byte clt[5] = { 0, 10, 20, 29, 39 }, crt[5] = { 8, 18, 27, 37, 47 };    // vakjes boven
+          botKind = random(1, 3);
+          botTop = random(0, 2);
+          const byte *cl = botTop ? clt : clb, *cr = botTop ? crt : crb;
+          byte c;
+          do { c = random(0, botTop ? 5 : 4); } while (botKind == 2 && cr[c] - cl[c] < 8);   // Pac is 8 breed
+          MzSprite &v = (botKind == 2) ? pac : gst;
+          v.w = (botKind == 2) ? MZ_PAC_W : MZ_GHOST_W;
+          botLo = cl[c];
+          botHi = cr[c] + 1 - v.w;
+          v.x = random(botLo, botHi + 1);
+          botDir = random(0, 2) ? 1 : -1;
+          v.mirror = (botKind == 2) && botDir < 0;
+          v.top = botTop;
+          v.y = botTop ? 0 : 16;                  // begint buiten beeld en komt het vakje in
+          v.on = true;
+          v.rows = botTop ? ((botKind == 2) ? &MZ_PAC_TOP[0][0] : &MZ_GHOST_TOP[0][0])
+                          : ((botKind == 2) ? &MZ_PAC[0][0] : &MZ_GHOST[0][0]);
+          botPhase = 0;
+          botPause = 0;
+          botTurns = random(3, 6);
+          step = 0;
+          last = 0;
+        }
       }
-    } else if (gst.on && state == 0) {
+    } else if (gst.on && state == 0 && !botKind) {
       if (now - last >= MZ_GHOST_MS) {
         last = now;
         gst.x += gst.mirror ? -1 : 1;
@@ -433,6 +527,45 @@ void doolhof() {
         if (gst.mirror ? gst.x <= -MZ_GHOST_W : gst.x > X_MAX) gst.on = false;
         mz_flush(timeImg, shown, gst);
       }
+    }
+
+    // ---- kopje in een vakje onderin: loopt heen en weer, bij de wand even stil (spook kijkt rond) ----
+    if (state == 0 && botKind && now - last >= 110) {
+      last = now;
+      MzSprite &v = (botKind == 2) ? pac : gst;
+      step++;
+      if (botPhase == 0) {                        // omhoog komen tot de kop zichtbaar is (rij 12-15)
+        if (botTop) { if (++v.y >= 4) { v.y = 4; botPhase = 1; } }
+        else if (--v.y <= 12) { v.y = 12; botPhase = 1; }
+      } else if (botPhase == 1) {
+        if (botPause) {
+          botPause--;
+          if (botKind == 1) {
+            byte lk = (botPause >> 1) & 1;
+            v.rows = botTop ? (botPause ? &MZ_GHOST_TOP[1 + lk][0] : &MZ_GHOST_TOP[0][0])
+                            : (botPause ? &MZ_GHOST_LOOK[lk][0] : &MZ_GHOST[0][0]);
+          }
+          if (!botPause) {
+            botDir = -botDir;
+            v.mirror = (botKind == 2) && botDir < 0;
+            if (botTurns) botTurns--; else botPhase = 2;
+          }
+        } else {
+          if (botKind == 2) v.rows = botTop ? &MZ_PAC_TOP[(step >> 1) & 1][0] : &MZ_PAC[(step >> 1) & 1][0];
+          if (!(step & 1)) {
+            int nx = v.x + botDir;
+            if (nx < botLo || nx > botHi) botPause = (botKind == 1) ? 8 : 2;   // tegen de wand
+            else v.x = nx;
+          }
+        }
+      } else if (botTop ? (v.y == 0 || --v.y == 0) : (++v.y >= 16)) {   // weer wegzakken
+        v.on = false;
+        v.top = false;
+        botKind = 0;
+        mz_flush(timeImg, shown, v);
+        v.y = 5;
+      }
+      mz_flush(timeImg, shown, v);
     }
 
     delay(1);

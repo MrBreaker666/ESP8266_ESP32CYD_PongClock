@@ -3,6 +3,12 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie. De nieuwste staat bovenaan.
 Full change history (in Dutch) of the ESP8266 port, newest first.
 
+## Nieuw in v15.56
+
+- Pac-Man-modus: af en toe piept een kopje van een spookje of Pac-Man in een vakje van het doolhof, onderin of bovenin (ongeveer eens per minuut). Het komt het vakje in, loopt heen en weer en keert om bij de wand. Het spookje blijft bij elke wand even staan en kijkt links en rechts om zich heen; in de vakjes boven hangt het spookje op zijn kop.
+- Bij ongeveer 5 van de 60 minuutwissels per uur loopt er een spookje achter Pac-Man aan terwijl hij de tijd opeet.
+- Tussenversies v15.53 t/m v15.55 waren stappen naar deze wijziging. Getest op een echte klok.
+
 ## Nieuw in v15.52
 
 - Fout opgelost: de "Meedoen met random"-schakelaars van Snake, Kerst, MQTT, Weer, Life, Lava en Tetris (modus 10 t/m 16) bleven niet staan. Het random-masker bewaarde maar 10 bits (v15.51: nu 17, in het opslagformaat zonder wijziging) en de live-script op de webpagina verstuurde alleen de eerste 10 schakelaars (v15.52: alle 17).

@@ -23,7 +23,8 @@ struct MzSprite {
   uint8_t w;
   uint8_t y;                    // bovenste rij
   int x;                        // linker kolom (kan buiten beeld zijn)
-  const uint16_t *rows;         // 5 rijen
+  const uint16_t *rows;         // 5 rijen (top: 4 rijen)
+  bool top;                     // kopje dat van het plafond naar beneden hangt (rij 0-3); y = zichtbare rijen 0..4
 };
 
 // Soort slaapstand in Home Assistant (waarde = ex.sleepDim): 0 scherm uit, 1 gedimd, 2 klok klein
