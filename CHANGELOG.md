@@ -3,6 +3,10 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie. De nieuwste staat bovenaan.
 Full change history (in Dutch) of the ESP8266 port, newest first.
 
+## Nieuw in v15.57
+
+- Slaapstand "Gedimd (klok blijft zichtbaar)": alle modi blijven nu gewoon bewegen. Eerder stonden Pac-Man (eet-animatie, kopjes, spookjes), Snake, Life, Lava, Tetris, de icoontjes van Kerst, Weer en MQTT-waarden en het knipperen van de Pong-score stil in de slaapperiode. Bij "scherm uit" en "klok klein" verandert er niets. De instelling "Icoontjes bewegen: nooit" blijft gelden.
+
 ## Nieuw in v15.56
 
 - Pac-Man-modus: af en toe piept een kopje van een spookje of Pac-Man in een vakje van het doolhof, onderin of bovenin (ongeveer eens per minuut). Het komt het vakje in, loopt heen en weer en keert om bij de wand. Het spookje blijft bij elke wand even staan en kijkt links en rechts om zich heen; in de vakjes boven hangt het spookje op zijn kop.

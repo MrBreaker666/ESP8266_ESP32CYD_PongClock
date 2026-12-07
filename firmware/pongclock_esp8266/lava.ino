@@ -86,7 +86,7 @@ void lava() {
     if (check_show_date()) { memset(lvShown, 0, sizeof(lvShown)); lv_build_time(); dirty = true; }
     if (mins != rtc[1]) { mins = rtc[1]; lv_build_time(); dirty = true; }
     unsigned long now = millis();
-    bool moves = !(ex.iconStill == ICON_MOVE_NEVER || (ex.iconStill != ICON_MOVE_ALWAYS && sleep_active()));
+    bool moves = !(ex.iconStill == ICON_MOVE_NEVER || (ex.iconStill != ICON_MOVE_ALWAYS && sleep_quiet()));
     if (moves && now - last >= LV_FRAME_MS) { t += now - last; last = now; dirty = true; }
     else if (!moves) last = now;
     if (dirty) { lv_frame(t, img); lv_flush(img); }

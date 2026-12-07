@@ -214,7 +214,7 @@ static void snake_run(uint8_t *buf) {
     bool dirty = false;
     if (mins != rtc[1]) { mins = sn_build_time(timeImg); dirty = true; minuteDue = true; }
     unsigned long now = millis();
-    bool moves = !(ex.iconStill == ICON_MOVE_NEVER || (ex.iconStill != ICON_MOVE_ALWAYS && sleep_active()));
+    bool moves = !(ex.iconStill == ICON_MOVE_NEVER || (ex.iconStill != ICON_MOVE_ALWAYS && sleep_quiet()));
     if (moves) {
       if (minuteDue) {                                         // nieuwe minuut: nieuw spel met een korte slang
         minuteDue = false;

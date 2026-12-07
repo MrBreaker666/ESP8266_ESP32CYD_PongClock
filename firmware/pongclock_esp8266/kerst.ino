@@ -91,7 +91,7 @@ void kerst() {
     bool dirty = false;
     if (mins != rtc[1]) { mins = kr_build_time(timeImg); dirty = true; }
     unsigned long now = millis();
-    bool moves = !(ex.iconStill == ICON_MOVE_NEVER || (ex.iconStill != ICON_MOVE_ALWAYS && sleep_active()));
+    bool moves = !(ex.iconStill == ICON_MOVE_NEVER || (ex.iconStill != ICON_MOVE_ALWAYS && sleep_quiet()));
     if (moves && now - last >= KR_STEP_MS) {
       last = now;
       tick++;

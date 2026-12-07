@@ -309,7 +309,7 @@ void weer() {
       else if (cond == WC_PART && wx_night()) cond = WC_PARTN;
       else if (cond == WC_PARTN && !wx_night()) cond = WC_PART;
     }
-    bool moves = !(ex.iconStill == ICON_MOVE_NEVER || (ex.iconStill != ICON_MOVE_ALWAYS && sleep_active()));
+    bool moves = !(ex.iconStill == ICON_MOVE_NEVER || (ex.iconStill != ICON_MOVE_ALWAYS && sleep_quiet()));
 
     if (redraw) {
       redraw = false;

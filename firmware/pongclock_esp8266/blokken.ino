@@ -316,7 +316,7 @@ void blokken() {
     bool redraw = false;
     if (check_show_date()) { memset(bkShown, 0, sizeof(bkShown)); bk_build_time(); redraw = true; }
     unsigned long now = millis();
-    bool moves = !(ex.iconStill == ICON_MOVE_NEVER || (ex.iconStill != ICON_MOVE_ALWAYS && sleep_active()));
+    bool moves = !(ex.iconStill == ICON_MOVE_NEVER || (ex.iconStill != ICON_MOVE_ALWAYS && sleep_quiet()));
     byte before = bkMins;
     bk_tick(now, moves);
     if (moves || redraw || before != bkMins) bk_flush(true);

@@ -207,7 +207,7 @@ void doolhof() {
     unsigned long now = millis();
 
     // ---- starten van de eet-animatie vóór de minuutwisseling ----
-    if (state == 0 && !pac.on && !gst.on && mins == rtc[1] && !sleep_active()) {
+    if (state == 0 && !pac.on && !gst.on && mins == rtc[1] && !sleep_quiet()) {
       if (rtc[0] >= MZ_START_SEC && rtc[0] < 59) {
         // Pac-Man komt binnen
         bool right = random(0, 2);               // true = van links naar rechts
@@ -249,7 +249,7 @@ void doolhof() {
     // eerste keer, na slaap, of correctie: altijd de echte RTC-tijd tonen
     if (state == 0 && !pac.on && !gst.on && mins != rtc[1]) {
       targetMin = mz_build_time(target);
-      if (mins == 100 || sleep_active() || hourChange) {
+      if (mins == 100 || sleep_quiet() || hourChange) {
         // meteen de juiste tijd (geen animatie na uur-bug/correctie/slaap)
         memcpy(timeImg, target, sizeof(timeImg));
         mz_flush(timeImg, shown, pac);
@@ -473,7 +473,7 @@ void doolhof() {
     }
 
     // ---- af en toe een los spookje buiten de wissel ----
-    else if (state == 0 && !pac.on && !gst.on && mins == rtc[1] && !sleep_active()) {
+    else if (state == 0 && !pac.on && !gst.on && mins == rtc[1] && !sleep_quiet()) {
       if (rtc[0] != lastSec) {
         lastSec = rtc[0];
         // niet te dicht bij de start van de eet-animatie

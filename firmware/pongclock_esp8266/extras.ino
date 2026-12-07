@@ -109,6 +109,10 @@ bool sleep_active() {
   return in;
 }
 
+// slaapperiode waarin de animaties stilstaan: bij "gedimd" blijft de klok gewoon zichtbaar en lopen
+// alle modi (spelletjes, Pac-Man, icoontjes, Pong-score) dus door; bij scherm uit / klok klein niet
+bool sleep_quiet() { return sleep_active() && ex.sleepDim != SLEEP_DIM; }
+
 // eigen slaapscherm (scherm uit of klok klein; niet gedimd, en niet met een knop wakker gemaakt)
 bool sleep_dark() { return sleep_active() && ex.sleepDim != SLEEP_DIM && !sleepWake; }
 
@@ -141,7 +145,7 @@ static void clear_inside() {
 // Stap van de bewegende icoontjes sinds 'start', of -1: stilstaand (nooit, of in de slaapperiode
 // tenzij "altijd" gekozen is).
 static int icon_tick(unsigned long start) {
-  if (ex.iconStill == ICON_MOVE_NEVER || (ex.iconStill != ICON_MOVE_ALWAYS && sleep_active())) return -1;
+  if (ex.iconStill == ICON_MOVE_NEVER || (ex.iconStill != ICON_MOVE_ALWAYS && sleep_quiet())) return -1;
   return (millis() - start) / ICON_TICK_MS % ICON_TICKS;
 }
 

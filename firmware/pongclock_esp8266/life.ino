@@ -99,7 +99,7 @@ void life() {
     bool dirty = false;
     if (mins != rtc[1]) { mins = rtc[1]; lf_build_time(); dirty = true; }
     unsigned long now = millis();
-    bool moves = !(ex.iconStill == ICON_MOVE_NEVER || (ex.iconStill != ICON_MOVE_ALWAYS && sleep_active()));
+    bool moves = !(ex.iconStill == ICON_MOVE_NEVER || (ex.iconStill != ICON_MOVE_ALWAYS && sleep_quiet()));
     if (moves && now - last >= LF_STEP_MS) {
       last = now;
       lf_step();

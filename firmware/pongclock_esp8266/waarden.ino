@@ -211,7 +211,7 @@ void waarden() {
     if (check_show_date()) layout = 255;                      // scherm is gewist: alles opnieuw tekenen
 
     unsigned long now = millis();
-    bool moves = !(ex.iconStill == ICON_MOVE_NEVER || (ex.iconStill != ICON_MOVE_ALWAYS && sleep_active()));
+    bool moves = !(ex.iconStill == ICON_MOVE_NEVER || (ex.iconStill != ICON_MOVE_ALWAYS && sleep_quiet()));
     byte active[KV_SLOTS], na = 0;
     for (byte i = 0; i < KV_SLOTS; i++)
       if ((vb.flags & VB_ON(i)) && kvText[i][0] && (vb.s[i].topic[0] || now - kvAt[i] < KV_STALE_MS)) active[na++] = i;   // eigen topic: nooit verouderd

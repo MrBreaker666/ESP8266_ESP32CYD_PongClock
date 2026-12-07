@@ -1299,7 +1299,7 @@ byte pong_get_ball_endpoint(float tempballpos_x, float  tempballpos_y, float  te
 
 // laat het getal van twee cijfers op x knipperen (niet tijdens de slaapperiode)
 void pong_blink_score(byte x, byte value) {
-  if (!ex.pongBlink || sleep_active()) return;
+  if (!ex.pongBlink || sleep_quiet()) return;
   for (byte n = 0; n < PONG_BLINKS; n++) {
     ht1632_puttinychar(x, 0, ' ');
     ht1632_puttinychar(x + 4, 0, ' ');
