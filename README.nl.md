@@ -10,7 +10,7 @@ Een LED-matrixklok met WiFi voor de **Wemos D1 mini (ESP8266)** en twee **Sure E
 
 ## Functies
 
-- **16 weergavemodi plus een setupmenu:** Normaal, Pong, Cijfers, Woorden (woordklok), Schuif, Hussel (jumble), Invader, Matrix, Domino, Pac-Man, Snake, Kerst, MQTT-waarden, Weer, Life en Lava. Een willekeurige stand kan automatisch wisselen.
+- **17 weergavemodi plus een setupmenu:** Normaal, Pong, Cijfers, Woorden (woordklok), Schuif, Hussel (jumble), Invader, Matrix, Domino, Pac-Man, Snake, Kerst, MQTT-waarden, Weer, Life, Lava en Tetris. Een willekeurige stand kan automatisch wisselen.
 - **WiFi instellen via een portal** (WiFiManager): geen WiFi-gegevens in de code.
 - **Tijd via NTP** met alle tijdzones (142 keuzes, tzdata 2026.6) en automatisch zomer-/wintertijd; een DS3231 kan als reserve dienen.
 - **Webinterface** op `http://pongklok.local` (gebruiker `admin`, wachtwoord = je portalwachtwoord): instellingen, meldingen, speciale dagen, timer, back-up en **firmware bijwerken via WiFi**.
@@ -19,6 +19,7 @@ Een LED-matrixklok met WiFi voor de **Wemos D1 mini (ESP8266)** en twee **Sure E
 - **Speciale dagen** (tot 20 datums met eigen tekst), een **timer**, een **slaapstand** (uit, gedimd of kleine klok) en een **Nieuwjaar**-show met vuurwerk en lopende tekst.
 - **Weer-modus:** icoon, klok en temperatuur. Bron: je eigen Home Assistant/MQTT-topics of het internet (wttr.in).
 - **Life** (Game of Life) en **Lava** (lavalamp), waarbij de tijd leesbaar blijft.
+- **Tetris:** een zelfspelend Tetris-veld in een kader naast de tijd. Elke minuut is een spel dat op de echte manier eindigt: vlak voor de minuutwissel haalt de stapel de bovenkant (game over, het veld knippert), daarna verschijnt de nieuwe tijd en begint een nieuw spel.
 - Instellingen staan in EEPROM; werkt zonder internet, behalve tijd en weer.
 
 ## Webinterface

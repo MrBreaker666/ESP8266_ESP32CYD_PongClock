@@ -10,7 +10,7 @@ A WiFi-connected LED matrix clock for the **Wemos D1 mini (ESP8266)** with two *
 
 ## Features
 
-- **16 display modes plus a setup menu:** Normal, Pong, Digits, Words (Dutch word clock), Slide, Jumble, Invader, Matrix, Domino, Pac-Man, Snake, Christmas, MQTT values, Weather, Life and Lava. A random mode can switch automatically.
+- **17 display modes plus a setup menu:** Normal, Pong, Digits, Words (Dutch word clock), Slide, Jumble, Invader, Matrix, Domino, Pac-Man, Snake, Christmas, MQTT values, Weather, Life, Lava and Tetris. A random mode can switch automatically.
 - **WiFi setup via captive portal** (WiFiManager): no WiFi credentials in the code.
 - **Time via NTP** with all time zones (142 choices, tzdata 2026.6) and automatic summer/winter time; optional DS3231 as a backup.
 - **Web interface** at `http://pongklok.local` (user `admin`, password = your portal password): settings, messages, special days, timer, backup/restore and **firmware update over WiFi**.
@@ -19,6 +19,7 @@ A WiFi-connected LED matrix clock for the **Wemos D1 mini (ESP8266)** with two *
 - **Special days** (up to 20 dates with their own text), a **timer**, a **sleep mode** (off, dimmed or small clock), and a **New Year** show with fireworks and scrolling text.
 - **Weather mode:** icon, clock and temperature. Source is your own Home Assistant/MQTT topics or the internet (wttr.in).
 - **Life** (Conway's Game of Life) and **Lava** (lava lamp) modes with the time always readable.
+- **Tetris:** a self-playing Tetris field in a frame next to the time. Every minute is one game that ends like the real thing: the stack reaches the top just before the minute changes (game over, the field flashes), then the new time appears and a new game starts.
 - Settings are stored in EEPROM; fully offline-capable apart from time and weather.
 
 ## Web interface

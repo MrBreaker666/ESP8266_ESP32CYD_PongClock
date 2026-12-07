@@ -214,7 +214,7 @@ static void settings_load() {
     Serial.println("Geen geldige instellingen: standaardwaarden");
     settings_defaults();
   }
-  if (cfg.mode > 15) cfg.mode = 0;
+  if (cfg.mode > 16) cfg.mode = 0;
   if (cfg.randomOn > 1) cfg.randomOn = 0;
   cfg.tz[sizeof(cfg.tz) - 1] = cfg.ntp[sizeof(cfg.ntp) - 1] = cfg.portalPw[sizeof(cfg.portalPw) - 1] = 0;
 

@@ -83,7 +83,7 @@ extern "C" {
 #define FADEDELAY 30                     // Time to fade display to black
 #define NUM_MODES 9                      // Number of clock & display modes (conting zero as the first mode)
 #define NUM_SETTINGS_MODES 9             // Number settings modes = 7 (conting zero as the first mode)
-#define NUM_DISPLAY_MODES 15              // Number display modes = 7 (conting zero as the first mode)
+#define NUM_DISPLAY_MODES 16              // Number display modes = 7 (conting zero as the first mode)
 #define BAT1_X 2                         // Pong left bat x pos (this is where the ball collision occurs, the bat is drawn 1 behind these coords)
 #define BAT2_X 45                        // Pong right bat x pos (this is where the ball collision occurs, the bat is drawn 1 behind these coords)
 #define plot(x,y,v)  ht1632_plot(x,y,v)  // Plot LED
@@ -117,7 +117,7 @@ Button buttonB(PIN_BTN_B);
 bool wifiSaved = false;                  // staan er WiFi-gegevens in flash?
 
 const char *const MODE_NAMES[] = {
-  "Normaal", "Pong", "Cijfers", "Woorden", "Schuif", "Hussel", "Invader", "Matrix", "Domino", "Pac-Man", "Snake", "Kerst", "MQTT", "Weer", "Life", "Lava", "Setup"};
+  "Normaal", "Pong", "Cijfers", "Woorden", "Schuif", "Hussel", "Invader", "Matrix", "Domino", "Pac-Man", "Snake", "Kerst", "MQTT", "Weer", "Life", "Lava", "Tetris", "Setup"};
 const char* const STYLE_NAMES[NOTIFY_STYLES] = {"Knipperen", "Rand", "Rand + knipperende tekst", "Knipperende rand"};
 
 // verzoeken van webpagina en MQTT, uitgevoerd door run_mode()
@@ -252,7 +252,10 @@ void loop ()
   case 15:
     lava();
     break;
-  case 16: 
+  case 16:
+    blokken();
+    break;
+  case 17: 
     setup_menu(); 
     break;
   }

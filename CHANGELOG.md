@@ -3,6 +3,13 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie. De nieuwste staat bovenaan.
 Full change history (in Dutch) of the ESP8266 port, newest first.
 
+## Nieuw in v15.50
+
+- Nieuwe modus **Tetris** (modusnummer 16, Setup is nu 17): een zelfspelend Tetris-veld van 20 x 15 in een kader (lijn links, rechts en onderaan), de tijd rechts in grote cijfers. De computer kiest per blokje rotatie en plek; volle rijen knipperen en verdwijnen.
+- Elke minuut is een spel dat op de echte Tetris-manier eindigt: vanaf seconde 12 stapelt de computer gelijkmatig zonder rijen te sluiten en regelt het tempo zo bij dat de stapel in het midden rond seconde 56-58 de bovenkant haalt. Past een nieuw blokje niet meer (top-out), dan is het game over: het veld knippert 3 keer en blijft staan tot de minuutwissel, waarna de nieuwe tijd verschijnt, het veld opruimt en een nieuw spel begint.
+- Getest in een computersimulatie van de volledige firmware (ruim 90 minuten, AddressSanitizer), nog niet op een echte klok.
+- Tussenversies v15.46 t/m v15.49 waren eerdere stappen naar deze modus (toen nog "Blokken" genoemd).
+
 ## Nieuw in v15.45
 
 - Portal weer op een pagina (WiFi en instellingen samen, zoals in v15.27); de aparte "Setup"-pagina uit v15.43 en het geheugenveld op de pagina zijn teruggedraaid. De geheugenmelding blijft in de seriele log.
