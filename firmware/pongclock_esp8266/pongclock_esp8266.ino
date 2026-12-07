@@ -84,6 +84,7 @@ extern "C" {
 #define NUM_MODES 9                      // Number of clock & display modes (conting zero as the first mode)
 #define NUM_SETTINGS_MODES 9             // Number settings modes = 7 (conting zero as the first mode)
 #define NUM_DISPLAY_MODES 16              // Number display modes = 7 (conting zero as the first mode)
+static_assert(NUM_DISPLAY_MODES == 16, "web.ino: live-JS randomlus (i<=16) aanpassen");
 #define BAT1_X 2                         // Pong left bat x pos (this is where the ball collision occurs, the bat is drawn 1 behind these coords)
 #define BAT2_X 45                        // Pong right bat x pos (this is where the ball collision occurs, the bat is drawn 1 behind these coords)
 #define plot(x,y,v)  ht1632_plot(x,y,v)  // Plot LED
@@ -2567,12 +2568,12 @@ void set_next_random(){
   if (change_mode_time >= 1440) change_mode_time -= 1440;
 
   // kies een modus uit het random-masker (bit i = modus i)
-  uint16_t mask = ex.randomMask & 0x3FF;
-  if (!mask) mask = 0x3FF;
-  byte modes[10];
+  uint32_t mask = rmask_get() & RANDOM_MASK_ALL;
+  if (!mask) mask = RANDOM_MASK_DEFAULT;
+  byte modes[NUM_DISPLAY_MODES + 1];
   byte n = 0;
   for (byte i = 0; i <= NUM_DISPLAY_MODES; i++)
-    if (mask & (1u << i)) modes[n++] = i;
+    if (mask & (1UL << i)) modes[n++] = i;
   clock_mode = modes[random(0, n)];
 }
 

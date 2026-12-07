@@ -69,7 +69,7 @@ static int backup_read(const char *text, int maxMode, Settings &c, Extra &x, Nam
     else if (!strcmp(k, "autodatum"))    { if ((ok = backup_num(v, 0, 1, z))) x.autoDate = z; }
     else if (!strcmp(k, "nieuwjaar"))    { if ((ok = backup_num(v, 0, 1, z))) x.nyOff = !z; }
     else if (!strcmp(k, "randomminuten")){ if ((ok = backup_num(v, 1, 1440, z))) x.randomMins = z; }
-    else if (!strcmp(k, "randommasker")) { if ((ok = backup_num(v, 0, 0x3FF, z))) x.randomMask = z ? z : 0x3FF; }
+    else if (!strcmp(k, "randommasker")) { if ((ok = backup_num(v, 0, 0x1FFFF, z))) { uint32_t mm = z ? (uint32_t)z : RANDOM_MASK_DEFAULT; x.randomMask = (uint16_t)(mm & 0xFFFF); x.randomHi = (uint8_t)((mm >> 16) & 1); } }
     else if (!strcmp(k, "iconenbewegen")) { if ((ok = backup_num(v, 0, 2, z)))
                                             x.iconStill = z == 0 ? ICON_MOVE_NEVER : z == 1 ? ICON_MOVE_DAY : ICON_MOVE_ALWAYS; }
     else if (!strcmp(k, "mqtthost"))     ok = backup_str(x.mqttHost, sizeof(x.mqttHost), v);

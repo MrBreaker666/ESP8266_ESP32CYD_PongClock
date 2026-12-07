@@ -76,11 +76,11 @@ void apply_random_mins(int mins) {
   if (random_mode) set_next_random();   // nieuw interval meteen van kracht
 }
 
-void apply_random_mask(uint16_t mask) {
-  mask &= 0x3FF;
-  if (!mask) mask = 0x3FF;              // nooit leeg: dan alle modi
-  if (mask == ex.randomMask) return;
-  ex.randomMask = mask;
+void apply_random_mask(uint32_t mask) {
+  mask &= RANDOM_MASK_ALL;
+  if (!mask) mask = RANDOM_MASK_DEFAULT;   // nooit leeg
+  if (mask == rmask_get()) return;
+  rmask_set(mask);
   settings_save();
 }
 

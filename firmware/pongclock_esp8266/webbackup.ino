@@ -30,7 +30,7 @@ static void handle_backup() {
   backup_line("autodatum", (long)ex.autoDate);
   backup_line("nieuwjaar", (long)!ex.nyOff);
   backup_line("randomminuten", (long)ex.randomMins);
-  backup_line("randommasker", (long)(ex.randomMask & 0x3FF));
+  backup_line("randommasker", (long)(rmask_get() & RANDOM_MASK_ALL));
   backup_line("tijdzone", cfg.tz);
   backup_line("ntp", cfg.ntp);
   backup_line("slaap", (long)ex.sleepOn);

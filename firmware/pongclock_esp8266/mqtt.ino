@@ -275,7 +275,7 @@ static void mqtt_publish_states(bool force) {
                   (int)ntp_last_time(), (int)ntp_next_time(),
                   (int)(fnv(cfg.tz, strlen(cfg.tz)) & 0x7FFFFFFF), time_valid() ? (int)(time(nullptr) / 60) : 0,
                   (int)(fnv((const char *)ex.events, sizeof(ex.events)) & 0x7FFFFFFF),
-                  ex.eventsEvery, ex.iconStill, ex.sleepDim, ex.autoDate, (int)ex.randomMins, (int)(ex.randomMask & 0x3FF), vb.style, vb.speed,
+                  ex.eventsEvery, ex.iconStill, ex.sleepDim, ex.autoDate, (int)ex.randomMins, (int)(rmask_get() & RANDOM_MASK_ALL), vb.style, vb.speed,
                   (vb.flags & 1) != 0, (vb.flags & 2) != 0, (vb.flags & 4) != 0, (vb.flags & 8) != 0, vb.every, (vb.flags & VB_RANDOM) != 0, !ex.nyOff, wx.source };
   char v[8];
   for (int i = 0; i < 29; i++) {
@@ -399,7 +399,7 @@ static void mqtt_message(char *topic, byte *payload, unsigned int len) {
   }
   else if (!strcmp(what, "random_mask/set")) {
     // komma- of spatie-gescheiden modussenamen; leeg = alles
-    uint16_t mask = 0;
+    uint32_t mask = 0;
     char buf[128];
     strlcpy(buf, v, sizeof(buf));
     char *save = nullptr;
@@ -409,7 +409,7 @@ static void mqtt_message(char *topic, byte *payload, unsigned int len) {
       while (end > tok && end[-1] == ' ') *--end = 0;
       if (!*tok) continue;
       for (int i = 0; i <= NUM_DISPLAY_MODES; i++)
-        if (!strcmp(tok, MODE_NAMES[i])) mask |= (1u << i);
+        if (!strcmp(tok, MODE_NAMES[i])) mask |= (1UL << i);
     }
     apply_random_mask(mask);
   }

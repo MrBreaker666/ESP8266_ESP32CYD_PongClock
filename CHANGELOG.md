@@ -3,6 +3,12 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie. De nieuwste staat bovenaan.
 Full change history (in Dutch) of the ESP8266 port, newest first.
 
+## Nieuw in v15.52
+
+- Fout opgelost: de "Meedoen met random"-schakelaars van Snake, Kerst, MQTT, Weer, Life, Lava en Tetris (modus 10 t/m 16) bleven niet staan. Het random-masker bewaarde maar 10 bits (v15.51: nu 17, in het opslagformaat zonder wijziging) en de live-script op de webpagina verstuurde alleen de eerste 10 schakelaars (v15.52: alle 17).
+- De lijst voor de random-keuze had ruimte voor 10 modi; die is nu groot genoeg voor alle modi.
+- Na de update staan de nieuwe modi uit in random; zet ze zelf aan.
+
 ## Nieuw in v15.50
 
 - Nieuwe modus **Tetris** (modusnummer 16, Setup is nu 17): een zelfspelend Tetris-veld van 20 x 15 in een kader (lijn links, rechts en onderaan), de tijd rechts in grote cijfers. De computer kiest per blokje rotatie en plek; volle rijen knipperen en verdwijnen.

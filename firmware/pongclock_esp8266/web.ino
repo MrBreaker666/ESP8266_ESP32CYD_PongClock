@@ -246,11 +246,11 @@ static void page_script() {
         "function val(e){return e.type=='checkbox'?e.checked?'1':'0':e.value}"
         "function send(){var n=Object.keys(want)[0];if(busy||!n)return;var e=R.form.elements[n],v=want[n],c=new AbortController(),"
         "q=setTimeout(function(){c.abort()},10000),b={t:R.form.elements.t.value},isR=n.length<=3&&n.charAt(0)=='r';"
-        "if(isR){for(var i=0;i<=9;i++){b['r'+i]=R.form.elements['r'+i].checked?'1':'0';delete want['r'+i]}}else{delete want[n];b[n]=v}"
+        "if(isR){for(var i=0;i<=16;i++){b['r'+i]=R.form.elements['r'+i].checked?'1':'0';delete want['r'+i]}}else{delete want[n];b[n]=v}"
         "busy=1;"
         "fetch(n=='licht'?'/licht':'/klok',{method:'POST',body:new URLSearchParams(b),signal:c.signal})"
-        ".then(function(r){if(!r.ok)throw r.status;if(isR){for(var i=0;i<=9;i++)kv['r'+i]=b['r'+i]}else kv[n]=v;if(warn){warn.remove();warn=null}})"
-        ".catch(function(s){if(n in want)return;if(n!='licht'){if(isR){for(var i=0;i<=9;i++)R.form.elements['r'+i].checked=kv['r'+i]=='1'}else if(e.type=='checkbox')e.checked=kv[n]=='1';else e.value=kv[n]}"
+        ".then(function(r){if(!r.ok)throw r.status;if(isR){for(var i=0;i<=16;i++)kv['r'+i]=b['r'+i]}else kv[n]=v;if(warn){warn.remove();warn=null}})"
+        ".catch(function(s){if(n in want)return;if(n!='licht'){if(isR){for(var i=0;i<=16;i++)R.form.elements['r'+i].checked=kv['r'+i]=='1'}else if(e.type=='checkbox')e.checked=kv[n]=='1';else e.value=kv[n]}"
         "if(warn)warn.remove();var w=warn=d.createElement('p');w.className='m f toast';"
         "w.textContent=e.closest('label').querySelector('span').textContent.split(' (')[0]+' niet aangepast: '"
         "+(s==401||s==403?'ververs de pagina.':'klok niet bereikbaar.');"
@@ -259,7 +259,7 @@ static void page_script() {
         "if(R){R.form.onsubmit=function(e){e.preventDefault()};"
         "['modus','licht','ampm','random','randomuren','randommin','pongknipper','autodatum','nieuwjaar'].forEach(function(n){var e=R.form.elements[n];kv[n]=val(e);"
         "e.onchange=function(){want[n]=val(e);send()}});"
-        "for(var i=0;i<=9;i++){(function(i){var e=R.form.elements['r'+i];if(!e)return;kv['r'+i]=e.checked?'1':'0';"
+        "for(var i=0;i<=16;i++){(function(i){var e=R.form.elements['r'+i];if(!e)return;kv['r'+i]=e.checked?'1':'0';"
         "e.onchange=function(){want['r'+i]=e.checked?'1':'0';send()}})(i)}}"));
   // Slaapstand: elke wijziging gaat meteen naar de klok (het hele blok). Een verzoek tegelijk, de laatste telt.
   // Bij een fout (bijv. Van en Tot gelijk) komen de oude waarden terug.
@@ -396,7 +396,7 @@ static void handle_root() {
   out(F("<div style='padding:6px 0 2px;color:#aaa;font-size:.9em'>Meedoen met random</div>"));
   out(F("<div style='display:grid;grid-template-columns:1fr 1fr;gap:0 12px'>"));
   for (int i = 0; i <= NUM_DISPLAY_MODES; i++) {
-    bool on = (ex.randomMask & (1u << i)) != 0;
+    bool on = (rmask_get() & (1UL << i)) != 0;
     out(F("<label class='r' style='border:0;padding:4px 0'><span>"));
     out(MODE_NAMES[i]);
     out(F("</span><input type='checkbox' name='r"));
@@ -749,14 +749,14 @@ static void post_klok() {
   }
   // random-masker: als minstens één r0..r9 is meegestuurd, bouw het masker op
   if (anyR) {
-    uint16_t mask = 0;
+    uint32_t mask = 0;
     for (int i = 0; i <= NUM_DISPLAY_MODES; i++) {
       char key[4];
       snprintf(key, sizeof(key), "r%d", i);
       // live-js stuurt '0' of '1'; klassiek form alleen aanwezige checkboxes
       if (web.hasArg(key)) {
         long v = parse_int(web.arg(key).c_str(), 0, 1, 0);
-        if (v) mask |= (1u << i);
+        if (v) mask |= (1UL << i);
       }
     }
     apply_random_mask(mask);

@@ -1,7 +1,7 @@
 // ---- Instellingen voor de ESP8266 (Wemos D1 mini) Pong Clock ----
 
 // Versie op het opstartscherm en in de Serial-log (max. 11 tekens)
-#define FW_NUMBER     "v15.50"               // staat ook achter de naam op de webpagina
+#define FW_NUMBER     "v15.52"               // staat ook achter de naam op de webpagina
 #define FW_VERSION    "ESP " FW_NUMBER
 
 // WiFi stel je in via de captive portal: er staan geen WiFi-gegevens in de code.

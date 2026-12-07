@@ -60,7 +60,7 @@ struct Extra {
   uint16_t randomMins;             // random-interval in minuten (1..1440); nieuw in v15.19
   uint16_t randomMask;             // bit i = modus i mag in random (0..9); nieuw in v15.21
   uint8_t  nyOff;                  // 1 = nieuwjaarsmelding uit (0 = aan); nieuw in v15.38
-  uint8_t  _pad2;                  // uitlijning
+  uint8_t  randomHi;               // bit 0 = modus 16 (Tetris) in random; bits voor modi 0..15 staan in randomMask
   uint32_t checksum;
 };
 
@@ -73,6 +73,11 @@ static_assert(offsetof(Extra, iconStill) == 958 && offsetof(Extra, pongBlink) ==
               "opslagindeling gewijzigd: instellingen gaan verloren");
 static const uint32_t EXTRA_MAGIC = 0x504E4732UL;     // "PNG2"
 static Extra ex;
+// random-masker: 17 bits (modi 0..16); laag deel in randomMask, bit 16 in randomHi
+#define RANDOM_MASK_ALL 0x1FFFFUL
+#define RANDOM_MASK_DEFAULT 0x3FFUL
+static inline uint32_t rmask_get() { return ((uint32_t)(ex.randomHi & 1) << 16) | ex.randomMask; }
+static inline void rmask_set(uint32_t m) { ex.randomMask = (uint16_t)(m & 0xFFFF); ex.randomHi = (uint8_t)((m >> 16) & 1); }
 #define EXTRA_ADDR   (sizeof(Settings))
 
 // ---- Nieuw in v13: de naam in een eigen blok, zodat de instellingen van v12 geldig blijven ----
@@ -305,6 +310,6 @@ static void settings_load() {
     if (ex._pad1 >= 1 && ex._pad1 <= 24) ex.randomMins = (uint16_t)ex._pad1 * 60;
     else ex.randomMins = 180;
   }
-  if (ex.randomMask == 0 || (ex.randomMask & 0x3FF) == 0) ex.randomMask = 0x3FF;
-  ex.randomMask &= 0x3FF;
+  ex.randomHi &= 1;
+  if (rmask_get() == 0) rmask_set(RANDOM_MASK_DEFAULT);
 }
