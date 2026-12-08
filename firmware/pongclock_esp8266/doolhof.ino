@@ -35,7 +35,7 @@ static const uint16_t MZ_PAC[2][5] PROGMEM = {
 
 // Spookjeskop met pupillen naar links / rechts (alleen de bovenste 4 rijen zijn zichtbaar)
 static const uint16_t MZ_GHOST_LOOK[2][5] PROGMEM = {
-  { 0x1C, 0x3E, 0x5D, 0x7F, 0x55 },   // kijkt links
+  { 0x1C, 0x3E, 0x57, 0x7F, 0x55 },   // kijkt links (pupillen kolom 1 en 3: allebei naar links)
   { 0x1C, 0x3E, 0x75, 0x7F, 0x55 }    // kijkt rechts
 };
 
@@ -47,7 +47,7 @@ static const uint16_t MZ_PAC_TOP[2][4] PROGMEM = {
 };
 static const uint16_t MZ_GHOST_TOP[3][4] PROGMEM = {
   { 0x7F, 0x6B, 0x3E, 0x1C },   // kijkt voor zich uit
-  { 0x7F, 0x5D, 0x3E, 0x1C },   // kijkt links
+  { 0x7F, 0x57, 0x3E, 0x1C },   // kijkt links (was 0x5D: ogen uit elkaar, scheel)
   { 0x7F, 0x75, 0x3E, 0x1C }    // kijkt rechts
 };
 
