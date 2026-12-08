@@ -120,7 +120,7 @@ static ValBlock vb;
 struct WxBlock {
   uint32_t magic;
   uint8_t  source;
-  uint8_t  _p[3];
+  uint8_t  _p[3];                  // _p[0]: lijst rond de klok op de CYD (FRAME_*), tot v15.57 altijd 0
   char     place[32];              // plaats voor de internetbron (naam of "breedte,lengte")
   char     tempTopic[64];          // MQTT: topic met de temperatuur
   char     condTopic[64];          // MQTT: topic met de weertoestand (bijv. rainy)

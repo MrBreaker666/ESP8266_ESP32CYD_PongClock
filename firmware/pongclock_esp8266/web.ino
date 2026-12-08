@@ -261,7 +261,7 @@ static void page_script() {
         "w.onclick=function(){w.remove()};d.body.appendChild(w);setTimeout(function(){w.remove()},12000)})"
         ".then(function(){clearTimeout(q);busy=0;send()})}"
         "if(R){R.form.onsubmit=function(e){e.preventDefault()};"
-        "['modus','licht','ampm','random','randomuren','randommin','pongknipper','autodatum','nieuwjaar'].forEach(function(n){var e=R.form.elements[n];kv[n]=val(e);"
+        "['modus','licht','ampm','random','randomuren','randommin','pongknipper','autodatum','nieuwjaar'" LIJST_JS "].forEach(function(n){var e=R.form.elements[n];kv[n]=val(e);"
         "e.onchange=function(){want[n]=val(e);send()}});"
         "for(var i=0;i<=16;i++){(function(i){var e=R.form.elements['r'+i];if(!e)return;kv['r'+i]=e.checked?'1':'0';"
         "e.onchange=function(){want['r'+i]=e.checked?'1':'0';send()}})(i)}}"));
@@ -386,6 +386,14 @@ static void handle_root() {
   select_start(F("Tijdweergave"), F("ampm"));
   option(0, F("24 uur"), ampm); option(1, F("12 uur"), ampm);
   select_end();
+#if BOARD_CYD
+  select_start(F("Lijst om de klok"), F("lijst"));
+  for (int i = 0; i < FRAME_COUNT; i++) {
+    out(F("<option value='")); out((long)i); out(i == wx._p[0] ? F("' selected>") : F("'>"));
+    out(FRAME_NAMES[i]); out(F("</option>"));
+  }
+  select_end();
+#endif
   check_field(F("Random (wisselt automatisch van modus)"), F("random"), random_mode);
   {
     int rm = ex.randomMins;
@@ -737,12 +745,13 @@ static void post_klok() {
   long p = parse_int(web.arg("pongknipper").c_str(), 0, 1, -1);
   long d = parse_int(web.arg("autodatum").c_str(), 0, 1, -1);
   long ny = parse_int(web.arg("nieuwjaar").c_str(), 0, 1, -1);
+  long fr = parse_int(web.arg("lijst").c_str(), 0, FRAME_COUNT - 1, -1);
   bool anyR = false;
   for (int i = 0; i <= NUM_DISPLAY_MODES; i++) {
     char key[4]; snprintf(key, sizeof(key), "r%d", i);
     if (web.hasArg(key)) { anyR = true; break; }
   }
-  if (m < 0 && a < 0 && r < 0 && rh < 0 && rmin < 0 && p < 0 && d < 0 && ny < 0 && !anyR) { web.send_P(400, PSTR("text/plain"), PSTR("ongeldig")); return; }
+  if (m < 0 && a < 0 && r < 0 && rh < 0 && rmin < 0 && p < 0 && d < 0 && ny < 0 && fr < 0 && !anyR) { web.send_P(400, PSTR("text/plain"), PSTR("ongeldig")); return; }
   int current = pendingMode >= 0 ? pendingMode : clock_mode <= NUM_DISPLAY_MODES ? clock_mode : cfg.mode;
   if (r >= 0) apply_random(r);
   if (rh >= 0 || rmin >= 0) {
@@ -770,6 +779,7 @@ static void post_klok() {
   if (p >= 0) apply_pong_blink(p);
   if (d >= 0) apply_auto_date(d);
   if (ny >= 0) apply_ny(ny);
+  if (fr >= 0) apply_frame(fr);
   if (m >= 0 && m != current) request_mode(m);
   if (a >= 0 && a != ampm) apply_ampm(a);
   web.send_P(200, PSTR("text/plain"), PSTR("ok"));

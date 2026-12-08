@@ -61,6 +61,16 @@ void apply_pong_blink(bool on) {
   settings_save();
 }
 
+// lijst rond de klok (alleen zichtbaar op de CYD)
+void apply_frame(byte style) {
+  if (style >= FRAME_COUNT || style == wx._p[0]) return;
+  wx._p[0] = style;
+  settings_save();
+#if BOARD_CYD
+  cyd_set_frame(style);
+#endif
+}
+
 void apply_auto_date(bool on) {
   if (on == (ex.autoDate != 0)) return;
   ex.autoDate = on;

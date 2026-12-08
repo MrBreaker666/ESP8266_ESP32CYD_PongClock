@@ -33,6 +33,16 @@
   #error "Kies als board een ESP8266 (Wemos D1 mini) of een ESP32 (ESP32 Dev Module)"
 #endif
 
+// Lijst (rand) rond de klok op het CYD-scherm; keuze in de webinterface, bewaard in wx._p[0]
+#define FRAME_COUNT 6
+static const char *const FRAME_NAMES[FRAME_COUNT] = {
+  "Geen", "Dunne lijn", "Dubbele lijn", "Houten lijst", "Metalen lijst", "LED-paneel" };
+#if BOARD_CYD
+#define LIJST_JS ",'lijst'"              // het keuzeveld in de webinterface (live opslaan)
+#else
+#define LIJST_JS ""
+#endif
+
 static inline uint32_t plat_chip_id() {
 #if BOARD_CYD
   return (uint32_t)((ESP.getEfuseMac() >> 24) & 0xFFFFFF);

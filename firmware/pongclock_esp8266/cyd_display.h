@@ -59,6 +59,75 @@ static void ht1632_senddata (byte d, byte address, byte data)
   cyd_shown[i] = data & 0x0F;
 }
 
+// ---- lijst rond de klok ----
+// Binnenrand: net buiten de buitenste LED's. Daarbuiten tekenen we de lijst.
+#define FR_X  (LED_X0 - LED_PITCH / 2 - 2)
+#define FR_Y  (LED_Y0 - LED_PITCH / 2 - 2)
+#define FR_W  (48 * LED_PITCH + 4)
+#define FR_H  (16 * LED_PITCH + 4)
+static byte cyd_frame = 0;
+
+static uint16_t cyd_mix(uint8_t r1, uint8_t g1, uint8_t b1, uint8_t r2, uint8_t g2, uint8_t b2, int i, int n) {
+  int r = r1 + (r2 - r1) * i / n, g = g1 + (g2 - g1) * i / n, b = b1 + (b2 - b1) * i / n;
+  return tft.color565(r, g, b);
+}
+
+// ring op afstand d buiten de binnenrand
+static void cyd_ring(int d, uint16_t c) {
+  tft.drawRoundRect(FR_X - d, FR_Y - d, FR_W + 2 * d, FR_H + 2 * d, 4 + d, c);
+}
+
+static void cyd_draw_frame(byte style) {
+  switch (style) {
+    case 1:                                            // dunne lijn
+      cyd_ring(4, LED_COLOR_ON);
+      break;
+    case 2:                                            // dubbele lijn
+      cyd_ring(3, LED_COLOR_ON); cyd_ring(4, LED_COLOR_ON);
+      cyd_ring(9, LED_COLOR_ON);
+      break;
+    case 3:                                            // hout: donker binnen, licht midden, donker buiten
+      for (int i = 0; i < 16; i++) {
+        int t = i < 8 ? i : 15 - i;
+        cyd_ring(i + 1, cyd_mix(60, 30, 10, 150, 90, 40, t, 7));
+      }
+      cyd_ring(17, tft.color565(30, 15, 5));
+      break;
+    case 4:                                            // metaal: verloop van donker naar licht
+      for (int i = 0; i < 12; i++) cyd_ring(i + 1, cyd_mix(200, 200, 210, 70, 70, 80, i, 11));
+      cyd_ring(13, tft.color565(30, 30, 35));
+      break;
+    case 5: {                                          // groene printplaat met 4 schroefjes
+      uint16_t pcb = tft.color565(10, 45, 20);
+      tft.fillRoundRect(FR_X - 14, FR_Y - 14, FR_W + 28, FR_H + 28, 6, pcb);
+      uint16_t s = tft.color565(170, 170, 170);
+      int xs[2] = { FR_X - 8, FR_X + FR_W + 7 }, ys[2] = { FR_Y - 8, FR_Y + FR_H + 7 };
+      for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++) {
+        tft.fillCircle(xs[a], ys[b], 3, s);
+        tft.drawFastHLine(xs[a] - 2, ys[b], 5, pcb);
+      }
+      break;
+    }
+    default: break;                                    // geen lijst
+  }
+}
+
+// hele scherm opnieuw: achtergrond, lijst en alle LED's zoals ze nu staan
+static void cyd_redraw_all() {
+  tft.fillScreen(SCREEN_BG);
+  cyd_draw_frame(cyd_frame);
+  for (byte i = 0; i < NUM_DISPLAYS * 96; i++) {
+    byte x = (i / 96) * 24 + ((i % 96) >> 2), y0 = (i & 3) * 4;
+    for (byte k = 0; k < 4; k++) cyd_draw_led(x, y0 + k, cyd_shown[i] & (8 >> k));
+  }
+}
+
+void cyd_set_frame(byte style) {
+  if (style >= FRAME_COUNT) style = 0;
+  cyd_frame = style;
+  cyd_redraw_all();
+}
+
 // scherm, achtergrondverlichting en touch starten
 void ht1632_setup()
 {
@@ -77,9 +146,8 @@ void ht1632_setup()
   ledcAttachPin(TFT_BL, BL_PWM_CHANNEL);
 #endif
   cyd_backlight();
-  for (byte x = 0; x <= X_MAX; x++)
-    for (byte y = 0; y <= Y_MAX; y++) cyd_draw_led(x, y, false);
   memset(cyd_shown, 0, sizeof(cyd_shown));
+  cyd_set_frame(wx._p[0]);                  // lijst uit de instellingen (settings_load() was al)
 
   touchSpi.begin(TOUCH_SCLK, TOUCH_MISO, TOUCH_MOSI, TOUCH_CS);
   touchPanel.begin(touchSpi);
