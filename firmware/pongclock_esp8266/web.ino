@@ -675,7 +675,19 @@ static void handle_root() {
   file_form(F("update"));
   out(F("<label class='r v'><span>Firmwarebestand (.bin)</span><input type='file' name='firmware' accept='.bin' required></label>"
         "<small>Nu: " FW_VERSION ". Je instellingen blijven bewaard. Haal tijdens de update de stroom er niet af.</small>"
-        "<button>Update</button></form>"));
+        "<button>Update</button></form>"
+        "<div id='upv' hidden><progress id='upp' max='100' value='0' style='width:100%;height:18px;accent-color:#ff9d2e'></progress>"
+        "<small id='upt'>Versturen...</small></div>"
+        // voortgang in de browser: zelfde formulier, maar via XMLHttpRequest zodat we de upload kunnen volgen
+        "<script>(function(){var f=document.querySelector('form[action^=\"/update\"]');if(!f||!window.FormData)return;"
+        "f.onsubmit=function(e){e.preventDefault();var b=f.querySelector('button'),v=document.getElementById('upv'),"
+        "p=document.getElementById('upp'),t=document.getElementById('upt'),x=new XMLHttpRequest();"
+        "b.disabled=true;v.hidden=false;"
+        "x.upload.onprogress=function(ev){if(ev.lengthComputable){var n=Math.round(ev.loaded*100/ev.total);p.value=n;"
+        "t.textContent=n<100?'Versturen: '+n+'%':'Ontvangen, de klok controleert en schrijft de firmware...'}};"
+        "x.onload=function(){document.open();document.write(x.responseText);document.close()};"
+        "x.onerror=function(){b.disabled=false;t.textContent='Versturen mislukt: klok niet bereikbaar.'};"
+        "x.open('POST',f.action);x.send(new FormData(f))}})()</script>"));
   fold_end();
 
   out(F("<form id='herstart' method='post' action='/herstart' data-q='De klok herstarten?'><input type='hidden' name='t' value='"));
