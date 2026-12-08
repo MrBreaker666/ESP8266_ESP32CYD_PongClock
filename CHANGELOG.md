@@ -1,7 +1,56 @@
 # Changelog
 
-Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie. De nieuwste staat bovenaan.
-Full change history (in Dutch) of the ESP8266 port, newest first.
+Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
+Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
+
+## Nieuw in v15.67 (beide)
+
+- Pac-Man-modus: fout opgelost waarbij de tijd op het scherm bleef staan (bijvoorbeeld 00:38 terwijl het al 00:39 was), tot je van modus wisselde. Pac-Man start alleen in seconde 56 t/m 58; was de klok precies dan even bezig (netwerk, MQTT, weer ophalen), dan werd de nieuwe tijd nooit getekend. Nu wordt de tijd in dat geval meteen bijgewerkt.
+
+## Nieuw in v15.66 (alleen CYD)
+
+- LED-kleur kiezen op de webpagina (Klok > Weergave, "LED-kleur"): amber (standaard), rood, groen (zoals de Sure-panelen), warm wit, ijsblauw, cyaan, paars, roze, goud en regenboog. De LED's die uit staan krijgen dezelfde kleur, maar zwak. Lijst en tekst boven de klok volgen de gekozen kleur.
+- Bewaard in het CYD-blok; de tekst boven de klok uit v15.63 blijft na de update behouden.
+
+## Nieuw in v15.65 (beide)
+
+- Firmware-update via de webpagina weigert een .bin voor het andere board. De klok controleert het begin van het bestand (startadres, op de CYD ook de app-beschrijving) voordat er iets geschreven wordt. Bootloader- en merged-bestanden worden ook geweigerd.
+- De webpagina waarschuwt vooraf als de bestandsnaam bij het andere board lijkt te horen.
+
+## Nieuw in v15.64 (beide)
+
+- Pac-Man-modus: een spookje dat naar links kijkt, kijkt niet meer scheel. De pupillen schuiven nu samen naar links, net zoals ze bij "kijkt rechts" al deden.
+
+## Nieuw in v15.63 (alleen CYD)
+
+- Eigen tekst boven de klok, in te stellen op de webpagina (Klok > Weergave, "Tekst boven de klok"). Standaard "Pong", maximaal 20 tekens, leeg = geen tekst. De tekst staat horizontaal en verticaal gecentreerd in de lege ruimte boven de lijst.
+- Het naambordje in de lijst uit v15.61 is weg; de lijsten zien er weer uit zoals in v15.58.
+
+## Nieuw in v15.62 (beide)
+
+- Firmware-update via de webpagina: een voortgangsbalk met percentage tijdens het uploaden. Zonder JavaScript werkt het formulier zoals voorheen.
+
+## Nieuw in v15.61 (alleen CYD)
+
+- Naambordje "Pong" in de bovenrand van de lijst. Vervangen in v15.63.
+
+## Nieuw in v15.60 (alleen CYD)
+
+- Voortgangsbalk op het scherm bij een firmware-update via de webpagina werkt nu ook op de CYD.
+
+## Nieuw in v15.59 (alleen CYD)
+
+- Standaardnaam "Pong CYD", adres `pongcyd.local`. Bovenaan de webpagina staat de kloknaam met daarachter "CYD" en het versienummer.
+
+## Nieuw in v15.58 (alleen CYD)
+
+- Kies een lijst rond de klok op de webpagina (Klok > Weergave, "Lijst om de klok"): geen, dunne lijn, dubbele lijn, houten lijst, metalen lijst of LED-paneel. De keuze wordt meteen getekend en bewaard.
+
+## Een sketch voor Wemos en CYD (na v15.57)
+
+- Dezelfde sketch werkt nu op de Wemos D1 mini (ESP8266) en op de CYD (ESP32-2432S028R, 2,8" 320x240 met touch). Het board dat je in de Arduino IDE kiest bepaalt de versie. Op de CYD tekent het scherm de 48x16 LED's na; touch op de linkerhelft is knop A, op de rechterhelft knop B. De BOOT-knop telt in het startscherm als A+B (fabrieksreset).
+- CYD-fixes: lege webpagina na inloggen en WiFi-gegevens kwijt na een herstart.
+- Nieuw: `tools/maak_bin.bat` maakt van de GitHub-zip een .bin voor de webupdate (CYD en/of Wemos), met de arduino-cli die bij de Arduino IDE 2 zit. Uitleg in `tools/README.md`.
 
 ## Nieuw in v15.57
 
