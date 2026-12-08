@@ -78,6 +78,28 @@ Een draagprint (72 x 60 mm, 2 lagen, doorsteekcomponenten) met niveauomzetter, z
 
 Latere updates: webinterface > *Firmware bijwerken* > kies een `.bin` (Arduino IDE: *Sketch > Export Compiled Binary*). Zonder USB kan het ook via TX/RX met een 3,3 V USB-seriële adapter: houd D3 (GPIO0) aan GND tijdens het opstarten en gebruik `esptool.py --baud 115200 write_flash 0x0 firmware.bin`.
 
+## CYD-versie (ESP32-2432S028R)
+
+Dezelfde sketch werkt ook op het "Cheap Yellow Display" (2,8 inch TFT met touch). Welke versie je bouwt, hangt
+alleen af van het board dat je kiest:
+
+- **Wemos:** *LOLIN(WEMOS) D1 R2 & mini*
+- **CYD:** *ESP32 Dev Module* met Partition Scheme *Minimal SPIFFS (1.9MB APP with OTA)*, esp32-core **2.0.17**
+
+Voor de CYD heb je ook de bibliotheken **TFT_eSPI** en **XPT2046_Touchscreen** nodig, plus
+[`hardware/cyd/User_Setup.h`](hardware/cyd/User_Setup.h) over de `User_Setup.h` van TFT_eSPI.
+
+Op de CYD verschilt dit:
+- linkerhelft van het scherm aanraken = knop A, rechterhelft = knop B
+- de BOOT-knop = A+B (fabrieksreset)
+- lijst om de klok en een eigen tekst erboven, in te stellen onder Klok > Weergave
+
+De verschillen zitten in `platform.h`, `cyd_display.h` en `config.h`.
+
+**Een .bin maken zonder de IDE te openen:** sleep de zip van deze branch op
+[`tools/maak_bin.bat`](tools/maak_bin.bat). Lees eerst [tools/README.md](tools/README.md): daar staat wat er in de
+Arduino IDE klaar moet staan.
+
 ## Eerste keer starten
 
 1. Op het startscherm: **A** = setupmenu, **B** = WiFi wissen, **A+B (3 s)** = fabrieksreset.
