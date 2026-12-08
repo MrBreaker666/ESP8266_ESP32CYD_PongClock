@@ -38,7 +38,7 @@
 static const char *const FRAME_NAMES[FRAME_COUNT] = {
   "Geen", "Dunne lijn", "Dubbele lijn", "Houten lijst", "Metalen lijst", "LED-paneel" };
 #if BOARD_CYD
-#define LIJST_JS ",'lijst'"              // het keuzeveld in de webinterface (live opslaan)
+#define LIJST_JS ",'lijst','titel'"      // de keuzevelden in de webinterface (live opslaan)
 #else
 #define LIJST_JS ""
 #endif

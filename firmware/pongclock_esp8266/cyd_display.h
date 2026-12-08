@@ -112,35 +112,44 @@ static void cyd_draw_frame(byte style) {
   }
 }
 
-// Naambordje "Pong" midden in de bovenrand van de lijst (niet bij "Geen")
-#define FRAME_TITLE "Pong"
-static void cyd_draw_title(byte style) {
-  if (style == 0) return;
-  uint16_t plate = SCREEN_BG, text = LED_COLOR_ON, edge = LED_COLOR_ON;
-  if (style == 3) { plate = tft.color565(45, 22, 8);  text = tft.color565(230, 180, 80); edge = tft.color565(150, 90, 40); }   // hout: koperen letters
-  if (style == 4) { plate = tft.color565(40, 40, 45); text = tft.color565(230, 230, 235); edge = tft.color565(200, 200, 210); } // metaal
-  if (style == 5) { plate = tft.color565(10, 45, 20); text = TFT_WHITE; edge = plate; }                                         // printplaat: witte opdruk
-  const int w = 80, h = 22;
-  int x = 160 - w / 2, y = FR_Y - 9 - h / 2;    // over de bovenrand heen
-  tft.fillRoundRect(x, y, w, h, 4, plate);
-  if (edge != plate) tft.drawRoundRect(x, y, w, h, 4, edge);
+// Bovenkant van de lijst (buitenste rij pixels) per stijl, om de tekst erboven te centreren
+static int cyd_frame_top(byte style) {
+  switch (style) {
+    case 1: return FR_Y - 4;
+    case 2: return FR_Y - 9;
+    case 3: return FR_Y - 17;
+    case 4: return FR_Y - 13;
+    case 5: return FR_Y - 14;
+    default: return FR_Y;
+  }
+}
+
+// Eigen tekst (webinterface, standaard "Pong") midden in de lege ruimte boven de lijst
+static void cyd_draw_title() {
+  const char *t = cy.title;
+  if (!t[0]) return;
+  int space = cyd_frame_top(cyd_frame) - 2;        // vrije hoogte: van y = 0 tot net boven de lijst
+  int len = strlen(t);
+  int size = (len * 18 <= 300 && space >= 30) ? 3 : 2;   // groot (18 px per teken) als het past
   tft.setTextFont(1);
-  tft.setTextSize(2);
+  tft.setTextSize(size);
   tft.setTextDatum(MC_DATUM);
-  tft.setTextColor(text, plate);
-  tft.drawString(FRAME_TITLE, 160, y + h / 2 + 1);
+  tft.setTextColor(LED_COLOR_ON, SCREEN_BG);
+  tft.drawString(t, 160, space / 2 + 1);
 }
 
 // hele scherm opnieuw: achtergrond, lijst en alle LED's zoals ze nu staan
 static void cyd_redraw_all() {
   tft.fillScreen(SCREEN_BG);
   cyd_draw_frame(cyd_frame);
-  cyd_draw_title(cyd_frame);
+  cyd_draw_title();
   for (byte i = 0; i < NUM_DISPLAYS * 96; i++) {
     byte x = (i / 96) * 24 + ((i % 96) >> 2), y0 = (i & 3) * 4;
     for (byte k = 0; k < 4; k++) cyd_draw_led(x, y0 + k, cyd_shown[i] & (8 >> k));
   }
 }
+
+void cyd_set_title() { cyd_redraw_all(); }
 
 void cyd_set_frame(byte style) {
   if (style >= FRAME_COUNT) style = 0;

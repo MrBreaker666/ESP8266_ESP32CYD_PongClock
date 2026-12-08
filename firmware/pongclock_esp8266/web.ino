@@ -398,6 +398,8 @@ static void handle_root() {
     out(FRAME_NAMES[i]); out(F("</option>"));
   }
   select_end();
+  out(F("<label class='r'><span>Tekst boven de klok</span><input type='text' name='titel' maxlength='"));
+  out((long)TITLE_MAX); out(F("' value='")); out_esc(cy.title); out(F("' placeholder='leeg = geen tekst'></label>"));
 #endif
   check_field(F("Random (wisselt automatisch van modus)"), F("random"), random_mode);
   {
@@ -763,12 +765,17 @@ static void post_klok() {
   long d = parse_int(web.arg("autodatum").c_str(), 0, 1, -1);
   long ny = parse_int(web.arg("nieuwjaar").c_str(), 0, 1, -1);
   long fr = parse_int(web.arg("lijst").c_str(), 0, FRAME_COUNT - 1, -1);
+#if BOARD_CYD
+  bool hasT = web.hasArg("titel");
+#else
+  bool hasT = false;
+#endif
   bool anyR = false;
   for (int i = 0; i <= NUM_DISPLAY_MODES; i++) {
     char key[4]; snprintf(key, sizeof(key), "r%d", i);
     if (web.hasArg(key)) { anyR = true; break; }
   }
-  if (m < 0 && a < 0 && r < 0 && rh < 0 && rmin < 0 && p < 0 && d < 0 && ny < 0 && fr < 0 && !anyR) { web.send_P(400, PSTR("text/plain"), PSTR("ongeldig")); return; }
+  if (m < 0 && a < 0 && r < 0 && rh < 0 && rmin < 0 && p < 0 && d < 0 && ny < 0 && fr < 0 && !hasT && !anyR) { web.send_P(400, PSTR("text/plain"), PSTR("ongeldig")); return; }
   int current = pendingMode >= 0 ? pendingMode : clock_mode <= NUM_DISPLAY_MODES ? clock_mode : cfg.mode;
   if (r >= 0) apply_random(r);
   if (rh >= 0 || rmin >= 0) {
@@ -797,6 +804,9 @@ static void post_klok() {
   if (d >= 0) apply_auto_date(d);
   if (ny >= 0) apply_ny(ny);
   if (fr >= 0) apply_frame(fr);
+#if BOARD_CYD
+  if (hasT) apply_title(web.arg("titel").c_str());
+#endif
   if (m >= 0 && m != current) request_mode(m);
   if (a >= 0 && a != ampm) apply_ampm(a);
   web.send_P(200, PSTR("text/plain"), PSTR("ok"));

@@ -132,7 +132,26 @@ static WxBlock wx;
 static const char *const WX_SOURCE_NAMES[2] = { "Home Assistant", "Internet" };
 #define VAL_ADDR     (NAME_ADDR + sizeof(NameBlock))
 #define WX_ADDR      (VAL_ADDR + sizeof(ValBlock))
+#if BOARD_CYD
+// CYD (v15.63): tekst boven de klok in een eigen blok achter de rest
+#define TITLE_MAX 20
+struct CydBlock {
+  uint32_t magic;
+  char     title[TITLE_MAX + 4];   // leeg = geen tekst
+  uint32_t checksum;
+};
+static const uint32_t CYD_MAGIC = 0x50435931UL;       // "PCY1"
+static CydBlock cy;
+#define CYD_ADDR     (WX_ADDR + sizeof(WxBlock))
+#define EEPROM_BYTES (CYD_ADDR + sizeof(CydBlock))
+static void cyd_defaults() {
+  memset(&cy, 0, sizeof(cy));
+  cy.magic = CYD_MAGIC;
+  strcpy(cy.title, "Pong");
+}
+#else
 #define EEPROM_BYTES (WX_ADDR + sizeof(WxBlock))
+#endif
 static void wx_defaults() {
   memset(&wx, 0, sizeof(wx));
   wx.magic = WX_MAGIC;
@@ -196,7 +215,12 @@ static void name_defaults() {
 
 static const char *clock_name() { return nm.name[0] ? nm.name : DEFAULT_NAME; }
 
-static void defaults_all() { settings_defaults(); extra_defaults(); name_defaults(); val_defaults(); wx_defaults(); }
+static void defaults_all() {
+  settings_defaults(); extra_defaults(); name_defaults(); val_defaults(); wx_defaults();
+#if BOARD_CYD
+  cyd_defaults();
+#endif
+}
 
 static void settings_save() {
   cfg.checksum = settings_checksum(cfg);
@@ -209,6 +233,10 @@ static void settings_save() {
   EEPROM.put(VAL_ADDR, vb);
   wx.checksum = fnv(&wx, offsetof(WxBlock, checksum));
   EEPROM.put(WX_ADDR, wx);
+#if BOARD_CYD
+  cy.checksum = fnv(&cy, offsetof(CydBlock, checksum));
+  EEPROM.put(CYD_ADDR, cy);
+#endif
   if (!EEPROM.commit()) Serial.println("EEPROM opslaan mislukt");   // schrijft alleen bij wijzigingen
 }
 
@@ -276,6 +304,11 @@ static void settings_load() {
   wx.place[sizeof(wx.place) - 1] = wx.tempTopic[sizeof(wx.tempTopic) - 1] = 0;
   wx.condTopic[sizeof(wx.condTopic) - 1] = wx.tempKey[sizeof(wx.tempKey) - 1] = 0;
   if (wx.source > 1) wx.source = 1;
+#if BOARD_CYD
+  EEPROM.get(CYD_ADDR, cy);
+  if (cy.magic != CYD_MAGIC || cy.checksum != fnv(&cy, offsetof(CydBlock, checksum))) cyd_defaults();
+  cy.title[TITLE_MAX] = 0;
+#endif
   EEPROM.get(VAL_ADDR, vb);
   if (vb.magic != VAL_MAGIC || vb.checksum != fnv(&vb, offsetof(ValBlock, checksum))) {
     OldValBlock ob;

@@ -71,6 +71,22 @@ void apply_frame(byte style) {
 #endif
 }
 
+#if BOARD_CYD
+// tekst boven de klok: alleen gewone tekens (het lettertype van het scherm), spaties aan de randen weg
+void apply_title(const char *in) {
+  char t[TITLE_MAX + 1];
+  byte n = 0;
+  while (*in == ' ') in++;
+  for (; *in && n < TITLE_MAX; in++) if ((uint8_t)*in >= 32 && (uint8_t)*in < 127) t[n++] = *in;
+  while (n && t[n - 1] == ' ') n--;
+  t[n] = 0;
+  if (!strcmp(t, cy.title)) return;
+  strcpy(cy.title, t);
+  settings_save();
+  cyd_set_title();
+}
+#endif
+
 void apply_auto_date(bool on) {
   if (on == (ex.autoDate != 0)) return;
   ex.autoDate = on;
