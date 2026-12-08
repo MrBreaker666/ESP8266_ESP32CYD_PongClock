@@ -248,14 +248,15 @@ void doolhof() {
 
     // eerste keer, na slaap, of correctie: altijd de echte RTC-tijd tonen
     if (state == 0 && !pac.on && !gst.on && mins != rtc[1]) {
+      // Hier komen we alleen als de minuut wisselde zonder dat Pac-Man de oude tijd opat: eerste keer,
+      // slaapperiode, of de lus stond op seconde 56-58 even stil (netwerk, MQTT, weer ophalen).
+      // Dan meteen de juiste tijd tekenen. Vroeger gebeurde dat alleen in de eerste twee gevallen:
+      // na een gemiste start bleef de oude tijd dan staan tot je van modus wisselde.
       targetMin = mz_build_time(target);
-      if (mins == 100 || sleep_quiet() || hourChange) {
-        // meteen de juiste tijd (geen animatie na uur-bug/correctie/slaap)
-        memcpy(timeImg, target, sizeof(timeImg));
-        mz_flush(timeImg, shown, pac);
-        mins = targetMin;
-        hourChange = false;
-      }
+      memcpy(timeImg, target, sizeof(timeImg));
+      mz_flush(timeImg, shown, pac);
+      mins = targetMin;
+      hourChange = false;
     }
 
     // ---- state 1: gewone minuut, alleen Pac eet ----
