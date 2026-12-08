@@ -1,119 +1,138 @@
 @echo off
-setlocal EnableExtensions EnableDelayedExpansion
 rem ==========================================================================
 rem  maak_bin.bat - maakt van de GitHub-zip een .bin voor "Firmware bijwerken"
 rem
 rem  Gebruik: sleep de zip (ESP8266_PongClock-cyd.zip) op dit bestand,
 rem           of dubbelklik: dan wordt de nieuwste zip in Downloads gebruikt.
-rem  Nodig:   Arduino IDE 2 met de esp32-core (2.0.17) en/of de esp8266-core,
-rem           en de bibliotheken die je al hebt geinstalleerd.
+rem  Nodig:   Arduino IDE 2 (gewoon of portable) met de esp32-core 2.0.17
+rem           en/of de esp8266-core, en de bibliotheken.
 rem  Resultaat: pongclock_cyd_vX.bin / pongclock_wemos_vX.bin naast de zip.
+rem  Verslag: maak_bin_log.txt naast dit script.
 rem ==========================================================================
 
+rem Het eigenlijke werk draait in een tweede cmd. Gaat daar iets mis (ook een
+rem tikfout in dit script), dan blijft dit venster toch open met de melding.
+if "%~1"=="__binnen" goto :binnen
 title Pong Clock - .bin maken
+cmd /d /c ""%~f0" __binnen "%~1""
+echo.
+echo Het verslag staat in: %~dp0maak_bin_log.txt
+echo.
+pause
+exit /b
 
-rem ---- 1. arduino-cli van de Arduino IDE zoeken ----
-rem Gevonden pad wordt onthouden in maak_bin_pad.txt naast dit script.
+:binnen
+setlocal EnableExtensions DisableDelayedExpansion
+set "ZIP=%~2"
+set "HIER=%~dp0"
+set "LOG=%HIER%maak_bin_log.txt"
+set "PADFILE=%HIER%maak_bin_pad.txt"
+> "%LOG%" echo maak_bin.bat gestart %DATE% %TIME%
+
+rem ---- 1. arduino-cli zoeken ----
 set "CLI="
-set "PADFILE=%~dp0maak_bin_pad.txt"
 if exist "%PADFILE%" set /p CLI=<"%PADFILE%"
-if defined CLI if not exist "%CLI%" set "CLI="
+if not defined CLI goto :zoek
+if exist "%CLI%" goto :cligevonden
+set "CLI="
 
-rem gewone installatie
-if not defined CLI for %%P in (
-  "%LOCALAPPDATA%\Programs\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe"
-  "%ProgramFiles%\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe"
-) do if not defined CLI if exist %%P set "CLI=%%~P"
+:zoek
+call :probeer "%LOCALAPPDATA%\Programs\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe"
+call :probeer "%ProgramFiles%\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe"
+if defined CLI goto :cligevonden
 
-rem portable / zip-versie: zoeken in de map van dit script, Bureaublad, Documenten, Downloads en C:\
-if not defined CLI (
-  echo arduino-cli.exe zoeken, even geduld...
-  for %%D in ("%~dp0." "%USERPROFILE%\Desktop" "%USERPROFILE%\OneDrive\Bureaublad" "%USERPROFILE%\Documents" "%USERPROFILE%\Downloads" "C:\Arduino" "C:\Tools" "D:\") do (
-    if not defined CLI if exist "%%~D" (
-      for /f "delims=" %%F in ('dir /s /b "%%~D\arduino-cli.exe" 2^>nul') do if not defined CLI set "CLI=%%F"
-    )
-  )
-)
+echo arduino-cli.exe zoeken, even geduld...
+call :zoekin "%HIER%."
+call :zoekin "%USERPROFILE%\Desktop"
+call :zoekin "%USERPROFILE%\OneDrive\Bureaublad"
+call :zoekin "%USERPROFILE%\Documents"
+call :zoekin "%USERPROFILE%\Downloads"
+call :zoekin "C:\Arduino"
+if defined CLI goto :cligevonden
 
-rem nog steeds niet: vragen
-if not defined CLI (
-  echo.
-  echo arduino-cli.exe niet gevonden.
-  echo Plak het pad van je Arduino IDE-map, bijvoorbeeld  D:\arduino-ide_2.3.6_Windows_64bit
-  echo ^(rechtsklik in de adresbalk van Verkenner ^> Adres kopieren^)
-  set /p "IDEDIR=Pad: "
-  set "IDEDIR=!IDEDIR:"=!"
-  if exist "!IDEDIR!\resources\app\lib\backend\resources\arduino-cli.exe" set "CLI=!IDEDIR!\resources\app\lib\backend\resources\arduino-cli.exe"
-  if not defined CLI if exist "!IDEDIR!\arduino-cli.exe" set "CLI=!IDEDIR!\arduino-cli.exe"
-  if not defined CLI for /f "delims=" %%F in ('dir /s /b "!IDEDIR!\arduino-cli.exe" 2^>nul') do if not defined CLI set "CLI=%%F"
-)
-if not defined CLI (
-  echo.
-  echo FOUT: ook daar geen arduino-cli.exe gevonden.
-  goto :fout
-)
+echo.
+echo arduino-cli.exe niet gevonden.
+echo Plak het pad van je Arduino IDE-map, bijvoorbeeld D:\arduino-ide_2.3.11_Windows_64bit
+echo Tip: in Verkenner rechtsklik op de adresbalk, dan "Adres als tekst kopieren".
+set "IDEDIR="
+set /p "IDEDIR=Pad: "
+if not defined IDEDIR goto :geencli
+set IDEDIR=%IDEDIR:"=%
+call :probeer "%IDEDIR%\resources\app\lib\backend\resources\arduino-cli.exe"
+call :probeer "%IDEDIR%\arduino-cli.exe"
+call :zoekin "%IDEDIR%"
+if defined CLI goto :cligevonden
+
+:geencli
+echo.
+echo FOUT: arduino-cli.exe niet gevonden.
+>> "%LOG%" echo FOUT: arduino-cli.exe niet gevonden
+exit /b 1
+
+:cligevonden
 > "%PADFILE%" echo %CLI%
 echo Arduino CLI: %CLI%
+>> "%LOG%" echo CLI: %CLI%
 
-rem Instellingen van de IDE: cores en bibliotheken.
-rem - IDE 2 (ook de zip-versie) bewaart ze in %LOCALAPPDATA%\Arduino15 en Documenten\Arduino,
-rem   met de instellingen in %USERPROFILE%\.arduinoIDE\arduino-cli.yaml
-rem - een echte portable map ("portable" naast de IDE) gaat voor
+rem ---- waar staan de borden en bibliotheken? ----
+rem IDE 2 (ook de zip-versie): %LOCALAPPDATA%\Arduino15 en Documenten\Arduino, instellingen in
+rem %USERPROFILE%\.arduinoIDE\arduino-cli.yaml. Een map "portable" bij de IDE gaat voor.
 set "CFG="
-if exist "%USERPROFILE%\.arduinoIDE\arduino-cli.yaml" set "CFG=--config-file "%USERPROFILE%\.arduinoIDE\arduino-cli.yaml""
+if exist "%USERPROFILE%\.arduinoIDE\arduino-cli.yaml" set CFG=--config-file "%USERPROFILE%\.arduinoIDE\arduino-cli.yaml"
 for %%R in ("%CLI%\..\..\..\..\..\..") do set "IDEROOT=%%~fR"
 for %%R in ("%CLI%\..") do set "CLIDIR=%%~fR"
 set "PORT="
-if exist "%IDEROOT%\portable" set "PORT=%IDEROOT%\portable"
-if not defined PORT if exist "%CLIDIR%\portable" set "PORT=%CLIDIR%\portable"
-if defined PORT (
-  echo Portable map: !PORT!
-  set "CFG="
-  set "ARDUINO_DIRECTORIES_DATA=!PORT!"
-  set "ARDUINO_DIRECTORIES_DOWNLOADS=!PORT!\staging"
-  if exist "!PORT!\sketchbook" (set "ARDUINO_DIRECTORIES_USER=!PORT!\sketchbook") else (set "ARDUINO_DIRECTORIES_USER=!PORT!")
-)
+if exist "%IDEROOT%\portable\" set "PORT=%IDEROOT%\portable"
+if not defined PORT if exist "%CLIDIR%\portable\" set "PORT=%CLIDIR%\portable"
+if not defined PORT goto :geenportable
+echo Portable map: %PORT%
+>> "%LOG%" echo Portable: %PORT%
+set "CFG="
+set "ARDUINO_DIRECTORIES_DATA=%PORT%"
+set "ARDUINO_DIRECTORIES_DOWNLOADS=%PORT%\staging"
+set "ARDUINO_DIRECTORIES_USER=%PORT%"
+if exist "%PORT%\sketchbook\" set "ARDUINO_DIRECTORIES_USER=%PORT%\sketchbook"
+:geenportable
 
-rem controle: is de esp32-core er?
-"%CLI%" %CFG% core list | findstr /i "esp32:esp32 esp8266:esp8266"
-if errorlevel 1 (
-  echo.
-  echo LET OP: deze arduino-cli ziet geen esp32- of esp8266-core.
-  echo Waarschijnlijk staan je cores en bibliotheken op een andere plek. Stuur deze tekst door.
-)
+echo.
+echo Geinstalleerde borden:
+"%CLI%" %CFG% core list
+"%CLI%" %CFG% core list >> "%LOG%" 2>&1
 
 rem ---- 2. welke zip? ----
-set "ZIP=%~1"
-if not defined ZIP (
-  for /f "delims=" %%Z in ('dir /b /o-d "%USERPROFILE%\Downloads\ESP8266_PongClock*.zip" 2^>nul') do if not defined ZIP set "ZIP=%USERPROFILE%\Downloads\%%Z"
-)
-if not defined ZIP (
-  echo.
-  echo FOUT: geen zip gevonden. Sleep de zip van GitHub op dit bestand.
-  goto :fout
-)
-if not exist "%ZIP%" (
-  echo FOUT: bestand bestaat niet: %ZIP%
-  goto :fout
-)
+if defined ZIP goto :zipgekozen
+for /f "delims=" %%Z in ('dir /b /o-d "%USERPROFILE%\Downloads\ESP8266_PongClock*.zip" 2^>nul') do if not defined ZIP set "ZIP=%USERPROFILE%\Downloads\%%Z"
+:zipgekozen
+if not defined ZIP goto :geenzip
+if not exist "%ZIP%" goto :geenzip
 for %%Z in ("%ZIP%") do set "UIT=%%~dpZ"
+echo.
 echo Zip: %ZIP%
+>> "%LOG%" echo Zip: %ZIP%
+goto :uitpakken
+:geenzip
+echo.
+echo FOUT: geen zip gevonden. Sleep de zip van GitHub op dit bestand.
+>> "%LOG%" echo FOUT: geen zip
+exit /b 1
 
 rem ---- 3. uitpakken ----
+:uitpakken
 set "WERK=%TEMP%\pongclock_build"
-if exist "%WERK%" rd /s /q "%WERK%"
+if exist "%WERK%\" rd /s /q "%WERK%"
 mkdir "%WERK%"
 echo Uitpakken...
-powershell -NoProfile -Command "Expand-Archive -LiteralPath $env:ZIP -DestinationPath $env:WERK -Force" || (echo FOUT: uitpakken mislukt. & goto :fout)
-
+powershell -NoProfile -Command "Expand-Archive -LiteralPath $env:ZIP -DestinationPath $env:WERK -Force"
+if errorlevel 1 goto :uitpakfout
 set "SKETCH="
 for /d %%D in ("%WERK%\*") do if exist "%%D\firmware\pongclock_esp8266\pongclock_esp8266.ino" set "SKETCH=%%D\firmware\pongclock_esp8266"
-if not defined SKETCH (
-  echo FOUT: firmware\pongclock_esp8266\pongclock_esp8266.ino niet gevonden in de zip.
-  goto :fout
-)
+if defined SKETCH goto :sketchok
+:uitpakfout
+echo FOUT: uitpakken mislukt, of geen firmware\pongclock_esp8266 in de zip.
+>> "%LOG%" echo FOUT: uitpakken of sketch niet gevonden
+exit /b 1
+:sketchok
 
-rem versie uit config.h, bijv. v15.62
 set "VER=onbekend"
 for /f "tokens=3" %%V in ('findstr /c:"#define FW_NUMBER" "%SKETCH%\config.h"') do set "VER=%%~V"
 echo Versie: %VER%
@@ -125,42 +144,43 @@ echo  2 = Wemos D1 mini (ESP8266)
 echo  3 = allebei
 choice /c 123 /n /m "Kies 1, 2 of 3: "
 set "KEUZE=%ERRORLEVEL%"
-
 set "OK=0"
 if "%KEUZE%"=="1" call :bouw cyd "esp32:esp32:esp32:PartitionScheme=min_spiffs"
 if "%KEUZE%"=="3" call :bouw cyd "esp32:esp32:esp32:PartitionScheme=min_spiffs"
 if "%KEUZE%"=="2" call :bouw wemos "esp8266:esp8266:d1_mini"
 if "%KEUZE%"=="3" call :bouw wemos "esp8266:esp8266:d1_mini"
-
 echo.
-if "%OK%"=="0" goto :fout
-echo Klaar. Upload de .bin in de webinterface: Systeem ^> Firmware bijwerken.
-pause
+if "%OK%"=="1" echo Klaar. Upload de .bin in de webinterface: Systeem - Firmware bijwerken.
+if not "%OK%"=="1" echo Er is geen .bin gemaakt, zie de meldingen hierboven.
 exit /b 0
 
-rem ---- compileren: %1 = naam, %2 = FQBN ----
+rem ==== hulpjes ====
+:probeer
+if defined CLI exit /b 0
+if exist "%~1" set "CLI=%~1"
+exit /b 0
+
+:zoekin
+if defined CLI exit /b 0
+if not exist "%~1\" exit /b 0
+for /f "delims=" %%F in ('dir /s /b "%~1\arduino-cli.exe" 2^>nul') do if not defined CLI set "CLI=%%F"
+exit /b 0
+
+rem %1 = naam, %2 = FQBN (tussen aanhalingstekens)
 :bouw
 echo.
-echo === %~1 bouwen (%~2), dit duurt een paar minuten ===
-set "OUTDIR=%WERK%\out_%~1"
-"%CLI%" %CFG% compile --fqbn %~2 --output-dir "%OUTDIR%" "%SKETCH%"
-if errorlevel 1 (
-  echo.
-  echo FOUT bij het bouwen voor %~1. Kijk naar de rode tekst hierboven.
-  echo Tip: lukt het wel in de Arduino IDE met hetzelfde board? Stuur dan deze tekst door.
-  exit /b 1
-)
-if not exist "%OUTDIR%\pongclock_esp8266.ino.bin" (
-  echo FOUT: geen .bin gemaakt voor %~1.
-  exit /b 1
-)
-copy /y "%OUTDIR%\pongclock_esp8266.ino.bin" "%UIT%pongclock_%~1_%VER%.bin" >nul
-echo Gemaakt: %UIT%pongclock_%~1_%VER%.bin
+echo === %1 bouwen, dit duurt een paar minuten ===
+>> "%LOG%" echo === %1 %~2 ===
+set "OUTDIR=%WERK%\out_%1"
+"%CLI%" %CFG% compile --fqbn %~2 --output-dir "%OUTDIR%" "%SKETCH%" >> "%LOG%" 2>&1
+if errorlevel 1 goto :bouwfout
+if not exist "%OUTDIR%\pongclock_esp8266.ino.bin" goto :bouwfout
+copy /y "%OUTDIR%\pongclock_esp8266.ino.bin" "%UIT%pongclock_%1_%VER%.bin" >nul
+echo Gemaakt: %UIT%pongclock_%1_%VER%.bin
+>> "%LOG%" echo Gemaakt: %UIT%pongclock_%1_%VER%.bin
 set "OK=1"
 exit /b 0
-
-:fout
-echo.
-echo Er ging iets mis, zie hierboven.
-pause
+:bouwfout
+echo FOUT bij het bouwen voor %1. De laatste regels uit het verslag:
+powershell -NoProfile -Command "Get-Content -LiteralPath $env:LOG -Tail 25"
 exit /b 1
