@@ -37,8 +37,12 @@
 #define FRAME_COUNT 6
 static const char *const FRAME_NAMES[FRAME_COUNT] = {
   "Geen", "Dunne lijn", "Dubbele lijn", "Houten lijst", "Metalen lijst", "LED-paneel" };
+// LED-kleuren van het nagebootste paneel op de CYD (0 = amber, zoals het origineel)
+#define LED_COLOR_COUNT 10
+static const char *const LED_COLOR_NAMES[LED_COLOR_COUNT] = {
+  "Amber", "Rood", "Groen (Sure-paneel)", "Warm wit", "IJsblauw", "Cyaan", "Paars", "Roze", "Goud", "Regenboog" };
 #if BOARD_CYD
-#define LIJST_JS ",'lijst','titel'"      // de keuzevelden in de webinterface (live opslaan)
+#define LIJST_JS ",'lijst','titel','ledkleur'"      // de keuzevelden in de webinterface (live opslaan)
 #else
 #define LIJST_JS ""
 #endif

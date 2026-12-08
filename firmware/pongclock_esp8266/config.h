@@ -1,7 +1,7 @@
 // ---- Instellingen voor de Pong Clock: ESP8266 (Wemos D1 mini) en ESP32 (CYD) ----
 
 // Versie op het opstartscherm en in de Serial-log (max. 11 tekens)
-#define FW_NUMBER     "v15.65"               // staat ook achter de naam op de webpagina
+#define FW_NUMBER     "v15.66"               // staat ook achter de naam op de webpagina
 #if defined(ESP32)
 #define FW_VERSION    "CYD " FW_NUMBER
 #else
@@ -56,8 +56,9 @@
 #define LED_RADIUS  2                               // straal van een LED; 0 = vierkante LED's
 #define LED_X0      ((320 - 48 * LED_PITCH) / 2 + LED_PITCH / 2)
 #define LED_Y0      ((240 - 16 * LED_PITCH) / 2 + LED_PITCH / 2)
-#define LED_COLOR_ON   0xFC00                       // amber (RGB565); rood = 0xF800, groen = 0x07E0
-#define LED_COLOR_OFF  0x2100                       // uitgeschakelde LED, net zichtbaar; 0x0000 = onzichtbaar
+// LED-kleur: te kiezen in de webinterface (LED_COLOR_NAMES in platform.h). Uitgeschakelde LED's krijgen
+// dezelfde kleur, maar zwak (LED_OFF_LEVEL van 256); 0 = onzichtbaar.
+#define LED_OFF_LEVEL  36
 #define SCREEN_BG      0x0000                       // achtergrond
 #define BL_PWM_CHANNEL 0                            // LEDC-kanaal voor de achtergrondverlichting
 #define BL_MIN         6                            // laagste PWM (0-255) bij helderheid 0

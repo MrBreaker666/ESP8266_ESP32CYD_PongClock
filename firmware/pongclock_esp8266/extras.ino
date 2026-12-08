@@ -72,6 +72,14 @@ void apply_frame(byte style) {
 }
 
 #if BOARD_CYD
+// kleur van de LED's op het scherm
+void apply_led_color(byte c) {
+  if (c >= LED_COLOR_COUNT || c == cy.ledColor) return;
+  cy.ledColor = c;
+  settings_save();
+  cyd_set_color(c);
+}
+
 // tekst boven de klok: alleen gewone tekens (het lettertype van het scherm), spaties aan de randen weg
 void apply_title(const char *in) {
   char t[TITLE_MAX + 1];

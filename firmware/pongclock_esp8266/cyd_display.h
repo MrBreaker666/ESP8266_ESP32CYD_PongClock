@@ -14,11 +14,49 @@ static byte cyd_shown[NUM_DISPLAYS * 96];   // per adres: welke 4 LED's nu op he
 static bool cyd_leds_on = true;             // HT1632_CMD_LEDON / LEDOFF
 static byte cyd_pwm = 15;                   // laatst gekozen helderheid 0-15
 
+// kleuren per kolom (bij "Regenboog" verschilt elke kolom), berekend door cyd_make_colors()
+static uint16_t cyd_on[48], cyd_off[48];
+static uint16_t cyd_accent = 0xFC00;       // hoofdkleur, voor lijst en tekst
+
+static void cyd_rgb_hue(int h, uint8_t &r, uint8_t &g, uint8_t &b) {   // h = 0..359, volle verzadiging
+  int x = (h % 60) * 255 / 60;
+  switch (h / 60) {
+    case 0: r = 255; g = x; b = 0; break;
+    case 1: r = 255 - x; g = 255; b = 0; break;
+    case 2: r = 0; g = 255; b = x; break;
+    case 3: r = 0; g = 255 - x; b = 255; break;
+    case 4: r = x; g = 0; b = 255; break;
+    default: r = 255; g = 0; b = 255 - x; break;
+  }
+}
+
+static void cyd_make_colors(byte choice) {
+  static const uint8_t RGB[LED_COLOR_COUNT - 1][3] = {
+    {255, 128,   0},   // amber
+    {255,  16,   0},   // rood
+    {110, 255,  10},   // groen (geelgroen, zoals de LED's van de Sure 2416)
+    {255, 200, 130},   // warm wit
+    {130, 205, 255},   // ijsblauw
+    {  0, 255, 220},   // cyaan
+    {190,  60, 255},   // paars
+    {255,  70, 160},   // roze
+    {255, 190,   0},   // goud
+  };
+  for (byte x = 0; x < 48; x++) {
+    uint8_t r, g, b;
+    if (choice == LED_COLOR_COUNT - 1) cyd_rgb_hue(x * 300 / 47, r, g, b);   // regenboog: rood links, paars rechts
+    else { r = RGB[choice][0]; g = RGB[choice][1]; b = RGB[choice][2]; }
+    cyd_on[x] = tft.color565(r, g, b);
+    cyd_off[x] = tft.color565(r * LED_OFF_LEVEL / 256, g * LED_OFF_LEVEL / 256, b * LED_OFF_LEVEL / 256);
+  }
+  cyd_accent = (choice == LED_COLOR_COUNT - 1) ? tft.color565(255, 255, 255) : cyd_on[24];
+}
+
 static inline int cyd_px(byte x) { return LED_X0 + x * LED_PITCH; }
 static inline int cyd_py(byte y) { return LED_Y0 + y * LED_PITCH; }
 
 static void cyd_draw_led(byte x, byte y, bool on) {
-  uint16_t c = on ? LED_COLOR_ON : LED_COLOR_OFF;
+  uint16_t c = on ? cyd_on[x] : cyd_off[x];
   if (LED_RADIUS > 0) tft.fillCircle(cyd_px(x), cyd_py(y), LED_RADIUS, c);
   else tft.fillRect(cyd_px(x) - LED_PITCH / 2 + 1, cyd_py(y) - LED_PITCH / 2 + 1, LED_PITCH - 1, LED_PITCH - 1, c);
 }
@@ -80,11 +118,11 @@ static void cyd_ring(int d, uint16_t c) {
 static void cyd_draw_frame(byte style) {
   switch (style) {
     case 1:                                            // dunne lijn
-      cyd_ring(4, LED_COLOR_ON);
+      cyd_ring(4, cyd_accent);
       break;
     case 2:                                            // dubbele lijn
-      cyd_ring(3, LED_COLOR_ON); cyd_ring(4, LED_COLOR_ON);
-      cyd_ring(9, LED_COLOR_ON);
+      cyd_ring(3, cyd_accent); cyd_ring(4, cyd_accent);
+      cyd_ring(9, cyd_accent);
       break;
     case 3:                                            // hout: donker binnen, licht midden, donker buiten
       for (int i = 0; i < 16; i++) {
@@ -134,7 +172,7 @@ static void cyd_draw_title() {
   tft.setTextFont(1);
   tft.setTextSize(size);
   tft.setTextDatum(MC_DATUM);
-  tft.setTextColor(LED_COLOR_ON, SCREEN_BG);
+  tft.setTextColor(cyd_accent, SCREEN_BG);
   tft.drawString(t, 160, space / 2 + 1);
 }
 
@@ -150,6 +188,11 @@ static void cyd_redraw_all() {
 }
 
 void cyd_set_title() { cyd_redraw_all(); }
+
+void cyd_set_color(byte choice) {
+  cyd_make_colors(choice < LED_COLOR_COUNT ? choice : 0);
+  cyd_redraw_all();
+}
 
 void cyd_set_frame(byte style) {
   if (style >= FRAME_COUNT) style = 0;
@@ -176,6 +219,7 @@ void ht1632_setup()
 #endif
   cyd_backlight();
   memset(cyd_shown, 0, sizeof(cyd_shown));
+  cyd_make_colors(cy.ledColor);             // LED-kleur uit de instellingen
   cyd_set_frame(wx._p[0]);                  // lijst uit de instellingen (settings_load() was al)
 
   touchSpi.begin(TOUCH_SCLK, TOUCH_MISO, TOUCH_MOSI, TOUCH_CS);

@@ -138,9 +138,13 @@ static const char *const WX_SOURCE_NAMES[2] = { "Home Assistant", "Internet" };
 struct CydBlock {
   uint32_t magic;
   char     title[TITLE_MAX + 4];   // leeg = geen tekst
+  uint8_t  ledColor;               // LED-kleur (0 = amber), nieuw in v15.66
+  uint8_t  _r[3];
   uint32_t checksum;
 };
-static const uint32_t CYD_MAGIC = 0x50435931UL;       // "PCY1"
+struct CydBlockV1 { uint32_t magic; char title[TITLE_MAX + 4]; uint32_t checksum; };   // v15.63-v15.65
+static const uint32_t CYD_MAGIC_V1 = 0x50435931UL;    // "PCY1"
+static const uint32_t CYD_MAGIC = 0x50435932UL;       // "PCY2"
 static CydBlock cy;
 #define CYD_ADDR     (WX_ADDR + sizeof(WxBlock))
 #define EEPROM_BYTES (CYD_ADDR + sizeof(CydBlock))
@@ -306,8 +310,15 @@ static void settings_load() {
   if (wx.source > 1) wx.source = 1;
 #if BOARD_CYD
   EEPROM.get(CYD_ADDR, cy);
-  if (cy.magic != CYD_MAGIC || cy.checksum != fnv(&cy, offsetof(CydBlock, checksum))) cyd_defaults();
+  if (cy.magic != CYD_MAGIC || cy.checksum != fnv(&cy, offsetof(CydBlock, checksum))) {
+    CydBlockV1 o;
+    EEPROM.get(CYD_ADDR, o);
+    cyd_defaults();
+    if (o.magic == CYD_MAGIC_V1 && o.checksum == fnv(&o, offsetof(CydBlockV1, checksum)))
+      memcpy(cy.title, o.title, sizeof(cy.title));      // tekst van v15.63 bewaren
+  }
   cy.title[TITLE_MAX] = 0;
+  if (cy.ledColor >= LED_COLOR_COUNT) cy.ledColor = 0;
 #endif
   EEPROM.get(VAL_ADDR, vb);
   if (vb.magic != VAL_MAGIC || vb.checksum != fnv(&vb, offsetof(ValBlock, checksum))) {
