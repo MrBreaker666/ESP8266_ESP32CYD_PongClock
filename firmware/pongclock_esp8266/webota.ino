@@ -30,13 +30,16 @@ static void upload_firmware() {
   } else if (up.status == UPLOAD_FILE_WRITE) {
     if (!otaActive || otaError[0]) return;
     if (Update.write(up.buf, up.currentSize) != up.currentSize) { ota_fail_updater(); return; }
-#if !BOARD_CYD                                   // ESP32-webserver kent de totale lengte niet
-    if (up.contentLength) {                      // voortgangsbalk
-      int w = (int)((uint64_t)(up.totalSize + up.currentSize) * 48 / up.contentLength);
+#if BOARD_CYD
+    size_t total = web.clientContentLength();   // ESP32: lengte van het hele verzoek (bestand + een paar honderd bytes formulier)
+#else
+    size_t total = up.contentLength;
+#endif
+    if (total) {                                 // voortgangsbalk
+      int w = (int)((uint64_t)(up.totalSize + up.currentSize) * 48 / total);
       for (int x = 0; x < w && x <= X_MAX; x++)
         if (!get_shadowram(x, 12)) { plot(x, 11, 1); plot(x, 12, 1); }
     }
-#endif
     ht1632_keepalive();
   } else if (up.status == UPLOAD_FILE_END) {
     if (!otaActive || otaError[0]) return;
