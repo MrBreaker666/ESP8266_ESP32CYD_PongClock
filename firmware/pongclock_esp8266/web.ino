@@ -1,6 +1,6 @@
 // Webinterface: http://pongklok.local, bij een eigen naam http://pongklok-<naam>.local (of het IP-adres). Inloggen: admin + portalwachtwoord.
 
-static ESP8266WebServer web(80);
+static PlatWebServer web(80);
 static String page;                       // wordt in stukken verstuurd
 static char webToken[9];                  // tegen formulieren van andere websites
 
@@ -81,7 +81,11 @@ static void hhmm(char *b, size_t n, int minutes) { snprintf(b, n, "%02d:%02d", m
 static void page_head() {
   web.sendHeader(F("Cache-Control"), F("no-store"));
   web.setContentLength(CONTENT_LENGTH_UNKNOWN);
+#if BOARD_CYD
+  web.send(200, "text/html; charset=utf-8", "");   // ESP32: send_P met lege tekst sluit het antwoord meteen af
+#else
   web.send_P(200, PSTR("text/html; charset=utf-8"), PSTR(""));
+#endif
   page = "";
   page.reserve(1500);
   out(F("<!doctype html><html lang='nl'><head><meta charset='utf-8'>"
@@ -671,7 +675,9 @@ static void handle_root() {
 
 // wachtwoord en (bij formulieren) token controleren
 static bool web_guard(bool post) {
+#if !BOARD_CYD
   web.keepAlive(false);                   // na elk antwoord de verbinding sluiten: de klok bedient er maar een tegelijk
+#endif
   if (strlen(cfg.portalPw) < 8) {                                       // nog geen wachtwoord: hier meteen een kiezen
     web.send_P(403, PSTR("text/html; charset=utf-8"), PSTR("<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
                "<title>Pong Klok</title></head><body style='font-family:sans-serif;max-width:420px;margin:2em auto;padding:0 1em'>"
@@ -975,7 +981,9 @@ static void post_wachtwoord() {
 
 // eerste keer: een portalwachtwoord kiezen via de webpagina (alleen zolang er nog geen is)
 static void post_eerstewachtwoord() {
+#if !BOARD_CYD
   web.keepAlive(false);
+#endif
   if (strlen(cfg.portalPw) >= 8) { web.send_P(403, PSTR("text/plain; charset=utf-8"), PSTR("Er is al een portalwachtwoord.")); return; }
   String pw = web.arg("pw");
   if (pw.length() < 8 || pw.length() >= sizeof(cfg.portalPw)) {
@@ -1004,7 +1012,7 @@ void web_begin() {
   static bool routes = false;
   if (!routes) {
     routes = true;
-    snprintf(webToken, sizeof(webToken), "%08x", (unsigned)ESP.random());
+    snprintf(webToken, sizeof(webToken), "%08x", (unsigned)plat_random());
     web.on("/", HTTP_GET, handle_root);
     web.on("/tijd", HTTP_GET, handle_time);
     web.on("/klok", HTTP_POST, post_klok);

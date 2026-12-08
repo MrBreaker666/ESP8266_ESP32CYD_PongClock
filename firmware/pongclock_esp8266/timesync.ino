@@ -67,7 +67,11 @@ bool time_valid() { return time(nullptr) > 1700000000; }
 bool rtc_available() { return rtcPresent; }
 
 // Hoe vaak SNTP de tijd ophaalt (vervangt de standaardfunctie van de ESP8266-core).
+#if BOARD_CYD
+static void on_sntp_sync(struct timeval *tv) { on_time_set(true); }   // ESP32: alleen bij een echte NTP-tijd
+#else
 uint32_t sntp_update_delay_MS_rfc_not_less_than_15000() { return NTP_INTERVAL_MS; }
+#endif
 
 time_t ntp_last_time() { return ntpLastTime; }     // 0 = nog niet gelukt sinds het opstarten
 
@@ -95,7 +99,12 @@ static void rtc_apply() {
 void time_apply_settings() {
   ntpPending = true;
   ntpAsked = millis();
+#if BOARD_CYD
+  sntp_set_sync_interval(NTP_INTERVAL_MS);
+  configTzTime(cfg.tz, cfg.ntp, NTP_SERVER_2);
+#else
   configTime(cfg.tz, cfg.ntp, NTP_SERVER_2);
+#endif
 }
 
 // Knop "NTP sync". 0 = gevraagd, 1 = geen WiFi, 2 = net al gevraagd.
@@ -175,7 +184,11 @@ void time_setup() {
   Wire.beginTransmission(RTC_ADDR);
   rtcPresent = (Wire.endTransmission() == 0);
 
+#if BOARD_CYD
+  sntp_set_time_sync_notification_cb(on_sntp_sync);
+#else
   settimeofday_cb(on_time_set);
+#endif
   time_apply_settings();                      // also sets TZ for localtime()
 
   rtc_apply();   // Start from the RTC so the clock shows something right away

@@ -10,7 +10,7 @@ static char mqttId[20];                       // pongklok_xxxxxx
 // het voorvoegsel van alle MQTT-topics van deze klok (hangt af van de chip, verandert niet)
 const char *mqtt_prefix() {
   static char p[20];
-  snprintf(p, sizeof(p), "pongklok_%06x", (unsigned)(ESP.getChipId() & 0xFFFFFF));
+  snprintf(p, sizeof(p), "pongklok_%06x", (unsigned)plat_chip_id());
   return p;
 }
 // modus, helderheid, random, slaap, stijl, wekker, klaar, pongknipper, ntp laatste, ntp volgende, tijdzone, kloktijd,
@@ -36,7 +36,7 @@ static void mqtt_announce_ram(const char *component, const char *object, const c
   snprintf(topic, sizeof(topic), "homeassistant/%s/%s/%s/config", component, mqttId, object);
   int n = snprintf(msg, sizeof(msg),
     "{\"name\":\"%s\",\"unique_id\":\"%s_%s\",\"availability_topic\":\"%s/status\",%s,"
-    "\"device\":{\"identifiers\":[\"%s\"],\"name\":\"%s\",\"model\":\"Wemos D1 mini\","
+    "\"device\":{\"identifiers\":[\"%s\"],\"name\":\"%s\",\"model\":\"" BOARD_MODEL "\","
     "\"manufacturer\":\"Zelfbouw\",\"sw_version\":\"%s\",\"configuration_url\":\"http://%s\"}}",
     name, mqttId, object, mqttId, extra, mqttId, clock_name(), FW_VERSION, WiFi.localIP().toString().c_str());
   if (n <= 0 || n >= (int)sizeof(msg) || !mqtt.publish(topic, msg, true))
@@ -487,7 +487,11 @@ void mqtt_reconfigure() {
 static void mqtt_connect() {
   strlcpy(mqttId, mqtt_prefix(), sizeof(mqttId));
   IPAddress ip;
+#if BOARD_CYD
+  bool ok = WiFi.hostByName(ex.mqttHost, ip) == 1;
+#else
   bool ok = WiFi.hostByName(ex.mqttHost, ip, 1000) == 1;
+#endif
   if (ok) {
     mqttSock.setTimeout(1500);                // korte time-out: de klok mag niet blijven hangen
     mqtt.setServer(ip, ex.mqttPort);

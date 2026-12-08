@@ -1,11 +1,16 @@
 // Startscherm: kort na het inschakelen een knop 3 seconden vasthouden.
-// Niet al vasthouden bij het inschakelen: D3 en D4 zijn opstartpinnen van de ESP8266.
+// ESP8266: niet al vasthouden bij het inschakelen: D3 en D4 zijn opstartpinnen.
+// CYD: A = linkerhelft van het scherm, B = rechterhelft. A+B kan niet met resistieve touch (1 punt);
+// daarvoor telt de BOOT-knop op het bord als A+B (pas indrukken als het startscherm er staat).
 
 static void tiny_text(byte x, byte y, const char *t) {
   for (byte i = 0; t[i]; i++) ht1632_puttinychar(x + i * 4, y, t[i]);
 }
 
 static byte buttons_now() {
+#if BOARD_CYD
+  if (boot_button_pressed()) return BOOT_SETUP | BOOT_WIFI;
+#endif
   return (buttonA.isPressed() ? BOOT_SETUP : 0) | (buttonB.isPressed() ? BOOT_WIFI : 0);
 }
 
@@ -23,7 +28,11 @@ static void boot_menu_screen() {
   cls();
   tiny_text(6, 0,  "A   SETUP");
   tiny_text(6, 6,  "B   WIFI");
+#if BOARD_CYD
+  tiny_text(2, 11, "BOOT RESET");      // BOOT-knop = A+B
+#else
   tiny_text(6, 11, "A+B RESET");
+#endif
 }
 
 byte boot_menu() {

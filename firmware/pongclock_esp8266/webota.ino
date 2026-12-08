@@ -25,17 +25,18 @@ static void upload_firmware() {
     mqtt_stop();
     cls();
     tiny_text(12, 3, "UPDATE");
-    uint32_t space = (ESP.getFreeSketchSpace() - 0x1000) & 0xFFFFF000;
-    if (Update.begin(space, U_FLASH)) otaActive = true;
+    if (plat_update_begin()) otaActive = true;
     else ota_fail_updater();
   } else if (up.status == UPLOAD_FILE_WRITE) {
     if (!otaActive || otaError[0]) return;
     if (Update.write(up.buf, up.currentSize) != up.currentSize) { ota_fail_updater(); return; }
+#if !BOARD_CYD                                   // ESP32-webserver kent de totale lengte niet
     if (up.contentLength) {                      // voortgangsbalk
       int w = (int)((uint64_t)(up.totalSize + up.currentSize) * 48 / up.contentLength);
       for (int x = 0; x < w && x <= X_MAX; x++)
         if (!get_shadowram(x, 12)) { plot(x, 11, 1); plot(x, 12, 1); }
     }
+#endif
     ht1632_keepalive();
   } else if (up.status == UPLOAD_FILE_END) {
     if (!otaActive || otaError[0]) return;

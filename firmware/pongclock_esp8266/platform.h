@@ -1,0 +1,134 @@
+// Verschillen tussen de twee borden op een plek. Kies in de Arduino IDE het board:
+//   "LOLIN(WEMOS) D1 R2 & mini"  -> ESP8266-klok met HT1632C LED-panelen en knoppen
+//   "ESP32 Dev Module"           -> CYD (ESP32-2432S028R) met TFT-scherm en touch
+// De rest van de code is voor beide borden gelijk.
+#pragma once
+
+#if defined(ESP32)
+  #define BOARD_CYD 1
+  #include <WiFi.h>
+  #include <esp_wifi.h>                  // opgeslagen WiFi-gegevens lezen
+  #include "esp_sntp.h"                  // melding als SNTP de tijd gezet heeft
+  #include <WebServer.h>
+  #include <ESPmDNS.h>
+  #include <Update.h>
+  #include <SPI.h>
+  #include <TFT_eSPI.h>                  // instellingen: User_Setup.h van de TFT_eSPI-bibliotheek
+  #include <XPT2046_Touchscreen.h>
+  typedef WebServer PlatWebServer;
+  #define BOARD_MODEL "ESP32-2432S028R (CYD)"
+#elif defined(ESP8266)
+  #define BOARD_CYD 0
+  #include <ESP8266WiFi.h>
+  #include <coredecls.h>                 // settimeofday_cb
+  #include <ESP8266WebServer.h>
+  #include <ESP8266mDNS.h>
+  extern "C" {
+  #include <user_interface.h>            // opgeslagen WiFi-gegevens lezen
+  }
+  #include <Updater.h>
+  typedef ESP8266WebServer PlatWebServer;
+  #define BOARD_MODEL "Wemos D1 mini"
+#else
+  #error "Kies als board een ESP8266 (Wemos D1 mini) of een ESP32 (ESP32 Dev Module)"
+#endif
+
+static inline uint32_t plat_chip_id() {
+#if BOARD_CYD
+  return (uint32_t)((ESP.getEfuseMac() >> 24) & 0xFFFFFF);
+#else
+  return ESP.getChipId() & 0xFFFFFF;
+#endif
+}
+
+static inline uint32_t plat_max_block() {
+#if BOARD_CYD
+  return ESP.getMaxAllocHeap();
+#else
+  return ESP.getMaxFreeBlockSize();
+#endif
+}
+
+static inline uint32_t plat_random() {
+#if BOARD_CYD
+  return esp_random();
+#else
+  return ESP.random();
+#endif
+}
+
+static inline void plat_set_hostname(const char *h) {
+#if BOARD_CYD
+  WiFi.setHostname(h);
+#else
+  WiFi.hostname(h);
+#endif
+}
+
+static inline void plat_mdns_stop() {
+#if BOARD_CYD
+  MDNS.end();
+#else
+  MDNS.close();
+#endif
+}
+
+static inline void plat_mdns_update() {
+#if !BOARD_CYD
+  MDNS.update();                         // ESP32 doet dit zelf
+#endif
+}
+
+static inline bool plat_update_begin() {
+#if BOARD_CYD
+  return Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH);
+#else
+  uint32_t space = (ESP.getFreeSketchSpace() - 0x1000) & 0xFFFFF000;
+  return Update.begin(space, U_FLASH);
+#endif
+}
+
+// Opgeslagen WiFi-gegevens (uit flash) lezen. ssid: 33 bytes, pass: 65 bytes.
+static bool wifi_saved_credentials(char *ssid, char *pass) {
+  ssid[0] = 0; pass[0] = 0;
+#if BOARD_CYD
+  bool wasOff = (WiFi.getMode() == WIFI_OFF);
+  if (wasOff) WiFi.mode(WIFI_STA);        // uitlezen kan alleen als de WiFi-driver draait
+  wifi_config_t c;
+  bool ok = esp_wifi_get_config(WIFI_IF_STA, &c) == ESP_OK;
+  if (ok) {
+    memcpy(ssid, c.sta.ssid, 32); ssid[32] = 0;
+    memcpy(pass, c.sta.password, 64); pass[64] = 0;
+  }
+  if (wasOff) WiFi.mode(WIFI_OFF);
+#else
+  struct station_config c;
+  bool ok = wifi_station_get_config_default(&c);
+  if (ok) {
+    memcpy(ssid, c.ssid, 32); ssid[32] = 0;
+    memcpy(pass, c.password, 64); pass[64] = 0;
+  }
+#endif
+  return ok && ssid[0] != 0;
+}
+
+// Wist de opgeslagen WiFi-gegevens (WiFi staat al in STA-stand)
+static void plat_wifi_erase_credentials() {
+#if BOARD_CYD
+  WiFi.disconnect(false, false);
+  WiFi.eraseAP();
+#else
+  WiFi.persistent(true);
+  WiFi.disconnect(false, true);
+  delay(100);
+  WiFi.persistent(false);
+#endif
+}
+
+// Voor de captive portal: zorgen dat WiFiManager de gegevens in flash bewaart
+static void plat_portal_prepare() {
+#if BOARD_CYD
+  WiFi.mode(WIFI_OFF);                   // driver opnieuw starten met opslag in flash,
+  WiFi.persistent(true);                 // anders bewaart de portal de WiFi-gegevens alleen in RAM
+#endif
+}

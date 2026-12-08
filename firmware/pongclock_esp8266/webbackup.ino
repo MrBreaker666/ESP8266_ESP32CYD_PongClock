@@ -17,7 +17,11 @@ static void handle_backup() {
   web.sendHeader(F("Content-Disposition"), (const char *)file);
   web.sendHeader(F("Cache-Control"), F("no-store"));
   web.setContentLength(CONTENT_LENGTH_UNKNOWN);
+#if BOARD_CYD
+  web.send(200, "text/plain; charset=utf-8", "");   // ESP32: send_P met lege tekst sluit het antwoord meteen af
+#else
   web.send_P(200, PSTR("text/plain; charset=utf-8"), PSTR(""));
+#endif
   page = "";
   page.reserve(1500);
   out(BACKUP_HEADER "\r\n# Zonder portal- en MQTT-wachtwoord\r\n");

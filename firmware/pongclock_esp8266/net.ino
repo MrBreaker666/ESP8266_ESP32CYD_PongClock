@@ -3,27 +3,40 @@
 
 static bool netServicesUp = false;
 
+#if BOARD_CYD
+static wifi_event_id_t wifiDropHandler = 0;
+#define WIFI_DISCONNECT_REASON_ASSOC_LEAVE            WIFI_REASON_ASSOC_LEAVE
+#define WIFI_DISCONNECT_REASON_NO_AP_FOUND            WIFI_REASON_NO_AP_FOUND
+#define WIFI_DISCONNECT_REASON_4WAY_HANDSHAKE_TIMEOUT WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT
+#define WIFI_DISCONNECT_REASON_HANDSHAKE_TIMEOUT      WIFI_REASON_HANDSHAKE_TIMEOUT
+#define WIFI_DISCONNECT_REASON_AUTH_FAIL              WIFI_REASON_AUTH_FAIL
+#define WIFI_DISCONNECT_REASON_ASSOC_FAIL             WIFI_REASON_ASSOC_FAIL
+#define WIFI_DISCONNECT_REASON_BEACON_TIMEOUT         WIFI_REASON_BEACON_TIMEOUT
+#else
 static WiFiEventHandler wifiDropHandler;
+#endif
 static volatile int wifiReason = 0;       // laatste reden van de ESP voor geen verbinding (0 = geen)
 static volatile unsigned int wifiDrops = 0;
 static unsigned long wifiAttempt = 0;     // moment van de laatste verbindpoging
 static unsigned long wifiDownSince = 0;   // 0 = verbonden (of nog niet bekeken)
 
+#if BOARD_CYD
+static void on_wifi_drop(WiFiEvent_t event, WiFiEventInfo_t info) {
+  uint8_t reason = info.wifi_sta_disconnected.reason;
+#else
 static void on_wifi_drop(const WiFiEventStationModeDisconnected &e) {
-  if (e.reason == WIFI_DISCONNECT_REASON_ASSOC_LEAVE) return;   // zelf verbroken: niet interessant
-  wifiReason = e.reason;
+  uint8_t reason = e.reason;
+#endif
+  if (reason == WIFI_DISCONNECT_REASON_ASSOC_LEAVE) return;   // zelf verbroken: niet interessant
+  wifiReason = reason;
   wifiDrops++;
 }
 
 // Verbinden met het opgeslagen netwerk, op dezelfde manier als de portal dat doet (naam en
 // wachtwoord opgeven). Met restart wordt eerst de radio helemaal uit- en weer aangezet.
 static void wifi_connect_saved(bool restart) {
-  struct station_config c;
-  if (!wifi_station_get_config_default(&c)) return;
   char ssid[33], pass[65];
-  memcpy(ssid, c.ssid, 32); ssid[32] = 0;
-  memcpy(pass, c.password, 64); pass[64] = 0;
-  if (!ssid[0]) return;
+  if (!wifi_saved_credentials(ssid, pass)) return;
 
   WiFi.persistent(false);                     // niets in flash wijzigen
   if (restart) {
@@ -31,8 +44,13 @@ static void wifi_connect_saved(bool restart) {
     WiFi.mode(WIFI_OFF);
     delay(200);
   }
+#if BOARD_CYD
+  plat_set_hostname(host_name());             // ESP32: voor WiFi.mode(), anders pas bij de volgende start
   WiFi.mode(WIFI_STA);                        // nooit een open accesspoint laten staan
-  WiFi.hostname(host_name());
+#else
+  WiFi.mode(WIFI_STA);                        // nooit een open accesspoint laten staan
+  plat_set_hostname(host_name());
+#endif
   WiFi.setAutoReconnect(true);
   wifiAttempt = millis();
   Serial.printf("wifi: verbinden met \"%s\"%s\n", ssid, restart ? " (radio opnieuw gestart)" : "");
@@ -67,10 +85,14 @@ void net_rename() { netRename = true; }
 
 void net_begin() {
   if (!wifiSaved) return;
+#if BOARD_CYD
+  if (!wifiDropHandler) wifiDropHandler = WiFi.onEvent(on_wifi_drop, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+#else
   if (!wifiDropHandler) wifiDropHandler = WiFi.onStationModeDisconnected(on_wifi_drop);
+#endif
   if (WiFi.status() == WL_CONNECTED) {
     WiFi.mode(WIFI_STA);                      // nooit een open accesspoint laten staan
-    WiFi.hostname(host_name());
+    plat_set_hostname(host_name());
     WiFi.setAutoReconnect(true);
   } else {
     wifi_connect_saved(false);
@@ -92,7 +114,7 @@ void net_stop() {
   if (!netServicesUp) return;
   mqtt_stop();
   web_stop();
-  MDNS.close();
+  plat_mdns_stop();
   netServicesUp = false;
 }
 
@@ -115,12 +137,12 @@ void net_service() {
     web_handle();
     if (netRename && netServicesUp) {
       netRename = false;
-      MDNS.close();
-      WiFi.hostname(host_name());
+      plat_mdns_stop();
+      plat_set_hostname(host_name());
       if (MDNS.begin(host_name())) MDNS.addService("http", "tcp", 80);
       mqtt_reconfigure();                       // Home Assistant krijgt de nieuwe naam
     }
-    MDNS.update();
+    plat_mdns_update();
     mqtt_service();
   }
   busy = false;

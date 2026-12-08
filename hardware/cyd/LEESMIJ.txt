@@ -1,0 +1,19 @@
+Pong Clock - een sketch voor beide klokken
+==========================================
+De map pongclock_esp8266 werkt nu voor de Wemos D1 mini EN voor de CYD.
+Welke versie gebouwd wordt, hangt alleen af van het board dat je kiest in de Arduino IDE:
+
+  Wemos-klok:  Tools > Board > "LOLIN(WEMOS) D1 R2 & mini"
+  CYD-klok:    Tools > Board > "ESP32 Dev Module", Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA)"
+
+Je past de code dus maar op een plek aan; bij uploaden kies je het board van de klok die aan de USB hangt.
+
+Eenmalig voor de CYD (heb je al gedaan): hardware/cyd/User_Setup.h staat in
+Documenten\Arduino\libraries\TFT_eSPI\. Dat bestand heeft geen invloed op de Wemos-klok.
+
+Waar zit het verschil tussen de borden?
+- platform.h        : WiFi, webserver, mDNS, update en andere ESP8266/ESP32-verschillen
+- cyd_display.h     : scherm (48x16 "LED's" op het TFT) en touch (links = A, rechts = B)
+- config.h          : pinnen en instellingen per board
+- verder hier en daar een  #if BOARD_CYD ... #else ... #endif
+Nieuwe functies schrijf je gewoon zoals altijd (plot(), knoppen, enz.): die werken op beide.

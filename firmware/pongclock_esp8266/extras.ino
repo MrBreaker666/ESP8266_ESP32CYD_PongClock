@@ -121,6 +121,9 @@ byte eff_brightness() {
   if (sleep_active()) {
     if (ex.sleepDim == SLEEP_DIM) return ex.dimLevel;
     if (ex.sleepDim == SLEEP_SMALL && !sleepWake) return 0;     // zo min mogelijk licht
+#if BOARD_CYD
+    if (ex.sleepDim == SLEEP_OFF && !sleepWake) return 0;       // TFT: achtergrondlicht omlaag bij "scherm uit"
+#endif
   }
   return brightness;
 }

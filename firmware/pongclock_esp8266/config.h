@@ -1,8 +1,12 @@
-// ---- Instellingen voor de ESP8266 (Wemos D1 mini) Pong Clock ----
+// ---- Instellingen voor de Pong Clock: ESP8266 (Wemos D1 mini) en ESP32 (CYD) ----
 
 // Versie op het opstartscherm en in de Serial-log (max. 11 tekens)
 #define FW_NUMBER     "v15.57"               // staat ook achter de naam op de webpagina
+#if defined(ESP32)
+#define FW_VERSION    "CYD " FW_NUMBER
+#else
 #define FW_VERSION    "ESP " FW_NUMBER
+#endif
 
 // WiFi stel je in via de captive portal: er staan geen WiFi-gegevens in de code.
 #define PORTAL_AP_NAME      "PongClock-Setup"
@@ -22,6 +26,47 @@
 #define BOOT_WINDOW_MS      5000    // zoveel tijd om een knop in te drukken
 #define BOOT_HOLD_MS        3000    // zo lang vasthouden
 
+#if defined(ESP32)
+// ---- CYD (ESP32-2432S028R) ----
+// Scherm-pinnen (ILI9341 op HSPI: MOSI 13, MISO 12, SCLK 14, CS 15, DC 2, BL 21) staan in User_Setup.h van TFT_eSPI.
+// AANNAME: standaard CYD-pinnen. Controleer bij een afwijkende versie van het bord.
+#define TOUCH_CS    33      // XPT2046 touch op VSPI
+#define TOUCH_IRQ   255     // 255 = IRQ-pin (GPIO36) niet gebruiken, gewoon uitlezen (betrouwbaarder)
+#define TOUCH_SCLK  25
+#define TOUCH_MISO  39
+#define TOUCH_MOSI  32
+#define PIN_BOOT_BTN 0      // BOOT-knop op het bord: telt in het startscherm als A+B (fabrieksreset)
+#define PIN_RGB_R   4       // RGB-LED achterop (actief laag), wordt uitgezet
+#define PIN_RGB_G   16
+#define PIN_RGB_B   17
+#define PIN_SDA     27      // AANNAME: DS3231 (optioneel) op connector CN1: GPIO27 = SDA
+#define PIN_SCL     22      //          en GPIO22 = SCL
+
+// Schermstand: 1 = liggend, 3 = liggend en 180 graden gedraaid. AANNAME: 1 (USB-poort rechts).
+#define DISPLAY_ROTATION 1
+
+// Touch: links = knop A, rechts = knop B. De grens is een ruwe XPT2046-waarde (ongeveer 200..3800).
+// Zijn A en B omgedraaid, zet TOUCH_SWAP_LR op 1. Te gevoelig of reageert niet: TOUCH_MIN_Z aanpassen.
+#define TOUCH_SPLIT_X  2000
+#define TOUCH_SWAP_LR  0
+#define TOUCH_MIN_Z    400
+
+// Virtueel LED-paneel: 48x16 "LED's" midden op het 320x240 scherm.
+#define LED_PITCH   6                               // afstand tussen LED's (pixels): 48*6 = 288 breed
+#define LED_RADIUS  2                               // straal van een LED; 0 = vierkante LED's
+#define LED_X0      ((320 - 48 * LED_PITCH) / 2 + LED_PITCH / 2)
+#define LED_Y0      ((240 - 16 * LED_PITCH) / 2 + LED_PITCH / 2)
+#define LED_COLOR_ON   0xFC00                       // amber (RGB565); rood = 0xF800, groen = 0x07E0
+#define LED_COLOR_OFF  0x2100                       // uitgeschakelde LED, net zichtbaar; 0x0000 = onzichtbaar
+#define SCREEN_BG      0x0000                       // achtergrond
+#define BL_PWM_CHANNEL 0                            // LEDC-kanaal voor de achtergrondverlichting
+#define BL_MIN         6                            // laagste PWM (0-255) bij helderheid 0
+
+// Opstart-LED-test (alle LED's even aan). Op het TFT-scherm geen probleem voor de voeding.
+#define LED_TEST_ON_BOOT 1
+
+#else  // ---- ESP8266 (Wemos D1 mini) ----
+
 // Pinnen (D1 mini label -> GPIO)
 #define PIN_WR     D5   // GPIO14  -> HT1632 WR / CLK  (kabel pin "WR")
 #define PIN_DATA   D7   // GPIO13  -> HT1632 DATA
@@ -40,6 +85,8 @@
 // Opstart-LED-test (alle LED's tegelijk aan) trekt veel stroom en kan de voeding laten inzakken.
 // Zet op 1 als je voeding sterk genoeg is.
 #define LED_TEST_ON_BOOT 0
+
+#endif
 
 // Om de zoveel milliseconden worden de instellingen en het beeld naar de HT1632C herstuurd (zelfherstel).
 #define KEEPALIVE_MS 1000
