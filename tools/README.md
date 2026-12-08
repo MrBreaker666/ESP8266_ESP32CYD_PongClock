@@ -65,6 +65,9 @@ update via de webinterface niet.
    **Update**. Een balk laat de voortgang zien en daarna herstart de klok.
 
 Upload de juiste .bin naar de juiste klok: de CYD-bin hoort op de CYD, de Wemos-bin op de Wemos.
+Vanaf v15.65 controleert de klok dat zelf. Een .bin voor het andere board, of een `merged`- of
+`bootloader`-bestand, wordt geweigerd met een melding, en de oude firmware blijft staan. Lijkt de bestandsnaam
+op die van het andere board (`cyd` of `wemos` in de naam), dan waarschuwt de webpagina al vóór het versturen.
 
 ## Waar zoekt het script de Arduino IDE?
 

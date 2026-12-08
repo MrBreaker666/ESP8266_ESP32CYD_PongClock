@@ -682,7 +682,9 @@ static void handle_root() {
         "<small id='upt'>Versturen...</small></div>"
         // voortgang in de browser: zelfde formulier, maar via XMLHttpRequest zodat we de upload kunnen volgen
         "<script>(function(){var f=document.querySelector('form[action^=\"/update\"]');if(!f||!window.FormData)return;"
-        "f.onsubmit=function(e){e.preventDefault();var b=f.querySelector('button'),v=document.getElementById('upv'),"
+        "f.onsubmit=function(e){e.preventDefault();var fn=(f.elements.firmware.files[0]||{}).name||'';fn=fn.toLowerCase();"
+        FW_NAME_CHECK_JS
+        "var b=f.querySelector('button'),v=document.getElementById('upv'),"
         "p=document.getElementById('upp'),t=document.getElementById('upt'),x=new XMLHttpRequest();"
         "b.disabled=true;v.hidden=false;"
         "x.upload.onprogress=function(ev){if(ev.lengthComputable){var n=Math.round(ev.loaded*100/ev.total);p.value=n;"

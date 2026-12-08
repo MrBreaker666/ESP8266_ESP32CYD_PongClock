@@ -29,6 +29,10 @@ static void upload_firmware() {
     else ota_fail_updater();
   } else if (up.status == UPLOAD_FILE_WRITE) {
     if (!otaActive || otaError[0]) return;
+    if (up.totalSize == 0) {                     // eerste stuk: hoort deze firmware bij dit board?
+      const char *bad = plat_check_image(up.buf, up.currentSize);
+      if (bad) { ota_fail(bad); Serial.printf("update geweigerd: %s\n", bad); return; }
+    }
     if (Update.write(up.buf, up.currentSize) != up.currentSize) { ota_fail_updater(); return; }
 #if BOARD_CYD
     size_t total = web.clientContentLength();   // ESP32: lengte van het hele verzoek (bestand + een paar honderd bytes formulier)

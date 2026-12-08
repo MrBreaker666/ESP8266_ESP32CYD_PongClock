@@ -98,6 +98,36 @@ static inline bool plat_update_begin() {
 #endif
 }
 
+// Webpagina: waarschuwen als de bestandsnaam bij het andere board lijkt te horen (de klok controleert het daarna ook zelf)
+#if BOARD_CYD
+#define FW_NAME_CHECK_JS "if(/wemos|d1_mini/.test(fn)&&!confirm('Deze bestandsnaam lijkt op firmware voor de Wemos. Dit is de CYD. Toch versturen?'))return;"
+#else
+#define FW_NAME_CHECK_JS "if(/cyd|esp32/.test(fn)&&!confirm('Deze bestandsnaam lijkt op firmware voor de CYD. Dit is de Wemos. Toch versturen?'))return;"
+#endif
+
+// Past dit firmwarebestand bij dit board? Kijkt naar het begin van de .bin (minstens 36 bytes).
+// Geeft NULL als het goed is, anders de reden.
+//  - beide: byte 0 = 0xE9 (ESP-image)
+//  - startadres (bytes 4-7): ESP8266 0x4010xxxx, ESP32 0x4008xxxx-0x400Bxxxx
+//  - ESP32-app: bytes 32-35 = 0xABCD5432 (app-beschrijving); een bootloader- of merged-bestand heeft die niet
+static const char *plat_check_image(const uint8_t *b, size_t n) {
+  if (n < 36) return "bestand te klein";
+  if (b[0] != 0xE9) return "geen firmwarebestand (gebruik de .bin zonder 'merged' of 'bootloader' in de naam)";
+  uint32_t entry = (uint32_t)b[4] | ((uint32_t)b[5] << 8) | ((uint32_t)b[6] << 16) | ((uint32_t)b[7] << 24);
+  bool is8266 = (entry >> 16) == 0x4010;
+  bool is32 = entry >= 0x40080000UL && entry < 0x400C0000UL;
+#if BOARD_CYD
+  if (is8266) return "dit is firmware voor de Wemos (ESP8266), niet voor de CYD";
+  if (!is32) return "dit is geen ESP32-firmware";
+  if (!(b[32] == 0x32 && b[33] == 0x54 && b[34] == 0xCD && b[35] == 0xAB))
+    return "dit is geen ESP32-programma (bootloader of ander bestand?)";
+#else
+  if (is32) return "dit is firmware voor de CYD (ESP32), niet voor de Wemos";
+  if (!is8266) return "dit is geen ESP8266-firmware";
+#endif
+  return nullptr;
+}
+
 // Opgeslagen WiFi-gegevens (uit flash) lezen. ssid: 33 bytes, pass: 65 bytes.
 static bool wifi_saved_credentials(char *ssid, char *pass) {
   ssid[0] = 0; pass[0] = 0;
