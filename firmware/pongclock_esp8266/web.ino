@@ -132,7 +132,12 @@ static void page_head() {
         ".toast{position:fixed;left:12px;right:12px;bottom:12px;max-width:32em;margin:0 auto;z-index:3;box-shadow:0 2px 12px #000;cursor:pointer}"
         "</style></head><body><h1>"));
   out_esc(clock_name());
+#if BOARD_CYD
+  if (strstr(clock_name(), "CYD")) out(F(" " FW_NUMBER "</h1>"));   // "Pong CYD v15.59", geen dubbele CYD
+  else out(F(" CYD " FW_NUMBER "</h1>"));                            // "Keuken CYD v15.59"
+#else
   out(F(" " FW_NUMBER "</h1>"));
+#endif
 }
 
 static void page_foot() {

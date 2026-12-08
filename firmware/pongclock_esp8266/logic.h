@@ -288,9 +288,13 @@ static void host_slug(const char *name, char *out, size_t outSize) {
   const char *rest = slug;
   if (!strncmp(rest, "pong-klok", 9)) rest += 9;
   else if (!strncmp(rest, "pongklok", 8)) rest += 8;
+#if defined(ESP32)
+  else if (!strncmp(rest, "pong-cyd", 8)) rest += 8;      // CYD: "Pong CYD" -> pongcyd.local
+  else if (!strncmp(rest, "pongcyd", 7)) rest += 7;
+#endif
   while (*rest == '-') rest++;
   if (outSize > 33) outSize = 33;
-  snprintf(out, outSize, "pongklok%s%s", *rest ? "-" : "", rest);
+  snprintf(out, outSize, NET_HOSTNAME "%s%s", *rest ? "-" : "", rest);
   size_t l = strlen(out);
   while (l && out[l - 1] == '-') out[--l] = 0;
 }

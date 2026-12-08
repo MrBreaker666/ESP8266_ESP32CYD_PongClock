@@ -1,7 +1,7 @@
 // ---- Instellingen voor de Pong Clock: ESP8266 (Wemos D1 mini) en ESP32 (CYD) ----
 
 // Versie op het opstartscherm en in de Serial-log (max. 11 tekens)
-#define FW_NUMBER     "v15.58"               // staat ook achter de naam op de webpagina
+#define FW_NUMBER     "v15.59"               // staat ook achter de naam op de webpagina
 #if defined(ESP32)
 #define FW_VERSION    "CYD " FW_NUMBER
 #else
@@ -92,8 +92,13 @@
 #define KEEPALIVE_MS 1000
 
 // Netwerk: WiFi blijft aan voor de webinterface en Home Assistant
+#if defined(ESP32)
+#define NET_HOSTNAME      "pongcyd"                   // http://pongcyd.local (basis; een eigen naam komt erachter)
+#define DEFAULT_NAME      "Pong CYD"                  // naam zolang er geen eigen naam is ingevuld
+#else
 #define NET_HOSTNAME      "pongklok"                  // http://pongklok.local (basis; een eigen naam komt erachter)
 #define DEFAULT_NAME      "Pong Klok"                 // naam zolang er geen eigen naam is ingevuld
+#endif
 #define NTP_STALE_MS      (150UL * 60UL * 1000UL)     // zo lang geen NTP: RTC volgen en opnieuw proberen
 
 // Meldingen (Home Assistant of webpagina) en speciale dagen
