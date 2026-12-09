@@ -6,8 +6,9 @@
 #  Gebruik:  ./maak_bin.sh                 nieuwste ESP8266_PongClock*.zip in ~/Downloads
 #            ./maak_bin.sh pad/naar/zip    deze zip
 #            ./maak_bin.sh zip 1|2|3       zonder vraag: 1 = CYD, 2 = Wemos, 3 = allebei
-#  Nodig:    Arduino IDE 2 (AppImage of zip) of een losse arduino-cli, met de
-#            esp32-core 2.0.17 en/of de esp8266-core, en de bibliotheken.
+#  Nodig:    Arduino IDE 2 (AppImage of zip) of een losse arduino-cli. Ontbreken de
+#            esp32-core 2.0.17, de esp8266-core, de bibliotheken of User_Setup.h,
+#            dan biedt het script aan die te installeren.
 #  Resultaat: pongclock_cyd_vX.bin / pongclock_wemos_vX.bin naast de zip.
 #  Verslag:  maak_bin_log.txt naast dit script.
 # ==========================================================================
@@ -53,12 +54,24 @@ zoekin() {
   return 0
 }
 
-[ -f "$PADFILE" ] && probeer "$(head -n 1 "$PADFILE")"
+if [ -f "$PADFILE" ]; then
+  case "$(head -n 1 "$PADFILE")" in /tmp/.mount_*) ;; *) probeer "$(head -n 1 "$PADFILE")" ;; esac
+fi
 probeer "$(command -v arduino-cli 2>/dev/null)"
 probeer "$HOME/.local/bin/arduino-cli"
 probeer "$HOME/bin/arduino-cli"
-# een draaiende AppImage van de IDE is gekoppeld onder /tmp/.mount_*
-for m in /tmp/.mount_*; do probeer "$m/resources/app/lib/backend/resources/arduino-cli"; done
+# een draaiende AppImage van de IDE is gekoppeld onder /tmp/.mount_*. Die map verdwijnt als de IDE
+# dicht gaat, dus kopieer arduino-cli (een los programma) naar ~/.cache/pongclock.
+if [ -z "$CLI" ]; then
+  for m in /tmp/.mount_*; do
+    if [ -x "$m/resources/app/lib/backend/resources/arduino-cli" ]; then
+      mkdir -p "$HOME/.cache/pongclock" \
+        && cp -f "$m/resources/app/lib/backend/resources/arduino-cli" "$HOME/.cache/pongclock/arduino-cli" \
+        && probeer "$HOME/.cache/pongclock/arduino-cli"
+      break
+    fi
+  done
+fi
 if [ -z "$CLI" ]; then
   echo "arduino-cli zoeken, even geduld..."
   for d in "$HIER" "$HOME/Applications" "$HOME/Programs" "$HOME/Downloads" "$HOME/Bureaublad" "$HOME/Desktop" \
@@ -148,6 +161,87 @@ if [ -z "$KEUZE" ]; then
     read -r -n 1 -p "Kies 1, 2 of 3: " KEUZE; echo
     case "$KEUZE" in 1|2|3) break ;; esac
   done
+fi
+
+# ---- 5. ontbreken er borden, bibliotheken of User_Setup.h? Dan na een vraag installeren ----
+URL_ESP32="https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json"
+URL_ESP8266="https://arduino.esp8266.com/stable/package_esp8266com_index.json"
+URLS="$URL_ESP32,$URL_ESP8266"
+ESP32_VER="2.0.17"            # vast: 3.x werkt niet met deze firmware
+ESP8266_VER="3.1.2"
+
+vraag() {   # $1 = vraag; Enter = ja
+  local a
+  read -r -p "$1 [J/n] " a
+  case "$a" in n|N|nee|Nee) return 1 ;; *) return 0 ;; esac
+}
+cli() { "$CLI" "${CFG[@]}" "$@" >> "$LOG" 2>&1; }
+core_versie() { "$CLI" "${CFG[@]}" core list 2>/dev/null | awk -v id="$1" '$1==id {print $2}'; }
+lib_versie() { "$CLI" "${CFG[@]}" lib list 2>/dev/null | awk -v n="$1" '$1==n {print $2}'; }
+
+NODIG_CORE=()     # "id@versie"
+NODIG_LIB=()      # "naam@versie"
+VOOR_CYD=0; VOOR_WEMOS=0
+case "$KEUZE" in 1) VOOR_CYD=1 ;; 2) VOOR_WEMOS=1 ;; 3) VOOR_CYD=1; VOOR_WEMOS=1 ;; esac
+
+if [ "$VOOR_CYD" = 1 ]; then
+  v="$(core_versie esp32:esp32)"
+  if [ "$v" != "$ESP32_VER" ]; then
+    [ -n "$v" ] && log "esp32-core $v staat erop, maar deze firmware heeft $ESP32_VER nodig."
+    NODIG_CORE+=("esp32:esp32@$ESP32_VER")
+  fi
+  for l in TFT_eSPI@2.5.43 XPT2046_Touchscreen@1.4; do
+    [ -n "$(lib_versie "${l%@*}")" ] || NODIG_LIB+=("$l")
+  done
+fi
+if [ "$VOOR_WEMOS" = 1 ] && [ -z "$(core_versie esp8266:esp8266)" ]; then
+  NODIG_CORE+=("esp8266:esp8266@$ESP8266_VER")
+fi
+for l in WiFiManager@2.0.17 PubSubClient@2.8; do
+  [ -n "$(lib_versie "${l%@*}")" ] || NODIG_LIB+=("$l")
+done
+
+if [ ${#NODIG_CORE[@]} -gt 0 ] || [ ${#NODIG_LIB[@]} -gt 0 ]; then
+  echo
+  echo "Dit ontbreekt nog om te kunnen bouwen:"
+  for c in "${NODIG_CORE[@]}"; do echo "  bord:        $c"; done
+  for l in "${NODIG_LIB[@]}"; do echo "  bibliotheek: $l"; done
+  echo "Het downloaden van een bord kan een paar honderd MB zijn en een paar minuten duren."
+  if vraag "Nu installeren?"; then
+    echo "Bordenlijst bijwerken..."
+    cli core update-index --additional-urls "$URLS" || fout "bordenlijst bijwerken mislukt (internet?)"
+    for c in "${NODIG_CORE[@]}"; do
+      echo "Installeren: $c"
+      cli core install "$c" --additional-urls "$URLS" || fout "installeren van $c mislukt"
+    done
+    [ ${#NODIG_LIB[@]} -gt 0 ] && { cli lib update-index || fout "bibliotheekenlijst bijwerken mislukt (internet?)"; }
+    for l in "${NODIG_LIB[@]}"; do
+      echo "Installeren: $l"
+      cli lib install "$l" || fout "installeren van bibliotheek $l mislukt"
+    done
+    log "Installeren klaar."
+  else
+    log "Niet geinstalleerd; bouwen gaat waarschijnlijk mis."
+  fi
+fi
+
+# User_Setup.h voor de CYD in de TFT_eSPI-bibliotheek
+if [ "$VOOR_CYD" = 1 ]; then
+  SKETCHBOOK="$("$CLI" "${CFG[@]}" config get directories.user 2>/dev/null | tail -n 1)"
+  [ -n "${ARDUINO_DIRECTORIES_USER:-}" ] && SKETCHBOOK="$ARDUINO_DIRECTORIES_USER"
+  [ -d "$SKETCHBOOK" ] || SKETCHBOOK="$HOME/Arduino"
+  TFTDIR="$SKETCHBOOK/libraries/TFT_eSPI"
+  BRON="$SKETCH/../../hardware/cyd/User_Setup.h"
+  if [ -d "$TFTDIR" ] && [ -f "$BRON" ] && ! cmp -s "$BRON" "$TFTDIR/User_Setup.h"; then
+    echo
+    echo "De scherminstellingen voor de CYD (User_Setup.h) staan nog niet in $TFTDIR."
+    if vraag "Nu kopieren? (het oude bestand wordt bewaard als User_Setup.h.orig)"; then
+      [ -f "$TFTDIR/User_Setup.h" ] && [ ! -f "$TFTDIR/User_Setup.h.orig" ] && cp "$TFTDIR/User_Setup.h" "$TFTDIR/User_Setup.h.orig"
+      cp -f "$BRON" "$TFTDIR/User_Setup.h" && log "User_Setup.h gekopieerd naar $TFTDIR"
+    else
+      log "User_Setup.h niet gekopieerd; het scherm blijft dan wit of zwart."
+    fi
+  fi
 fi
 
 OK=0

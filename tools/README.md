@@ -105,9 +105,20 @@ daaruit. Anders gebruikt het dezelfde plekken als de gewone IDE (`%LOCALAPPDATA%
 
 **Eenmalig**
 
-- Arduino IDE 2 voor Linux (AppImage of zip), met de borden en bibliotheken uit de lijst hierboven.
-- `User_Setup.h` voor de CYD kopieer je naar `~/Arduino/libraries/TFT_eSPI/User_Setup.h`.
+- Arduino IDE 2 voor Linux (AppImage of zip), of een losse `arduino-cli`.
 - Python 3 moet er zijn (de esp32-core gebruikt het tijdens het bouwen). Op Linux Mint staat het er standaard op.
+
+Borden, bibliotheken en `User_Setup.h` hoef je niet zelf te installeren. Ontbreekt er iets, dan laat het script
+zien wat, en vraagt het of het dat mag installeren (Enter = ja):
+
+- het bord **esp32 2.0.17** (precies deze versie; staat er een 3.x, dan wordt die vervangen) en/of **esp8266 3.1.2**,
+  met de juiste Boards Manager-links
+- de bibliotheken uit de tabel hierboven, in die versies
+- `hardware/cyd/User_Setup.h` naar `~/Arduino/libraries/TFT_eSPI/`. Het oude bestand blijft bewaard als
+  `User_Setup.h.orig`.
+
+Het downloaden van het esp32-bord is een paar honderd MB en duurt even. De Arduino IDE ziet daarna dezelfde
+borden en bibliotheken.
 
 **Gebruik**
 
