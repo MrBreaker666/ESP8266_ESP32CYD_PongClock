@@ -90,6 +90,9 @@ void factory_reset() {
   wifi_erase();
   defaults_all();
   settings_save();
+#if BOARD_CYD
+  hd_erase();                         // Home Assistant-scherm: adres, token en pagina's
+#endif
   delay(1500);
   wait_buttons_released();            // een ingedrukte knop bij herstart geeft programmeerstand
   ESP.restart();

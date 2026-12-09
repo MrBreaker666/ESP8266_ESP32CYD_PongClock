@@ -58,6 +58,7 @@ Copyrighted and distributed under the terms of the Berkely license (copy freely,
 #include <time.h>                        // NTP / timezone
 #include <sys/time.h>
 #include "config.h"                      // Versie, standaardwaarden, pinnen
+#include "hadash.h"                      // CYD: typen voor het Home Assistant-scherm
 #include <WiFiManager.h>                 // Captive portal (bibliotheek "WiFiManager" van tzapu)
 #include <PubSubClient.h>                // MQTT (bibliotheek "PubSubClient" van Nick O'Leary)
 #include "logic.h"                       // Tekst, slaaptijden en datums
@@ -197,6 +198,9 @@ void setup ()
   printver();                            // versiescherm
   byte choice = boot_menu();             // 0 = niets, 1 = setup, 2 = WiFi wissen, 3 = fabrieksreset
   if (choice == BOOT_FACTORY) factory_reset();   // herstart de klok
+#if BOARD_CYD
+  hd_setup();                            // Home Assistant-scherm: instellingen lezen (hadash.ino)
+#endif
 
   time_setup();                          // RTC (optioneel) + tijdzone
   wifi_update_saved();
@@ -217,6 +221,9 @@ void setup ()
     clock_mode = NUM_DISPLAY_MODES + 1;  // Setup
   }
   cls();
+#if BOARD_CYD
+  hd_ready();                            // vanaf nu opent de BOOT-knop het Home Assistant-scherm
+#endif
 }
 
 
@@ -2855,6 +2862,9 @@ void get_time()
     Serial.printf("tijd %04d-%02d-%02d %02d:%02d:%02d  heap %u\n", rtc[6], rtc[5], rtc[4], rtc[2], rtc[1], rtc[0], ESP.getFreeHeap());
   }
   net_service();               // webpagina en MQTT
+#if BOARD_CYD
+  hd_service();                // BOOT-knop: Home Assistant-scherm (hadash.ino)
+#endif
   yield();
 }
 

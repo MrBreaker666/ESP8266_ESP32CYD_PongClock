@@ -349,6 +349,13 @@ static void handle_root() {
     else if (r == 1) out(F("<p class='m f toast'>Geen WiFi: NTP-sync kan niet.</p>"));
     else out(F("<p class='m f toast'>Er is net al gesynchroniseerd. Probeer het over 15 seconden nog eens.</p>"));
   }
+#if BOARD_CYD
+  if (web.hasArg("ha")) {
+    long c = web.arg("ha").toInt();
+    out(c == 200 ? F("<p class='m toast'>Opgeslagen. Verbinding met Home Assistant gelukt.</p>") : F("<p class='m f toast'>Opgeslagen, maar Home Assistant: "));
+    if (c != 200) { out(hd_error_text(c)); out(F(". Controleer adres en token.</p>")); }
+  }
+#endif
   if (web.hasArg("fout")) {
     long f = parse_int(web.arg("fout").c_str(), 1, 5, 0);
     out(F("<p class='m f toast'>Niet opgeslagen: "));
@@ -611,6 +618,10 @@ static void handle_root() {
   check_field(F("Opgeslagen wachtwoord wissen"), F("wis"), false);
   form_end(F("Opslaan"));
   fold_end();
+
+#if BOARD_CYD
+  web_hd_fold();
+#endif
 
   fold(F("waarden"), F("MQTT-modus: waarden"), "");
   out(F("<small>Voor de modus MQTT: de klok luistert op deze topics en toont de payload live. "
@@ -1056,6 +1067,81 @@ static void post_herstart() {
   request_restart();
 }
 
+#if BOARD_CYD
+// ---- Home Assistant-scherm (hadash.ino)
+// De knop "Dashboards ophalen" draait in de browser: die praat via de WebSocket-API met Home Assistant
+// (lovelace/dashboards/list en lovelace/config) en zet per dashboard de gevonden entiteiten in het tekstvak.
+// Zo hoeft de klok zelf geen grote JSON te lezen.
+static void web_hd_fold() {
+  char info[32];
+  if (!hd_url()[0] || !hd_has_token()) strlcpy(info, "niet ingesteld", sizeof(info));
+  else snprintf(info, sizeof(info), "%d pagina's", hd_page_count());
+  fold(F("hadash"), F("Home Assistant-scherm"), info);
+  out(F("<small>Druk kort op de <b>BOOT</b>-knop achterop de klok: het scherm wisselt tussen de klok en Home Assistant. "
+        "Tik op een tegel om te schakelen. Thermostaat, gordijnen, media, alarm en slot hebben een eigen scherm; "
+        "een lamp ook, als je de tegel even vasthoudt (helderheid). Na 2 minuten zonder aanraken gaat de klok terug.</small>"));
+  if (!hd_fs_ok()) out(F("<p class='m f'>De opslag werkt niet: kies bij het uploaden Partition Scheme \"Minimal SPIFFS\".</p>"));
+  form_open(F("hadash"));
+  text_field(F("Adres van Home Assistant"), F("hu"), hd_url(), HD_URL_MAX - 1, F("text"));
+  out(F("<small>Bijvoorbeeld http://192.168.1.10:8123 (een IP-adres werkt het betrouwbaarst) of https://... (zonder certificaatcontrole).</small>"));
+  text_field(hd_has_token() ? F("Token (leeg = ongewijzigd)") : F("Token"), F("ht"), "", HD_TOKEN_MAX - 1, F("password"));
+  out(F("<small>In Home Assistant: klik linksonder op je naam > Beveiliging > Langlevende toegangstokens > Token aanmaken.</small>"));
+  check_field(F("Opgeslagen token wissen"), F("hw"), false);
+  out(F("<button type='button' id='haf' class='g'>Dashboards ophalen uit Home Assistant</button><small id='has'></small>"
+        "<label class='r v'><span>Pagina's (# Titel, daaronder een entiteit per regel)</span>"
+        "<textarea name='hp' id='hap' rows='12' maxlength='" ));
+  out((long)HD_TEXT_MAX);
+  out(F("' spellcheck='false' style='width:100%;box-sizing:border-box;font-family:monospace;font-size:.85em' "
+        "placeholder='# Verlichting&#10;light.woonkamer&#10;switch.tuin&#10;&#10;# Thermostaat&#10;climate.woonkamer'>"));
+  out_esc(hd_pages_text().c_str());
+  out(F("</textarea></label><small>Hooguit 10 pagina's met elk 24 entiteiten. Werkt met: light, switch, input_boolean, fan, "
+        "climate, cover, scene, script, button, alarm_control_panel, lock, media_player, vacuum (bedienen) en sensor, "
+        "binary_sensor, weather, camera, person (alleen tonen). Camerabeeld kan het scherm niet laten zien.</small>"));
+  form_end(F("Opslaan en verbinding testen"));
+  out(F("<script>(function(){var d=document,b=d.getElementById('haf'),s=d.getElementById('has');if(!b)return;"
+        "var RE=/^(light|switch|input_boolean|fan|climate|cover|scene|script|button|input_button|alarm_control_panel|lock|"
+        "media_player|vacuum|humidifier|siren|sensor|binary_sensor|weather|camera|person|device_tracker)\\.[a-z0-9_]+$/;"
+        "b.onclick=function(){var f=b.form||d.querySelector('form[action^=\"/hadash\"]'),u=f.elements.hu.value.trim().replace(/\\/+$/,''),"
+        "t=f.elements.ht.value.trim();if(!/^https?:\\/\\//.test(u))u='http://'+u;s.textContent='Verbinden met '+u+' ...';"
+        "(t?Promise.resolve(t):fetch('/hatoken').then(function(r){return r.text()})).then(function(k){go(u,k)})};"
+        "function go(u,k){var w,n=0,L=[];try{w=new WebSocket(u.replace(/^http/,'ws')+'/api/websocket')}catch(e){s.textContent='Ongeldig adres.';return}"
+        "w.onerror=function(){s.textContent='Geen verbinding met '+u+'. Klopt het adres (http of https, poort 8123)?'};"
+        "w.onmessage=function(ev){var m=JSON.parse(ev.data);"
+        "if(m.type=='auth_required')w.send(JSON.stringify({type:'auth',access_token:k}));"
+        "else if(m.type=='auth_invalid'){s.textContent='Het token klopt niet.';w.close()}"
+        "else if(m.type=='auth_ok')w.send(JSON.stringify({id:1,type:'lovelace/dashboards/list'}));"
+        "else if(m.type=='result'&&m.id==1){if(!m.success){s.textContent='Fout: '+(m.error&&m.error.message);w.close();return}"
+        "L=(m.result||[]).filter(function(x){return x.show_in_sidebar!==false});n=L.length;"
+        "if(!n){s.textContent='Geen dashboards gevonden.';w.close();return}"
+        "L.forEach(function(x,i){w.send(JSON.stringify({id:i+2,type:'lovelace/config',url_path:x.url_path}))})}"
+        "else if(m.type=='result'){var x=L[m.id-2];if(x){x.e=m.success?ents(m.result):[];x.f=!m.success}if(--n==0){w.close();fill()}}};"
+        "function ents(c){var r=[],z={};(function walk(o){if(typeof o=='string'){if(RE.test(o)&&!z[o]){z[o]=1;r.push(o)}}"
+        "else if(o&&typeof o=='object')for(var q in o)walk(o[q])})(c);return r}"
+        "function fill(){var t='',c=0,sk=[];L.forEach(function(x){if(!x.e.length){sk.push(x.title);return}if(c>=10){sk.push(x.title);return}c++;"
+        "t+='# '+x.title+'\\n'+x.e.slice(0,24).join('\\n')+'\\n\\n'});d.getElementById('hap').value=t.trim();"
+        "s.textContent=c+' dashboards opgehaald. Kijk de lijst na (volgorde, overbodige regels weg) en klik op Opslaan.'+"
+        "(sk.length?' Overgeslagen (leeg, automatisch of te veel): '+sk.join(', '):'')}}})()</script>"));
+  fold_end();
+}
+
+static void post_hadash() {
+  if (!web_guard(true)) return;
+  hd_save(web.arg("hu").c_str(), web.arg("ht").c_str(), web.hasArg("hw"), web.arg("hp"));
+  int code = hd_test();
+  char loc[32];
+  snprintf(loc, sizeof(loc), "/?ha=%d#hadash", code);
+  web.sendHeader(F("Location"), loc);
+  web.send_P(303, PSTR("text/plain"), PSTR(""));
+}
+
+// het opgeslagen token, voor de knop "Dashboards ophalen" (alleen na inloggen)
+static void handle_hatoken() {
+  if (!web_guard(false)) return;
+  web.sendHeader(F("Cache-Control"), F("no-store"));
+  web.send(200, F("text/plain"), hd_token());
+}
+#endif
+
 void web_begin() {
   static bool routes = false;
   if (!routes) {
@@ -1085,6 +1171,10 @@ void web_begin() {
     web.on("/eerstewachtwoord", HTTP_POST, post_eerstewachtwoord);
     web.on("/portal", HTTP_POST, post_portal);
     web.on("/herstart", HTTP_POST, post_herstart);
+#if BOARD_CYD
+    web.on("/hadash", HTTP_POST, post_hadash);
+    web.on("/hatoken", HTTP_GET, handle_hatoken);
+#endif
   }
   web.begin();
 }

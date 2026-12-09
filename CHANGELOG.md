@@ -3,6 +3,20 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.70 (alleen CYD)
+
+- **Home Assistant-scherm:** druk kort op de **BOOT**-knop achterop de CYD en het scherm wisselt van de klok naar een aanraakscherm waarmee je Home Assistant bedient. Nog een keer drukken (of linksboven op "< Klok" tikken) en je bent terug bij de klok. Na 2 minuten zonder aanraken gaat de klok vanzelf terug, en ook als de timer afloopt. De BOOT-knop blijft in het startscherm A+B (fabrieksreset).
+- Het scherm toont je eigen dashboards als knoppen (bijvoorbeeld Verlichting, Thermostaat, Gordijnen, Alarm). Per dashboard staan de entiteiten als tegels met naam en toestand, 8 per scherm (meer: rechtsboven bladeren).
+  - Tik op een lamp, schakelaar, ventilator of input_boolean: aan/uit. Lamp even vasthouden: helderheid (-, +, 25%, 50%, 100%).
+  - Scène, script en knop: tik = starten.
+  - Eigen scherm voor thermostaat (temperatuur -/+ 0,5, aan/uit), gordijnen/zonnescherm (open, stop, dicht), media (vorige, play/pauze, volgende, volume, aan/uit), alarm (cijfercode, afwezig, thuis, uit) en slot.
+  - Alleen tonen: sensoren (met eenheid), deur/raam/beweging, weer (in het Nederlands, met temperatuur), personen en camera's (alleen de toestand: camerabeeld kan dit scherm niet laten zien).
+- Instellen op de webpagina onder **Systeem > Home Assistant-scherm**: adres van Home Assistant, een langlevend toegangstoken en de pagina's. De knop **Dashboards ophalen uit Home Assistant** leest je dashboards (via de browser) en zet per dashboard de entiteiten in de lijst; daarna kun je die nog aanpassen. Bij opslaan test de klok meteen de verbinding.
+- De klok praat alleen met Home Assistant zolang het scherm open is (REST API, korte time-outs; lukt verbinden niet, dan wacht hij 10 seconden). De klok, de webpagina en MQTT lopen intussen gewoon door.
+- Opslag in het flashbestandssysteem (LittleFS, partitie Minimal SPIFFS); de eerste start na de update formatteert dat eenmalig. Een fabrieksreset wist ook adres, token en pagina's. Die drie staan (nog) niet in de back-up.
+- Geen nieuwe bibliotheken nodig. De firmware wordt ongeveer 200 kB groter (67% van de ruimte).
+- **Niet getest met echte hardware of een echte Home Assistant.** Gecompileerd voor CYD en Wemos; het schermontwerp is op de pc nagebootst. Tikken op de verkeerde plek? Pas `HD_TOUCH_X_MIN/MAX` en `HD_TOUCH_Y_MIN/MAX` in `config.h` aan (de seriele log toont bij elke tik de ruwe waarden).
+
 ## Nieuw in v15.69 (alleen CYD)
 
 - Het MQTT-voorvoegsel van de CYD is nu `pongcyd_` + chip-id (was `pongklok_` + chip-id, net als de Wemos). Alle topics en de Home Assistant-ontdekking gebruiken dit voorvoegsel. De Wemos houdt `pongklok_`.
