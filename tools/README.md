@@ -54,7 +54,7 @@ update via de webinterface niet.
 1. Download de code van GitHub via **Code > Download ZIP**. Je krijgt dan `ESP8266_PongClock-main.zip` (of
    `ESP8266_PongClock-cyd.zip` als je de branch cyd downloadt).
 2. **Sleep de zip op `maak_bin.bat`.** Je kunt `maak_bin.bat` ook dubbelklikken, dan pakt het script de
-   nieuwste `ESP8266_PongClock*.zip` uit je map Downloads.
+   nieuwste `*PongClock*.zip` uit je map Downloads.
 3. Het script zoekt `arduino-cli.exe` en laat zien welke borden geïnstalleerd zijn.
 4. Kies:
    - **1** = CYD
@@ -131,7 +131,7 @@ unzip -j ESP8266_PongClock-main.zip '*/tools/maak_bin.sh'   # alleen het script 
 bash maak_bin.sh ESP8266_PongClock-main.zip
 ```
 
-Zonder zip pakt het script de nieuwste `ESP8266_PongClock*.zip` uit `~/Downloads`. Kies daarna 1, 2 of 3. Je
+Zonder zip pakt het script de nieuwste `*PongClock*.zip` uit `~/Downloads`. Kies daarna 1, 2 of 3. Je
 kunt de keuze ook meegeven: `bash maak_bin.sh ESP8266_PongClock-main.zip 3`.
 
 Het script zoekt `arduino-cli` in deze volgorde:

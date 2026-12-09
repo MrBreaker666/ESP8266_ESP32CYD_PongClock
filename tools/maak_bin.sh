@@ -3,7 +3,7 @@
 #  maak_bin.sh - maakt van de GitHub-zip een .bin voor "Firmware bijwerken"
 #  (Linux-versie van maak_bin.bat)
 #
-#  Gebruik:  ./maak_bin.sh                 nieuwste ESP8266_PongClock*.zip in ~/Downloads
+#  Gebruik:  ./maak_bin.sh                 nieuwste *PongClock*.zip in ~/Downloads
 #            ./maak_bin.sh pad/naar/zip    deze zip
 #            ./maak_bin.sh zip 1|2|3       zonder vraag: 1 = CYD, 2 = Wemos, 3 = allebei
 #  Nodig:    Arduino IDE 2 (AppImage of zip) of een losse arduino-cli. Ontbreken de
@@ -126,7 +126,7 @@ echo "Geinstalleerde borden:"
 
 # ---- 2. welke zip? ----
 if [ -z "$ZIP" ]; then
-  ZIP="$(ls -t "$HOME"/Downloads/ESP8266_PongClock*.zip 2>/dev/null | head -n 1)"
+  ZIP="$(ls -t "$HOME"/Downloads/*PongClock*.zip 2>/dev/null | head -n 1)"
 fi
 [ -n "$ZIP" ] && [ -f "$ZIP" ] || fout "geen zip gevonden. Geef de zip van GitHub mee: ./maak_bin.sh ~/Downloads/ESP8266_PongClock-main.zip"
 ZIP="$(readlink -f "$ZIP")"

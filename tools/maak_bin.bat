@@ -101,7 +101,7 @@ echo Geinstalleerde borden:
 
 rem ---- 2. welke zip? ----
 if defined ZIP goto :zipgekozen
-for /f "delims=" %%Z in ('dir /b /o-d "%USERPROFILE%\Downloads\ESP8266_PongClock*.zip" 2^>nul') do if not defined ZIP set "ZIP=%USERPROFILE%\Downloads\%%Z"
+for /f "delims=" %%Z in ('dir /b /o-d "%USERPROFILE%\Downloads\*PongClock*.zip" 2^>nul') do if not defined ZIP set "ZIP=%USERPROFILE%\Downloads\%%Z"
 :zipgekozen
 if not defined ZIP goto :geenzip
 if not exist "%ZIP%" goto :geenzip
