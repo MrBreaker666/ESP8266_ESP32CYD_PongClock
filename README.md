@@ -1,4 +1,6 @@
-# ESP8266 Pong Clock
+# Pong Clock for ESP8266 (Wemos D1 mini) and ESP32 (CYD)
+
+> **One version, two boards.** The same sketch builds for the **Wemos D1 mini (ESP8266)** with two LED panels and for the **ESP32-2432S028R "Cheap Yellow Display" (CYD)** with a 2.8" touch screen. The board you choose in the Arduino IDE decides which one you get. See [CYD version](#cyd-version-esp32-2432s028r).
 
 A WiFi-connected LED matrix clock for the **Wemos D1 mini (ESP8266)** with two **Sure Electronics 2416** (HT1632C, 48x16) panels. It is a port and large extension of **Nick Hall's Pong Clock v5.1** (originally for an Arduino Nano), with a captive WiFi portal, NTP time, a web interface, over-the-air updates and Home Assistant integration over MQTT.
 

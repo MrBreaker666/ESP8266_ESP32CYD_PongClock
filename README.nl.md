@@ -1,4 +1,6 @@
-# ESP8266 Pong Klok
+# Pong Klok voor ESP8266 (Wemos D1 mini) en ESP32 (CYD)
+
+> **Eén versie voor twee borden.** Dezelfde sketch werkt op de **Wemos D1 mini (ESP8266)** met twee LED-panelen en op de **ESP32-2432S028R "Cheap Yellow Display" (CYD)** met een 2,8" touchscherm. Het board dat je in de Arduino IDE kiest, bepaalt welke versie je krijgt. Zie [CYD-versie](#cyd-versie-esp32-2432s028r).
 
 Een LED-matrixklok met WiFi voor de **Wemos D1 mini (ESP8266)** en twee **Sure Electronics 2416**-panelen (HT1632C, 48x16). Het is een port en forse uitbreiding van de **Pong Clock v5.1 van Nick Hall** (oorspronkelijk voor een Arduino Nano), met een WiFi-portal, NTP-tijd, een webinterface, updates via WiFi en koppeling met Home Assistant via MQTT.
 
