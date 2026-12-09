@@ -128,7 +128,7 @@ echo "Geinstalleerde borden:"
 if [ -z "$ZIP" ]; then
   ZIP="$(ls -t "$HOME"/Downloads/ESP8266_PongClock*.zip 2>/dev/null | head -n 1)"
 fi
-[ -n "$ZIP" ] && [ -f "$ZIP" ] || fout "geen zip gevonden. Geef de zip van GitHub mee: ./maak_bin.sh ~/Downloads/ESP8266_PongClock-cyd.zip"
+[ -n "$ZIP" ] && [ -f "$ZIP" ] || fout "geen zip gevonden. Geef de zip van GitHub mee: ./maak_bin.sh ~/Downloads/ESP8266_PongClock-main.zip"
 ZIP="$(readlink -f "$ZIP")"
 UIT="$(dirname "$ZIP")"
 echo

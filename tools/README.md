@@ -1,6 +1,6 @@
 # maak_bin.bat / maak_bin.sh: van de GitHub-zip naar een .bin
 
-Met `maak_bin.bat` maak je in één keer een firmwarebestand (.bin) uit de zip van deze branch. Dat bestand
+Met `maak_bin.bat` maak je in één keer een firmwarebestand (.bin) uit de zip van GitHub. Dat bestand
 upload je daarna in de webinterface van de klok. Het script gebruikt het bouwprogramma (`arduino-cli.exe`) dat
 al in de Arduino IDE zit. Je hoeft dus niets extra te installeren.
 
@@ -51,7 +51,8 @@ update via de webinterface niet.
 
 ## Gebruik
 
-1. Download deze branch van GitHub via **Code > Download ZIP**. Je krijgt dan `ESP8266_PongClock-cyd.zip`.
+1. Download de code van GitHub via **Code > Download ZIP**. Je krijgt dan `ESP8266_PongClock-main.zip` (of
+   `ESP8266_PongClock-cyd.zip` als je de branch cyd downloadt).
 2. **Sleep de zip op `maak_bin.bat`.** Je kunt `maak_bin.bat` ook dubbelklikken, dan pakt het script de
    nieuwste `ESP8266_PongClock*.zip` uit je map Downloads.
 3. Het script zoekt `arduino-cli.exe` en laat zien welke borden geïnstalleerd zijn.
@@ -126,12 +127,12 @@ borden en bibliotheken.
 
 ```bash
 cd ~/Downloads
-unzip -j ESP8266_PongClock-cyd.zip '*/tools/maak_bin.sh'   # alleen het script uit de zip halen
-bash maak_bin.sh ESP8266_PongClock-cyd.zip
+unzip -j ESP8266_PongClock-main.zip '*/tools/maak_bin.sh'   # alleen het script uit de zip halen
+bash maak_bin.sh ESP8266_PongClock-main.zip
 ```
 
 Zonder zip pakt het script de nieuwste `ESP8266_PongClock*.zip` uit `~/Downloads`. Kies daarna 1, 2 of 3. Je
-kunt de keuze ook meegeven: `bash maak_bin.sh ESP8266_PongClock-cyd.zip 3`.
+kunt de keuze ook meegeven: `bash maak_bin.sh ESP8266_PongClock-main.zip 3`.
 
 Het script zoekt `arduino-cli` in deze volgorde:
 

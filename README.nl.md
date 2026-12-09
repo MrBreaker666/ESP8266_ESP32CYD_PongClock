@@ -92,11 +92,12 @@ Voor de CYD heb je ook de bibliotheken **TFT_eSPI** en **XPT2046_Touchscreen** n
 Op de CYD verschilt dit:
 - linkerhelft van het scherm aanraken = knop A, rechterhelft = knop B
 - de BOOT-knop = A+B (fabrieksreset)
-- lijst om de klok en een eigen tekst erboven, in te stellen onder Klok > Weergave
+- lijst om de klok, een eigen tekst erboven en de LED-kleur, in te stellen onder Klok > Weergave
+- standaardnaam *Pong CYD*, adres `pongcyd.local`
 
 De verschillen zitten in `platform.h`, `cyd_display.h` en `config.h`.
 
-**Een .bin maken zonder de IDE te openen:** sleep de zip van deze branch op
+**Een .bin maken zonder de IDE te openen:** sleep de zip van GitHub op
 [`tools/maak_bin.bat`](tools/maak_bin.bat). Op Linux gebruik je [`tools/maak_bin.sh`](tools/maak_bin.sh). Lees eerst [tools/README.md](tools/README.md): daar staat wat er in de
 Arduino IDE klaar moet staan.
 
@@ -117,6 +118,8 @@ Vul de MQTT-broker in op de webpagina. De klok meldt zichzelf aan via MQTT-disco
 ```
 firmware/pongclock_esp8266/   Arduino-sketch (.ino-bestanden worden samengevoegd: hoofdbestand eerst, dan alfabetisch)
 hardware/pcb/                 draagprint: generatorscript, voorbeeld, Gerbers
+hardware/cyd/                 User_Setup.h van TFT_eSPI voor de CYD
+tools/maak_bin.bat, .sh      van de GitHub-zip een .bin maken voor de webupdate
 tools/panel_test/             losse test voor de paneelbedrading
 docs/images/                  schermafbeeldingen uit de firmware
 CHANGELOG.md                  volledige geschiedenis (Nederlands)
