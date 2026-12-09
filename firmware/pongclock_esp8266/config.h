@@ -1,7 +1,7 @@
 // ---- Instellingen voor de Pong Clock: ESP8266 (Wemos D1 mini) en ESP32 (CYD) ----
 
 // Versie op het opstartscherm en in de Serial-log (max. 11 tekens)
-#define FW_NUMBER     "v15.68"               // staat ook achter de naam op de webpagina
+#define FW_NUMBER     "v15.69"               // staat ook achter de naam op de webpagina
 #if defined(ESP32)
 #define FW_VERSION    "CYD " FW_NUMBER
 #else
@@ -96,9 +96,11 @@
 #if defined(ESP32)
 #define NET_HOSTNAME      "pongcyd"                   // http://pongcyd.local (basis; een eigen naam komt erachter)
 #define DEFAULT_NAME      "Pong CYD"                  // naam zolang er geen eigen naam is ingevuld
+#define MQTT_PREFIX_BASE  "pongcyd"                   // MQTT-voorvoegsel: pongcyd_<chip-id> (sinds v15.69)
 #else
 #define NET_HOSTNAME      "pongklok"                  // http://pongklok.local (basis; een eigen naam komt erachter)
 #define DEFAULT_NAME      "Pong Klok"                 // naam zolang er geen eigen naam is ingevuld
+#define MQTT_PREFIX_BASE  "pongklok"                  // MQTT-voorvoegsel: pongklok_<chip-id>
 #endif
 #define NTP_STALE_MS      (150UL * 60UL * 1000UL)     // zo lang geen NTP: RTC volgen en opnieuw proberen
 

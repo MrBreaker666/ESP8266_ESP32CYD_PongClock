@@ -87,7 +87,7 @@ The same sketch also runs on the "Cheap Yellow Display" (2.8 inch TFT with resis
 
 The CYD also needs the libraries **TFT_eSPI 2.5.43** and **XPT2046_Touchscreen 1.4**, and [`hardware/cyd/User_Setup.h`](hardware/cyd/User_Setup.h) copied over TFT_eSPI's own `User_Setup.h`.
 
-On the CYD the screen draws the 48x16 LEDs; touching the left half is button A, the right half button B, and the BOOT button counts as A+B (factory reset). Extra CYD-only settings under Klok > Weergave: a frame around the clock, your own text above it, and the LED colour. Default name *Pong CYD*, address `pongcyd.local`. The differences live in `platform.h`, `cyd_display.h` and `config.h`.
+On the CYD the screen draws the 48x16 LEDs; touching the left half is button A, the right half button B, and the BOOT button counts as A+B (factory reset). Extra CYD-only settings under Klok > Weergave: a frame around the clock, your own text above it, and the LED colour. Default name *Pong CYD*, address `pongcyd.local`, MQTT prefix `pongcyd_` + chip id (the Wemos keeps `pongklok_`). Since v15.69; when updating from an older version the CYD shows up in Home Assistant as a new device, and you remove the old one yourself. The differences live in `platform.h`, `cyd_display.h` and `config.h`.
 
 **Making a .bin without opening the IDE:** [`tools/maak_bin.bat`](tools/maak_bin.bat) (Windows) or [`tools/maak_bin.sh`](tools/maak_bin.sh) (Linux) builds a `.bin` for the web update straight from the GitHub zip. See [tools/README.md](tools/README.md) (Dutch).
 
