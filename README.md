@@ -14,7 +14,7 @@ A WiFi-connected LED matrix clock for the **Wemos D1 mini (ESP8266)** with two *
 - **WiFi setup via captive portal** (WiFiManager): no WiFi credentials in the code.
 - **Time via NTP** with all time zones (142 choices, tzdata 2026.6) and automatic summer/winter time; optional DS3231 as a backup.
 - **Web interface** at `http://pongklok.local` (user `admin`, password = your portal password): settings, messages, special days, timer, backup/restore and **firmware update over WiFi**.
-- **Home Assistant via MQTT** with automatic discovery: mode, brightness, messages, timer, special days, weather source and more.
+- **Home Assistant via MQTT** with automatic discovery: mode, brightness, messages, timer, special days, weather source and more. A ready-made dashboard (core cards only) is in [`homeassistant/`](homeassistant/LEESMIJ.md).
 - **Messages** with four border styles and animated icons (`{bell}`, `{heart}`, `{mail}` ... see `docs/images/notification-icons.png`).
 - **Special days** (up to 20 dates with their own text), a **timer**, a **sleep mode** (off, dimmed or small clock), and a **New Year** show with fireworks and scrolling text.
 - **Weather mode:** icon, clock and temperature. Source is your own Home Assistant/MQTT topics or the internet (wttr.in).

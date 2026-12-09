@@ -1,0 +1,236 @@
+# Home Assistant-dashboard voor de Pong Clock (Wemos D1 mini, standaardnaam "Pong Klok").
+# Alleen standaardkaarten van Home Assistant, er hoeft niets extra geinstalleerd te worden.
+# Importeren: zie homeassistant/LEESMIJ.md. Heet je klok anders dan "Pong Klok", vervang dan
+# overal "pong_klok_" door het begin van jouw entiteit-id's (bijvoorbeeld "keuken_").
+title: Pong Clock Wemos
+views:
+  - title: Pong Klok
+    path: pong-klok
+    icon: mdi:clock-digital
+    type: sections
+    max_columns: 3
+    sections:
+      # ---------------------------------------------------------------- bediening
+      - type: grid
+        cards:
+          - type: heading
+            heading: Bediening
+            icon: mdi:gesture-tap
+          - type: tile
+            entity: select.pong_klok_modus
+            name: Modus
+            icon: mdi:view-dashboard-variant
+            grid_options:
+              columns: 12
+            features:
+              - type: select-options
+          - type: tile
+            entity: number.pong_klok_helderheid
+            name: Helderheid
+            icon: mdi:brightness-6
+            grid_options:
+              columns: 12
+            features:
+              - type: numeric-input
+                style: slider
+          - type: tile
+            entity: switch.pong_klok_random
+            name: Random
+            icon: mdi:shuffle
+          - type: tile
+            entity: switch.pong_klok_slaapstand
+            name: Slaapstand
+            icon: mdi:power-sleep
+          - type: tile
+            entity: button.pong_klok_toon_datum
+            name: Toon datum
+            icon: mdi:calendar-today
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.pong_klok_toon_datum
+          - type: tile
+            entity: sensor.pong_klok_kloktijd
+            name: Kloktijd
+            icon: mdi:clock-outline
+
+      # ---------------------------------------------------------------- melding
+      - type: grid
+        cards:
+          - type: heading
+            heading: Melding
+            icon: mdi:message-text
+          - type: entities
+            show_header_toggle: false
+            entities:
+              - entity: text.pong_klok_meldingtekst
+                name: Tekst (Enter = versturen)
+              - entity: select.pong_klok_meldingstijl
+                name: Stijl
+          - type: markdown
+            content: >-
+              Typ een tekst en druk op Enter: de klok laat hem meteen zien.
+              Vanuit een automatisering kan het ook met de actie
+              `notify.send_message` op `notify.pong_klok_melding`.
+
+      # ---------------------------------------------------------------- timer
+      - type: grid
+        cards:
+          - type: heading
+            heading: Timer
+            icon: mdi:timer-outline
+          - type: tile
+            entity: number.pong_klok_timer
+            name: Timer (minuten, 0 = stop)
+            grid_options:
+              columns: 12
+            features:
+              - type: numeric-input
+                style: buttons
+          - type: tile
+            entity: binary_sensor.pong_klok_timer_klaar
+            name: Timer klaar
+            icon: mdi:bell-ring
+            grid_options:
+              columns: 12
+          - type: entities
+            show_header_toggle: false
+            entities:
+              - entity: number.pong_klok_timer_seconden
+                name: Timer zetten in seconden
+
+      # ---------------------------------------------------------------- weergave
+      - type: grid
+        cards:
+          - type: heading
+            heading: Weergave
+            icon: mdi:palette
+          - type: entities
+            show_header_toggle: false
+            entities:
+              - entity: number.pong_klok_random_interval
+                name: Random wisselt elke
+              - entity: text.pong_klok_random_modi
+                name: Random-modi (komma's, leeg = alle)
+              - entity: select.pong_klok_slaapstand_soort
+                name: Soort slaapstand
+              - entity: switch.pong_klok_pong_knipper_op_score
+                name: Pong knipper op score
+              - entity: switch.pong_klok_datum_automatisch_tonen
+                name: Datum automatisch tonen
+              - entity: select.pong_klok_icoontjes_bewegen
+                name: Icoontjes bewegen
+              - entity: select.pong_klok_weerbron
+                name: Weerbron (Weer-modus)
+              - type: section
+                label: Nieuwjaar
+              - entity: switch.pong_klok_nieuwjaarsmelding
+                name: Nieuwjaarsmelding
+              - entity: button.pong_klok_test_nieuwjaarsmelding
+                name: Test nieuwjaarsmelding
+
+      # ---------------------------------------------------------------- speciale dagen
+      - type: grid
+        cards:
+          - type: heading
+            heading: Speciale dagen
+            icon: mdi:calendar-star
+          - type: entities
+            show_header_toggle: false
+            entities:
+              - entity: text.pong_klok_speciale_dag_invoeren
+                name: Invoeren (bijv. 30-11 Verjaardag)
+              - entity: sensor.pong_klok_speciale_dag_antwoord
+                name: Antwoord van de klok
+              - entity: select.pong_klok_speciale_dagen_tonen
+                name: Tonen
+          - type: markdown
+            content: |
+              {% set dagen = state_attr('sensor.pong_klok_speciale_dagen', 'dagen') %}
+              **{{ states('sensor.pong_klok_speciale_dagen') }} speciale dagen**
+
+              {% if dagen %}{% for d in dagen %}
+              - {{ d }}
+              {% endfor %}{% else %}_Nog geen speciale dagen._{% endif %}
+
+      # ---------------------------------------------------------------- MQTT-modus
+      - type: grid
+        cards:
+          - type: heading
+            heading: MQTT-waarden (modus MQTT)
+            icon: mdi:numeric
+          - type: entities
+            show_header_toggle: false
+            entities:
+              - entity: select.pong_klok_mqtt_weergave
+                name: Weergave
+              - entity: number.pong_klok_mqtt_scrolsnelheid
+                name: Scrolsnelheid
+              - entity: number.pong_klok_mqtt_wisselinterval
+                name: Wisselen elke
+              - entity: switch.pong_klok_mqtt_willekeurige_volgorde
+                name: Willekeurige volgorde
+              - entity: switch.pong_klok_mqtt_waarde_1
+                name: Waarde 1 tonen
+              - entity: switch.pong_klok_mqtt_waarde_2
+                name: Waarde 2 tonen
+              - entity: switch.pong_klok_mqtt_waarde_3
+                name: Waarde 3 tonen
+              - entity: switch.pong_klok_mqtt_waarde_4
+                name: Waarde 4 tonen
+
+      # ---------------------------------------------------------------- diagnose
+      - type: grid
+        cards:
+          - type: heading
+            heading: Diagnose
+            icon: mdi:stethoscope
+          - type: entities
+            show_header_toggle: false
+            entities:
+              - entity: sensor.pong_klok_kloktijd
+                name: Tijd op de klok
+              - entity: sensor.pong_klok_ntp_laatste_sync
+                name: NTP laatste sync
+                format: relative
+              - entity: sensor.pong_klok_ntp_volgende_sync
+                name: NTP volgende sync
+                format: relative
+              - entity: sensor.pong_klok_tijdzone
+                name: Tijdzone
+              - entity: sensor.pong_klok_mqtt_voorvoegsel
+                name: MQTT-voorvoegsel
+          - type: tile
+            entity: button.pong_klok_ntp_sync
+            name: NTP nu synchroniseren
+            icon: mdi:sync
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.pong_klok_ntp_sync
+          - type: tile
+            entity: button.pong_klok_klok_herstarten
+            name: Klok herstarten
+            icon: mdi:restart
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.pong_klok_klok_herstarten
+              confirmation:
+                text: De klok herstarten?
+          - type: markdown
+            content: |
+              {% set dev = device_id('select.pong_klok_modus') %}
+              {% if dev %}
+              **Firmware:** {{ device_attr(dev, 'sw_version') }}
+              ({{ device_attr(dev, 'model') }})
+
+              **Webpagina:** [{{ device_attr(dev, 'configuration_url') }}]({{ device_attr(dev, 'configuration_url') }})
+
+              **Verbonden:** {{ 'ja' if states('select.pong_klok_modus') not in ['unavailable', 'unknown'] else 'nee' }}
+              {% else %}
+              _Klok niet gevonden. Klopt het begin van de entiteit-id's (zie LEESMIJ)?_
+              {% endif %}

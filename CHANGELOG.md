@@ -3,6 +3,10 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw: Home Assistant-dashboard (na v15.69, beide)
+
+- Map `homeassistant/` met een kant-en-klaar dashboard voor de CYD (`dashboard_cyd.yaml`) en de Wemos (`dashboard_wemos.yaml`). Alleen standaardkaarten, er hoeft niets extra geïnstalleerd te worden. Plakken in de ruwe configuratie-editor van een nieuw dashboard; uitleg in `homeassistant/LEESMIJ.md`. De firmware zelf is niet veranderd.
+
 ## Nieuw in v15.69 (alleen CYD)
 
 - Het MQTT-voorvoegsel van de CYD is nu `pongcyd_` + chip-id (was `pongklok_` + chip-id, net als de Wemos). Alle topics en de Home Assistant-ontdekking gebruiken dit voorvoegsel. De Wemos houdt `pongklok_`.

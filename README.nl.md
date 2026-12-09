@@ -113,7 +113,7 @@ Arduino IDE klaar moet staan.
 
 ## Home Assistant
 
-Vul de MQTT-broker in op de webpagina. De klok meldt zichzelf aan via MQTT-discovery, met een apparaatnaam van de eigen kloknaam (standaard *Pong Klok*, adres `pongklok.local`). De volledige lijst entiteiten en voorbeelden voor automatiseringen staat in [CHANGELOG.md](CHANGELOG.md) (kop *Home Assistant* en de notities bij v13 en v14).
+Vul de MQTT-broker in op de webpagina. De klok meldt zichzelf aan via MQTT-discovery, met een apparaatnaam van de eigen kloknaam (standaard *Pong Klok*, adres `pongklok.local`). De volledige lijst entiteiten en voorbeelden voor automatiseringen staat in [CHANGELOG.md](CHANGELOG.md) (kop *Home Assistant* en de notities bij v13 en v14). Een kant-en-klaar dashboard (alleen standaardkaarten) staat in [`homeassistant/`](homeassistant/LEESMIJ.md).
 
 ## Indeling
 
