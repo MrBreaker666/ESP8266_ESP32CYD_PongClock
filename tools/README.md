@@ -1,10 +1,10 @@
-# maak_bin.bat: van de GitHub-zip naar een .bin
+# maak_bin.bat / maak_bin.sh: van de GitHub-zip naar een .bin
 
 Met `maak_bin.bat` maak je in één keer een firmwarebestand (.bin) uit de zip van deze branch. Dat bestand
 upload je daarna in de webinterface van de klok. Het script gebruikt het bouwprogramma (`arduino-cli.exe`) dat
 al in de Arduino IDE zit. Je hoeft dus niets extra te installeren.
 
-Het werkt alleen op Windows.
+`maak_bin.bat` is voor Windows. Voor Linux (bijvoorbeeld Linux Mint) is er `maak_bin.sh`, zie [Linux](#linux) onderaan.
 
 ## Eenmalig: de Arduino IDE klaarzetten
 
@@ -97,3 +97,65 @@ daaruit. Anders gebruikt het dezelfde plekken als de gewone IDE (`%LOCALAPPDATA%
 - **Verkeerde IDE gevonden:** verwijder `maak_bin_pad.txt` en start opnieuw.
 - **Werkt het in de Arduino IDE ook niet?** Dan zit het probleem in de code of de instellingen, niet in het
   script.
+
+## Linux
+
+`maak_bin.sh` doet hetzelfde als `maak_bin.bat`: dezelfde borden, partitie, bibliotheken en bestandsnamen
+(`pongclock_cyd_v15.68.bin`, `pongclock_wemos_v15.68.bin`).
+
+**Eenmalig**
+
+- Arduino IDE 2 voor Linux (AppImage of zip), met de borden en bibliotheken uit de lijst hierboven.
+- `User_Setup.h` voor de CYD kopieer je naar `~/Arduino/libraries/TFT_eSPI/User_Setup.h`.
+- Python 3 moet er zijn (de esp32-core gebruikt het tijdens het bouwen). Op Linux Mint staat het er standaard op.
+
+**Gebruik**
+
+```bash
+cd ~/Downloads
+unzip -j ESP8266_PongClock-cyd.zip '*/tools/maak_bin.sh'   # alleen het script uit de zip halen
+bash maak_bin.sh ESP8266_PongClock-cyd.zip
+```
+
+Zonder zip pakt het script de nieuwste `ESP8266_PongClock*.zip` uit `~/Downloads`. Kies daarna 1, 2 of 3. Je
+kunt de keuze ook meegeven: `bash maak_bin.sh ESP8266_PongClock-cyd.zip 3`.
+
+Het script zoekt `arduino-cli` in deze volgorde:
+
+1. het pad van de vorige keer (`maak_bin_pad.txt` naast het script)
+2. een losse `arduino-cli` in je PATH, `~/.local/bin` of `~/bin`
+3. een Arduino IDE die nu open is (een AppImage is dan gekoppeld onder `/tmp/.mount_…`)
+4. de map van het script, `~/Applications`, `~/Downloads`, Bureaublad, Documenten, `~/arduino` en `/opt`.
+   Vindt het daar een `arduino-ide…AppImage`, dan haalt het `arduino-cli` er eenmalig uit naar
+   `~/.cache/pongclock/`.
+5. anders vraagt het om de map van de IDE, of het pad van de AppImage
+
+Borden en bibliotheken komen uit dezelfde plekken als bij de IDE: `~/.arduino15` en `~/Arduino`, met de
+instellingen uit `~/.arduinoIDE/arduino-cli.yaml`. Het verslag staat in `maak_bin_log.txt` naast het script.
+
+**USB-poort (alleen nodig voor flashen via de kabel)**
+
+De webupdate heeft geen USB nodig. Wil je via de kabel flashen (de eerste keer, of als de klok niet meer
+opstart), dan moet je gebruiker de seriële poort mogen gebruiken:
+
+```bash
+sudo usermod -aG dialout $USER
+```
+
+Log daarna uit en weer in. De CYD en de Wemos verschijnen meestal als `/dev/ttyUSB0`. Zie je de poort kort en
+verdwijnt hij weer, dan pakt het programma `brltty` (voor brailleleesregels) de CH340-chip af. Heb je geen
+brailleleesregel, haal het dan weg: `sudo apt remove brltty`.
+
+**Flashen met esptool (optioneel)**
+
+Flashen via de Arduino IDE is het makkelijkst. Met esptool kan het ook. Het zit al in de borden van de IDE, of
+installeer het met `pipx install esptool`. In nieuwere versies heet het commando `esptool` in plaats van `esptool.py`.
+
+```bash
+# CYD: alleen de app; de partitie moet al Minimal SPIFFS zijn (een keer via de IDE geflasht)
+esptool.py --chip esp32 --port /dev/ttyUSB0 --baud 921600 write_flash 0x10000 pongclock_cyd_v15.68.bin
+# Wemos
+esptool.py --chip esp8266 --port /dev/ttyUSB0 --baud 460800 write_flash 0x0 pongclock_wemos_v15.68.bin
+```
+
+Lukt het verbinden met de CYD niet, houd dan BOOT ingedrukt, druk kort op RST en laat BOOT los.

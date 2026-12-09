@@ -1,1 +1,2 @@
 tools/*.bat -text
+tools/*.sh text eol=lf

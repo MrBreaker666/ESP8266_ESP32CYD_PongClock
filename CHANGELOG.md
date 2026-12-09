@@ -3,6 +3,10 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw: maak_bin.sh voor Linux (na v15.68)
+
+- `tools/maak_bin.sh` maakt op Linux (bijvoorbeeld Linux Mint) van de GitHub-zip een .bin voor de webupdate, net als `maak_bin.bat` op Windows: CYD, Wemos of allebei, met dezelfde borden, bibliotheken en bestandsnamen. Gebruikt de arduino-cli uit de Arduino IDE 2 (ook uit de AppImage). Uitleg, ook over de dialout-groep en flashen met esptool, in `tools/README.md`. De firmware zelf is niet veranderd.
+
 ## Nieuw in v15.68 (beide, deels alleen CYD)
 
 - Pong-modus (beide): fout opgelost waarbij de tijd een minuut bleef achterlopen (bijvoorbeeld van 15:01 meteen naar 15:03). Het batje mist de bal alleen in seconde 59; was de klok precies dan even bezig, dan werd de nieuwe minuut pas een minuut later getoond. Loopt de getoonde tijd achter, dan mist een batje nu alsnog meteen.

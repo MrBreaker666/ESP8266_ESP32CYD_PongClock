@@ -97,7 +97,7 @@ Op de CYD verschilt dit:
 De verschillen zitten in `platform.h`, `cyd_display.h` en `config.h`.
 
 **Een .bin maken zonder de IDE te openen:** sleep de zip van deze branch op
-[`tools/maak_bin.bat`](tools/maak_bin.bat). Lees eerst [tools/README.md](tools/README.md): daar staat wat er in de
+[`tools/maak_bin.bat`](tools/maak_bin.bat). Op Linux gebruik je [`tools/maak_bin.sh`](tools/maak_bin.sh). Lees eerst [tools/README.md](tools/README.md): daar staat wat er in de
 Arduino IDE klaar moet staan.
 
 ## Eerste keer starten
