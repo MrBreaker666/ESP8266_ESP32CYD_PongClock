@@ -2,7 +2,7 @@
 rem ==========================================================================
 rem  maak_bin.bat - maakt van de GitHub-zip een .bin voor "Firmware bijwerken"
 rem
-rem  Gebruik: sleep de zip (ESP8266_PongClock-main.zip) op dit bestand,
+rem  Gebruik: sleep de zip (ESP8266_ESP32CYD_PongClock-main.zip) op dit bestand,
 rem           of dubbelklik: dan wordt de nieuwste zip in Downloads gebruikt.
 rem  Nodig:   Arduino IDE 2 (gewoon of portable) met de esp32-core 2.0.17
 rem           en/of de esp8266-core, en de bibliotheken.
