@@ -101,6 +101,22 @@ Op de CYD verschilt dit:
 
 De verschillen zitten in `platform.h`, `cyd_display.h` en `config.h`.
 
+### Home Assistant bedienen vanaf de CYD (v15.70)
+
+Druk kort op de **BOOT**-knop achterop: het scherm wisselt tussen de klok en een aanraakscherm met je Home Assistant-dashboards
+(lampen, schakelaars, thermostaat, gordijnen, scènes, alarm, media, sensoren en weer). Nog een keer drukken = terug naar de klok.
+
+![Home Assistant-scherm op de CYD](docs/images/ha-scherm.png)
+
+Instellen op de webpagina van de klok, **Systeem > Home Assistant-scherm**:
+1. Adres van Home Assistant, bijvoorbeeld `http://192.168.1.10:8123`.
+2. Token: in Home Assistant linksonder op je naam > *Beveiliging* > *Langlevende toegangstokens* > *Token aanmaken*.
+3. Klik op **Dashboards ophalen uit Home Assistant**. De lijst vult zich met je dashboards en hun entiteiten; haal weg wat je niet wilt
+   en klik op **Opslaan en verbinding testen**. Je kunt de lijst ook zelf typen: `# Titel` en daaronder een entiteit per regel.
+
+Camerabeeld en video kan het scherm niet tonen; van een camera of deurbel zie je alleen de toestand. Alles in deze versie is gecompileerd
+maar nog niet op echte hardware getest; zie de [CHANGELOG](CHANGELOG.md) bij v15.70.
+
 **Een .bin maken zonder de IDE te openen:** sleep de zip van GitHub op
 [`tools/maak_bin.bat`](tools/maak_bin.bat). Op Linux gebruik je [`tools/maak_bin.sh`](tools/maak_bin.sh). Lees eerst [tools/README.md](tools/README.md): daar staat wat er in de
 Arduino IDE klaar moet staan.

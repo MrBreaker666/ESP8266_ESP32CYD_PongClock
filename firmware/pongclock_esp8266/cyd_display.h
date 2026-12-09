@@ -17,6 +17,7 @@ static byte cyd_pwm = 15;                   // laatst gekozen helderheid 0-15
 // kleuren per kolom (bij "Regenboog" verschilt elke kolom), berekend door cyd_make_colors()
 static uint16_t cyd_on[48], cyd_off[48];
 static uint16_t cyd_accent = 0xFC00;       // hoofdkleur, voor lijst en tekst
+static bool hdActive = false;              // Home Assistant-scherm open: de klok tekent dan niet (zie hadash.ino)
 
 static void cyd_rgb_hue(int h, uint8_t &r, uint8_t &g, uint8_t &b) {   // h = 0..359, volle verzadiging
   int x = (h % 60) * 255 / 60;
@@ -65,6 +66,7 @@ static void cyd_draw_led(byte x, byte y, bool on) {
 static void cyd_backlight() {
   uint32_t duty = 0;
   if (cyd_leds_on) duty = BL_MIN + ((uint32_t)(cyd_pwm + 1) * (cyd_pwm + 1) * (255 - BL_MIN)) / 256;
+  if (hdActive) duty = HD_BACKLIGHT;
 #if ESP_ARDUINO_VERSION_MAJOR >= 3
   ledcWrite(TFT_BL, duty);
 #else
@@ -84,7 +86,7 @@ static void ht1632_sendcmd (byte d, byte command)
 // "schrijf 4 bits naar chip d op adres address": teken de LED's die anders zijn dan op het scherm
 static void ht1632_senddata (byte d, byte address, byte data)
 {
-  if (address >= 96) return;
+  if (address >= 96 || hdActive) return;    // Home Assistant-scherm open: na sluiten tekent keepalive het bij
   byte i = d * 96 + address;
   byte diff = (cyd_shown[i] ^ data) & 0x0F;
   if (!diff) return;

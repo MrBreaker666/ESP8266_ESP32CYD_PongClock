@@ -1,7 +1,7 @@
 // ---- Instellingen voor de Pong Clock: ESP8266 (Wemos D1 mini) en ESP32 (CYD) ----
 
 // Versie op het opstartscherm en in de Serial-log (max. 11 tekens)
-#define FW_NUMBER     "v15.69"               // staat ook achter de naam op de webpagina
+#define FW_NUMBER     "v15.70"               // staat ook achter de naam op de webpagina
 #if defined(ESP32)
 #define FW_VERSION    "CYD " FW_NUMBER
 #else
@@ -65,6 +65,22 @@
 
 // Opstart-LED-test (alle LED's even aan). Op het TFT-scherm geen probleem voor de voeding.
 #define LED_TEST_ON_BOOT 1
+
+// Home Assistant-scherm (BOOT-knop kort indrukken): bedienen van Home Assistant via de REST API.
+// Aanraakpunt -> schermpixel: ruwe XPT2046-waarden van de randen. AANNAME: gangbare CYD-waarden.
+// Tik je er telkens naast, pas deze dan aan (de seriele log toont "hd: tik x,y (ruw ...)").
+#define HD_TOUCH_X_MIN   200
+#define HD_TOUCH_X_MAX   3700
+#define HD_TOUCH_Y_MIN   240
+#define HD_TOUCH_Y_MAX   3800
+#define HD_TOUCH_FLIP_Y  0       // 1 = boven en onder omgedraaid
+#define HD_LONG_MS       700     // zo lang vasthouden = lang indrukken (lamp: helderheid)
+#define HD_IDLE_MS       120000UL  // zo lang niets aangeraakt: terug naar de klok
+#define HD_POLL_MS       4000UL  // zo vaak de toestand van de zichtbare entiteiten ophalen
+#define HD_CONNECT_MS    1500    // time-out verbinden met Home Assistant (ms)
+#define HD_TIMEOUT_MS    2500    // time-out op een antwoord (ms)
+#define HD_RETRY_MS      10000UL // na een mislukte verbinding zo lang wachten
+#define HD_BACKLIGHT     220     // achtergrondverlichting (0-255) zolang het scherm open is
 
 #else  // ---- ESP8266 (Wemos D1 mini) ----
 

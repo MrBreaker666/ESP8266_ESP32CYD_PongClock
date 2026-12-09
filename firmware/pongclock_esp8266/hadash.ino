@@ -1,0 +1,956 @@
+// Home Assistant-scherm (alleen CYD): met de BOOT-knop achterop wissel je tussen de klok en een
+// aanraakscherm waarmee je Home Assistant bedient (lampen, schakelaars, thermostaat, gordijnen,
+// scènes, alarm, media, sensoren en weer).
+//
+// - Instellen op de webpagina van de klok (Systeem > Home Assistant-scherm): adres van Home Assistant,
+//   een token (langlevend toegangstoken) en de pagina's met entiteiten. De knop "Dashboards ophalen" laat
+//   de browser je dashboards uit Home Assistant lezen en vult de pagina's zelf in.
+// - De klok praat met Home Assistant via de REST API (GET /api/states/<id>, POST /api/services/...).
+// - Alleen zolang het scherm open is, praat de klok met Home Assistant. Korte time-outs; lukt verbinden niet,
+//   dan wacht de klok even (HD_RETRY_MS) voor een nieuwe poging. De klok zelf loopt intussen gewoon door.
+// - Opslag: LittleFS (partitie "Minimal SPIFFS"): /hd_conn.txt (adres en token) en /hd_pages.txt (pagina's).
+
+#if BOARD_CYD
+#include <HTTPClient.h>
+#include <WiFiClientSecure.h>
+#include <LittleFS.h>
+
+#define HD_PAGES_MAX  10        // pagina's (dashboards)
+#define HD_ENT_MAX    24        // entiteiten per pagina
+#define HD_TEXT_MAX   6000      // tekst met alle pagina's
+#define HD_TILES      8         // tegels per scherm (2 x 4)
+#define HD_URL_MAX    96
+#define HD_TOKEN_MAX  300
+
+static const char HD_CONN_FILE[] = "/hd_conn.txt";
+static const char HD_PAGES_FILE[] = "/hd_pages.txt";
+
+static bool hdFs = false;                  // LittleFS gestart
+static bool hdReady = false;               // setup() is klaar: de BOOT-knop opent nu het scherm
+static char hdUrl[HD_URL_MAX];             // bijv. http://192.168.1.10:8123 (zonder / aan het eind)
+static char hdToken[HD_TOKEN_MAX];
+static char *hdBuf = nullptr;              // pagina-tekst, in stukjes geknipt
+static HdPage hdPages[HD_PAGES_MAX];
+static byte hdPageCount = 0;
+static const char *hdIds[HD_PAGES_MAX * HD_ENT_MAX];
+static uint16_t hdIdCount = 0;
+
+// ---------------------------------------------------------------- opslag
+
+static String hd_read_file(const char *path) {
+  String s;
+  if (!hdFs) return s;
+  File f = LittleFS.open(path, "r");
+  if (!f) return s;
+  s = f.readString();
+  f.close();
+  return s;
+}
+
+static bool hd_write_file(const char *path, const String &s) {
+  if (!hdFs) return false;
+  File f = LittleFS.open(path, "w");
+  if (!f) return false;
+  size_t n = f.print(s);
+  f.close();
+  return n == s.length();
+}
+
+// "# Titel" begint een pagina, elke andere regel is een entiteit (bijv. light.woonkamer)
+static void hd_parse_pages(const String &text) {
+  free(hdBuf);
+  hdBuf = (char *)malloc(text.length() + 1);
+  hdPageCount = 0; hdIdCount = 0;
+  if (!hdBuf) return;
+  memcpy(hdBuf, text.c_str(), text.length() + 1);
+  char *save = nullptr;
+  for (char *line = strtok_r(hdBuf, "\r\n", &save); line; line = strtok_r(nullptr, "\r\n", &save)) {
+    while (*line == ' ' || *line == '\t') line++;
+    char *end = line + strlen(line);
+    while (end > line && (end[-1] == ' ' || end[-1] == '\t')) *--end = 0;
+    if (!*line) continue;
+    if (*line == '#') {
+      if (hdPageCount >= HD_PAGES_MAX) break;
+      line++;
+      while (*line == ' ') line++;
+      hdPages[hdPageCount++] = { *line ? line : "Pagina", hdIdCount, 0 };
+      continue;
+    }
+    char *sp = strpbrk(line, " \t");             // alleen het eerste woord: de entiteit
+    if (sp) *sp = 0;
+    if (!strchr(line, '.') || strlen(line) > 63) continue;
+    if (!hdPageCount) hdPages[hdPageCount++] = { "Home Assistant", hdIdCount, 0 };
+    HdPage &p = hdPages[hdPageCount - 1];
+    if (p.count >= HD_ENT_MAX || hdIdCount >= HD_PAGES_MAX * HD_ENT_MAX) continue;
+    hdIds[hdIdCount++] = line;
+    p.count++;
+  }
+  // lege pagina's weglaten
+  byte k = 0;
+  for (byte i = 0; i < hdPageCount; i++) if (hdPages[i].count) hdPages[k++] = hdPages[i];
+  hdPageCount = k;
+}
+
+static void hd_load() {
+  String c = hd_read_file(HD_CONN_FILE);
+  int nl = c.indexOf('\n');
+  String u = nl < 0 ? c : c.substring(0, nl), t = nl < 0 ? String() : c.substring(nl + 1);
+  u.trim(); t.trim();
+  strlcpy(hdUrl, u.c_str(), sizeof(hdUrl));
+  strlcpy(hdToken, t.c_str(), sizeof(hdToken));
+  hd_parse_pages(hd_read_file(HD_PAGES_FILE));
+  Serial.printf("hd: %s, %d pagina's, %d entiteiten\n", hdUrl[0] ? hdUrl : "(geen adres)", hdPageCount, hdIdCount);
+}
+
+void hd_setup() {
+  hdFs = LittleFS.begin(true);               // de eerste keer wordt de partitie geformatteerd
+  if (!hdFs) Serial.println(F("hd: LittleFS start niet (partitie Minimal SPIFFS gekozen?)"));
+  hd_load();
+}
+
+void hd_ready() { hdReady = true; }
+
+// fabrieksreset: alles van het Home Assistant-scherm wissen
+void hd_erase() {
+  if (!hdFs) hdFs = LittleFS.begin(true);
+  if (!hdFs) return;
+  LittleFS.remove(HD_CONN_FILE);
+  LittleFS.remove(HD_PAGES_FILE);
+}
+
+// voor de webpagina
+const char *hd_url() { return hdUrl; }
+const char *hd_token() { return hdToken; }
+bool hd_has_token() { return hdToken[0] != 0; }
+String hd_pages_text() { return hd_read_file(HD_PAGES_FILE); }
+int hd_page_count() { return hdPageCount; }
+int hd_entity_count() { return hdIdCount; }
+bool hd_fs_ok() { return hdFs; }
+
+// opslaan vanaf de webpagina; token leeg = oude houden
+bool hd_save(const char *url, const char *token, bool clearToken, const String &pages) {
+  String u = url;
+  u.trim();
+  while (u.endsWith("/")) u.remove(u.length() - 1);
+  if (u.length() && !u.startsWith("http://") && !u.startsWith("https://")) u = "http://" + u;
+  strlcpy(hdUrl, u.c_str(), sizeof(hdUrl));
+  if (clearToken) hdToken[0] = 0;
+  else if (token && token[0]) strlcpy(hdToken, token, sizeof(hdToken));
+  String p = pages;
+  p.replace("\r", "");
+  if (p.length() > HD_TEXT_MAX) p.remove(HD_TEXT_MAX);
+  bool ok = hd_write_file(HD_CONN_FILE, String(hdUrl) + "\n" + hdToken + "\n");
+  ok = hd_write_file(HD_PAGES_FILE, p) && ok;
+  hd_parse_pages(p);
+  return ok;
+}
+
+// ---------------------------------------------------------------- Home Assistant (REST)
+
+static WiFiClient hdPlain;
+static WiFiClientSecure *hdTls = nullptr;
+static HTTPClient hdHttp;                  // blijft bestaan: dan kan de verbinding open blijven (keep-alive)
+static int hdLast = 0;                     // laatste resultaat: HTTP-code, of < 0 bij een fout
+static unsigned long hdFailAt = 0;         // tijdstip van de laatste mislukte verbinding (0 = geen)
+
+#define HD_ERR_WIFI   -100
+#define HD_ERR_CONFIG -101
+
+static int hd_request(const char *path, const char *body, String *resp, bool force = false) {
+  if (WiFi.status() != WL_CONNECTED) return hdLast = HD_ERR_WIFI;
+  if (!hdUrl[0] || !hdToken[0]) return hdLast = HD_ERR_CONFIG;
+  if (!force && hdFailAt && millis() - hdFailAt < HD_RETRY_MS) return hdLast;
+  hdHttp.setConnectTimeout(HD_CONNECT_MS);
+  hdHttp.setTimeout(HD_TIMEOUT_MS);
+  hdHttp.setReuse(true);
+  String url = String(hdUrl) + path;
+  bool ok;
+  if (!strncmp(hdUrl, "https:", 6)) {
+    if (!hdTls) { hdTls = new WiFiClientSecure; hdTls->setInsecure(); }   // geen certificaatcontrole (eigen netwerk)
+    ok = hdHttp.begin(*hdTls, url);
+  } else {
+    ok = hdHttp.begin(hdPlain, url);
+  }
+  if (!ok) { hdFailAt = millis() | 1; return hdLast = HTTPC_ERROR_CONNECTION_REFUSED; }
+  hdHttp.addHeader(F("Authorization"), String(F("Bearer ")) + hdToken);
+  unsigned long t0 = millis();
+  int code;
+  if (body) {
+    hdHttp.addHeader(F("Content-Type"), F("application/json"));
+    code = hdHttp.POST((uint8_t *)body, strlen(body));
+  } else {
+    code = hdHttp.GET();
+  }
+  if (code > 0) {
+    int size = hdHttp.getSize();
+    if (resp && code == 200 && size < 12000) *resp = hdHttp.getString();   // size -1 = onbekend (chunked)
+    else if (size != 0) hdHttp.getString();                                  // antwoord leeglezen, voor keep-alive
+    hdFailAt = 0;
+  } else {
+    hdFailAt = millis() | 1;
+  }
+  hdHttp.end();
+  unsigned long dt = millis() - t0;
+  if (code != 200 || dt > 800) Serial.printf("hd: %s %s -> %d (%lu ms)\n", body ? "POST" : "GET", path, code, dt);
+  return hdLast = code;
+}
+
+// test vanaf de webpagina: GET /api/ (geeft {"message":"API running."})
+int hd_test() { return hd_request("/api/", nullptr, nullptr, true); }
+
+static const char *hd_error_text(int code) {
+  switch (code) {
+    case 200: case 201: return "verbonden";
+    case HD_ERR_WIFI: return "geen WiFi";
+    case HD_ERR_CONFIG: return "adres of token ontbreekt";
+    case 401: return "token ongeldig (401)";
+    case 403: return "geen toegang (403)";
+    case 404: return "entiteit niet gevonden (404)";
+    case 400: return "ongeldige opdracht (400)";
+    default: return code < 0 ? "Home Assistant niet bereikbaar" : "fout van Home Assistant";
+  }
+}
+
+// ---- kleine JSON-hulp: HA stuurt {"entity_id":..,"state":..,"attributes":{..},..}
+
+static const char *js_find(const char *s, const char *key) {
+  char pat[40];
+  snprintf(pat, sizeof(pat), "\"%s\":", key);
+  const char *p = strstr(s, pat);
+  if (!p) return nullptr;
+  p += strlen(pat);
+  while (*p == ' ') p++;
+  return p;
+}
+
+static void utf8_put(char *out, size_t n, size_t &k, unsigned cp) {
+  if (cp < 0x80) { if (k + 1 < n) out[k++] = cp; }
+  else if (cp < 0x800) { if (k + 2 < n) { out[k++] = 0xC0 | (cp >> 6); out[k++] = 0x80 | (cp & 0x3F); } }
+  else if (k + 3 < n) { out[k++] = 0xE0 | (cp >> 12); out[k++] = 0x80 | ((cp >> 6) & 0x3F); out[k++] = 0x80 | (cp & 0x3F); }
+}
+
+static bool js_str(const char *s, const char *key, char *out, size_t n) {
+  out[0] = 0;
+  const char *p = js_find(s, key);
+  if (!p || *p != '"') return false;
+  p++;
+  size_t k = 0;
+  while (*p && *p != '"') {
+    char c = *p++;
+    if (c == '\\' && *p) {
+      c = *p++;
+      if (c == 'u') {
+        char h[5] = { 0 };
+        for (int i = 0; i < 4 && *p; i++) h[i] = *p++;
+        utf8_put(out, n, k, strtoul(h, nullptr, 16));
+        continue;
+      }
+      if (c == 'n' || c == 't' || c == 'r') c = ' ';
+    }
+    if (k + 1 < n) out[k++] = c;
+  }
+  out[k] = 0;
+  return true;
+}
+
+static float js_num(const char *s, const char *key) {
+  const char *p = js_find(s, key);
+  if (!p || !(*p == '-' || (*p >= '0' && *p <= '9'))) return NAN;
+  return atof(p);
+}
+
+// ---------------------------------------------------------------- entiteiten op het scherm
+
+static HdEnt hdEnt[HD_TILES];
+static byte hdEntN = 0;
+
+static void hd_ent_set(byte i, const char *id) {
+  HdEnt &e = hdEnt[i];
+  memset(&e, 0, sizeof(e));
+  strlcpy(e.id, id, sizeof(e.id));
+  e.bri = e.pos = e.temp = e.ctemp = e.vol = NAN;
+}
+
+static void hd_fetch(byte i) {
+  HdEnt &e = hdEnt[i];
+  char path[96];
+  snprintf(path, sizeof(path), "/api/states/%s", e.id);
+  String r;
+  int code = hd_request(path, nullptr, &r);
+  e.at = millis() | 1;
+  if (code != 200) {
+    e.ok = false;
+    if (code == 404) strlcpy(e.state, "bestaat niet", sizeof(e.state));
+    return;
+  }
+  const char *s = r.c_str();
+  e.ok = true;
+  js_str(s, "state", e.state, sizeof(e.state));
+  if (!js_str(s, "friendly_name", e.name, sizeof(e.name))) strlcpy(e.name, strchr(e.id, '.') + 1, sizeof(e.name));
+  js_str(s, "unit_of_measurement", e.unit, sizeof(e.unit));
+  js_str(s, "device_class", e.devclass, sizeof(e.devclass));
+  if (!js_str(s, "media_title", e.extra, sizeof(e.extra))) js_str(s, "hvac_action", e.extra, sizeof(e.extra));
+  e.bri = js_num(s, "brightness");
+  e.pos = js_num(s, "current_position");
+  e.temp = js_num(s, "temperature");
+  e.ctemp = js_num(s, "current_temperature");
+  e.vol = js_num(s, "volume_level");
+}
+
+// domein van een entiteit, bijv. "light"
+static bool hd_dom(const HdEnt &e, const char *d) {
+  size_t n = strlen(d);
+  return !strncmp(e.id, d, n) && e.id[n] == '.';
+}
+
+static bool hd_is_on(const HdEnt &e) {
+  const char *s = e.state;
+  return !strcmp(s, "on") || !strcmp(s, "open") || !strcmp(s, "opening") || !strcmp(s, "playing") ||
+         !strcmp(s, "heat") || !strcmp(s, "cool") || !strcmp(s, "heat_cool") || !strcmp(s, "auto") ||
+         !strcmp(s, "unlocked") || !strcmp(s, "home") || !strncmp(s, "armed", 5) || !strcmp(s, "triggered");
+}
+
+// ---------------------------------------------------------------- tekst
+
+// UTF-8 -> ASCII (het lettertype van het scherm kent geen accenten): é -> e, ë -> e, ß -> ss, ...
+static void hd_ascii(const char *in, char *out, size_t n) {
+  static const char MAP[] = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty";   // U+00C0..U+00FF
+  size_t k = 0;
+  const uint8_t *p = (const uint8_t *)in;
+  while (*p && k + 1 < n) {
+    uint8_t c = *p;
+    if (c < 0x80) { out[k++] = c; p++; continue; }
+    unsigned cp = 0; int len = 0;
+    if ((c & 0xE0) == 0xC0) { cp = c & 0x1F; len = 1; }
+    else if ((c & 0xF0) == 0xE0) { cp = c & 0x0F; len = 2; }
+    else if ((c & 0xF8) == 0xF0) { cp = c & 0x07; len = 3; }
+    p++;
+    for (int i = 0; i < len && (*p & 0xC0) == 0x80; i++) cp = (cp << 6) | (*p++ & 0x3F);
+    char r = '?';
+    if (cp == 0xB0) r = '\xF8';                  // graden-teken in het GLCD-lettertype
+    else if (cp == 0xDF) { if (k + 2 < n) { out[k++] = 's'; r = 's'; } }
+    else if (cp >= 0xC0 && cp <= 0xFF) r = MAP[cp - 0xC0];
+    else if (cp == 0x2013 || cp == 0x2014) r = '-';
+    else if (cp == 0x2019 || cp == 0x2018) r = '\'';
+    else if (cp == 0x20AC) r = 'E';
+    else if (cp >= 0x1F000) continue;             // emoji: weglaten
+    out[k++] = r;
+  }
+  out[k] = 0;
+}
+
+static const char *hd_tr(const char *s) {
+  static const char *const T[][2] = {
+    {"on", "Aan"}, {"off", "Uit"}, {"open", "Open"}, {"closed", "Dicht"}, {"opening", "Gaat open"},
+    {"closing", "Gaat dicht"}, {"unavailable", "Niet bereikbaar"}, {"unknown", "Onbekend"},
+    {"playing", "Speelt"}, {"paused", "Pauze"}, {"idle", "Rust"}, {"standby", "Stand-by"}, {"buffering", "Laden"},
+    {"heat", "Verwarmen"}, {"cool", "Koelen"}, {"auto", "Auto"}, {"heat_cool", "Auto"}, {"dry", "Drogen"},
+    {"fan_only", "Ventileren"}, {"heating", "Verwarmt"}, {"cooling", "Koelt"},
+    {"disarmed", "Uitgeschakeld"}, {"armed_home", "Thuis"}, {"armed_away", "Afwezig"}, {"armed_night", "Nacht"},
+    {"armed_vacation", "Vakantie"}, {"armed_custom_bypass", "Aangepast"}, {"arming", "Wordt ingeschakeld"},
+    {"disarming", "Wordt uitgeschakeld"}, {"pending", "Wacht"}, {"triggered", "ALARM!"},
+    {"locked", "Op slot"}, {"unlocked", "Open"}, {"locking", "Gaat op slot"}, {"unlocking", "Gaat open"},
+    {"jammed", "Klemt"}, {"home", "Thuis"}, {"not_home", "Weg"}, {"recording", "Neemt op"}, {"streaming", "Live"},
+    {"sunny", "Zonnig"}, {"clear-night", "Helder"}, {"cloudy", "Bewolkt"}, {"partlycloudy", "Half bewolkt"},
+    {"rainy", "Regen"}, {"pouring", "Hoosbui"}, {"snowy", "Sneeuw"}, {"snowy-rainy", "Natte sneeuw"},
+    {"fog", "Mist"}, {"windy", "Wind"}, {"windy-variant", "Wind"}, {"lightning", "Onweer"},
+    {"lightning-rainy", "Onweer"}, {"hail", "Hagel"}, {"exceptional", "Bijzonder"},
+    {"cleaning", "Zuigt"}, {"docked", "In station"}, {"returning", "Gaat terug"},
+  };
+  for (auto &t : T) if (!strcmp(s, t[0])) return t[1];
+  return s;
+}
+
+// ISO-tijd uit Home Assistant (bijv. 2026-12-09T18:00:00.123+00:00) -> Unix-tijd; 0 = onleesbaar
+static time_t hd_iso_time(const char *s) {
+  int Y, M, D, h, m, sec = 0;
+  if (sscanf(s, "%4d-%2d-%2dT%2d:%2d:%2d", &Y, &M, &D, &h, &m, &sec) < 5 || M < 1 || M > 12) return 0;
+  // dagen sinds 1970-01-01 (algoritme van Howard Hinnant)
+  int y = Y - (M <= 2);
+  int era = (y >= 0 ? y : y - 399) / 400;
+  unsigned yoe = (unsigned)(y - era * 400);
+  unsigned doy = (153 * (M + (M > 2 ? -3 : 9)) + 2) / 5 + D - 1;
+  unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+  long days = (long)era * 146097 + (long)doe - 719468;
+  time_t t = (time_t)days * 86400 + h * 3600 + m * 60 + sec;
+  const char *z = s + 16;
+  if (*z == ':') { z += 3; if (*z == '.') { z++; while (*z >= '0' && *z <= '9') z++; } }
+  if ((*z == '+' || *z == '-') && strlen(z) >= 6) {
+    int oh = atoi(z + 1), om = atoi(z + 4);
+    long off = (oh * 60L + om) * 60L;
+    t -= *z == '+' ? off : -off;
+  }
+  return t;
+}
+
+// toestand zoals hij op de tegel komt
+static void hd_state_text(const HdEnt &e, char *b, size_t n) {
+  if (!e.at) { strlcpy(b, "...", n); return; }
+  if (!e.ok && !e.state[0]) { strlcpy(b, "geen verbinding", n); return; }
+  const char *s = e.state;
+  if (hd_dom(e, "binary_sensor") && (!strcmp(s, "on") || !strcmp(s, "off"))) {
+    bool on = s[1] == 'n';
+    const char *d = e.devclass;
+    if (!strcmp(d, "door") || !strcmp(d, "window") || !strcmp(d, "opening") || !strcmp(d, "garage_door"))
+      strlcpy(b, on ? "Open" : "Dicht", n);
+    else if (!strcmp(d, "motion") || !strcmp(d, "occupancy") || !strcmp(d, "presence") || !strcmp(d, "moving"))
+      strlcpy(b, on ? "Beweging" : "Rustig", n);
+    else if (!strcmp(d, "connectivity")) strlcpy(b, on ? "Verbonden" : "Los", n);
+    else if (!strcmp(d, "battery")) strlcpy(b, on ? "Batterij laag" : "Batterij goed", n);
+    else strlcpy(b, on ? "Aan" : "Uit", n);
+    return;
+  }
+  if (hd_dom(e, "scene") || hd_dom(e, "script") || hd_dom(e, "button") || hd_dom(e, "input_button")) {
+    strlcpy(b, !strcmp(s, "on") ? "Loopt" : "Tik = start", n);
+    return;
+  }
+  if (hd_dom(e, "climate")) {
+    char cur[12] = "", set[12] = "";
+    if (!isnan(e.ctemp)) snprintf(cur, sizeof(cur), "%.1f", e.ctemp);
+    if (!isnan(e.temp)) snprintf(set, sizeof(set), " > %.1f", e.temp);
+    if (cur[0] || set[0]) snprintf(b, n, "%s%s", cur, set);
+    else strlcpy(b, hd_tr(s), n);
+    return;
+  }
+  if (hd_dom(e, "weather")) {
+    if (!isnan(e.temp)) snprintf(b, n, "%s %.0f\xC2\xB0", hd_tr(s), e.temp);
+    else strlcpy(b, hd_tr(s), n);
+    return;
+  }
+  if (hd_dom(e, "light") && !strcmp(s, "on") && !isnan(e.bri)) {
+    snprintf(b, n, "Aan %d%%", (int)(e.bri * 100 / 255 + 0.5f));
+    return;
+  }
+  if (hd_dom(e, "cover") && !isnan(e.pos) && strcmp(s, "unavailable")) {
+    snprintf(b, n, "%s %d%%", hd_tr(s), (int)e.pos);
+    return;
+  }
+  if (hd_dom(e, "media_player") && e.extra[0] && !strcmp(s, "playing")) { strlcpy(b, e.extra, n); return; }
+  // getal: hooguit 2 decimalen, met eenheid
+  char *end;
+  double v = strtod(s, &end);
+  if (end != s && *end == 0) {
+    char num[20];
+    if (fabs(v) >= 100 || v == (long)v) snprintf(num, sizeof(num), "%.0f", v);
+    else if (fabs(v) >= 10) snprintf(num, sizeof(num), "%.1f", v);
+    else snprintf(num, sizeof(num), "%.2f", v);
+    snprintf(b, n, "%s %s", num, e.unit);
+    return;
+  }
+  if (!strcmp(e.devclass, "timestamp")) {                      // 2026-12-09T18:00:00+00:00 -> 09-12 19:00 (eigen tijd)
+    time_t t = hd_iso_time(s);
+    if (t) {
+      struct tm lt;
+      localtime_r(&t, &lt);
+      snprintf(b, n, "%02d-%02d %02d:%02d", lt.tm_mday, lt.tm_mon + 1, lt.tm_hour, lt.tm_min);
+      return;
+    }
+  }
+  snprintf(b, n, "%s%s%s", hd_tr(s), e.unit[0] ? " " : "", e.unit);
+}
+
+// ---------------------------------------------------------------- tekenen
+
+#define HD_W 320
+#define HD_H 240
+#define HD_BAR 30
+#define C_BG     0x0000
+#define C_BAR    0x18E3
+#define C_TILE   0x2124
+#define C_ON     0xFCE5      // amber, zoals de webpagina
+#define C_TEXT   0xFFFF
+#define C_DIM    0x9CD3
+#define C_BAD    0xF9A6
+#define C_OK     0x3666
+#define C_BTN    0x3186
+
+static void hd_print(int x, int y, const char *s, uint16_t fg, uint16_t bg, byte size, byte datum, int maxw) {
+  char a[64];
+  hd_ascii(s, a, sizeof(a));
+  int maxc = maxw / (6 * size);
+  if (maxc < (int)sizeof(a) && (int)strlen(a) > maxc) a[maxc] = 0;
+  tft.setTextFont(1);
+  tft.setTextSize(size);
+  tft.setTextDatum(datum);
+  tft.setTextColor(fg, bg);
+  tft.drawString(a, x, y);
+}
+
+static void hd_button(int x, int y, int w, int h, const char *label, uint16_t bg = C_BTN, uint16_t fg = C_TEXT) {
+  tft.fillRoundRect(x, y, w, h, 6, bg);
+  char a[64];
+  hd_ascii(label, a, sizeof(a));
+  int maxc = (w - 6) / 12;
+  if ((int)strlen(a) > maxc && h >= 34) {
+    // te lang: over twee regels, gesplitst na het laatste '/' of ' ' dat in de eerste regel past
+    int cut = -1;
+    for (int i = 1; i < (int)strlen(a) && i <= maxc; i++) if (a[i] == ' ' || a[i - 1] == '/') cut = i;
+    if (cut > 0) {
+      char second[64];
+      strlcpy(second, a + cut + (a[cut] == ' '), sizeof(second));
+      a[cut] = 0;
+      hd_print(x + w / 2, y + h / 2 - 8, a, fg, bg, 2, MC_DATUM, w - 6);
+      hd_print(x + w / 2, y + h / 2 + 9, second, fg, bg, 2, MC_DATUM, w - 6);
+      return;
+    }
+  }
+  hd_print(x + w / 2, y + h / 2 + 1, a, fg, bg, 2, MC_DATUM, w - 6);
+}
+
+static void hd_bar(const char *left, const char *title, const char *right) {
+  tft.fillRect(0, 0, HD_W, HD_BAR, C_BAR);
+  int lw = left ? strlen(left) * 12 + 18 : 6;                 // titel begint na de linkerknop
+  int rw = right ? strlen(right) * 12 + 12 : 6;
+  hd_print(lw, HD_BAR / 2 + 1, title, C_TEXT, C_BAR, 2, ML_DATUM, HD_W - lw - rw);
+  if (left) hd_print(6, HD_BAR / 2 + 1, left, C_ON, C_BAR, 2, ML_DATUM, 80);
+  if (right) hd_print(HD_W - 6, HD_BAR / 2 + 1, right, C_ON, C_BAR, 2, MR_DATUM, 80);
+}
+
+static void hd_clock_text(char *b, size_t n) {
+  time_t t = time(nullptr);
+  struct tm lt;
+  localtime_r(&t, &lt);
+  if (time_valid()) snprintf(b, n, "%02d:%02d", lt.tm_hour, lt.tm_min);
+  else strlcpy(b, "--:--", n);
+}
+
+// ---------------------------------------------------------------- schermen
+
+enum { HD_MENU, HD_PAGE, HD_DETAIL };
+static byte hdScreen = HD_MENU;
+static byte hdPage = 0;          // gekozen pagina
+static byte hdScroll = 0;        // welk scherm van de pagina (per 8 tegels)
+static byte hdSel = 0;           // tegel van het detailscherm
+static char hdCode[9];           // alarmcode die getypt wordt
+static unsigned long hdFlash = 0; // tegel even oplichten na tikken
+static int hdFlashTile = -1;
+
+static void tile_rect(byte i, int &x, int &y, int &w, int &h) {
+  w = 154; h = 47;
+  x = 4 + (i % 2) * 158;
+  y = HD_BAR + 4 + (i / 2) * 51;
+}
+
+static void hd_draw_tile(byte i, bool force) {
+  HdEnt &e = hdEnt[i];
+  char st[44];
+  hd_state_text(e, st, sizeof(st));
+  bool on = e.ok && hd_is_on(e);
+  bool flash = hdFlashTile == i && millis() - hdFlash < 400;
+  uint32_t h = fnv(st, strlen(st)) ^ fnv(e.name, strlen(e.name)) ^ (on ? 0x55 : 0) ^ (flash ? 0xAA00 : 0);
+  if (!force && h == e.shown) return;
+  e.shown = h;
+  int x, y, w, hh;
+  tile_rect(i, x, y, w, hh);
+  uint16_t bg = flash ? C_TEXT : on ? C_ON : C_TILE;
+  uint16_t fg = (on || flash) ? C_BG : C_TEXT;
+  uint16_t fs = (on || flash) ? C_BG : (!e.ok && e.at) ? C_BAD : !strcmp(e.state, "unavailable") ? C_BAD : C_DIM;
+  tft.fillRoundRect(x, y, w, hh, 6, bg);
+  hd_print(x + 6, y + 13, e.name[0] ? e.name : e.id, fg, bg, 2, ML_DATUM, w - 10);
+  hd_print(x + 6, y + 34, st, fs, bg, 2, ML_DATUM, w - 10);
+  // kleine markering: tegel met een eigen scherm
+  if (hd_dom(e, "cover") || hd_dom(e, "climate") || hd_dom(e, "media_player") || hd_dom(e, "alarm_control_panel") ||
+      hd_dom(e, "lock") || hd_dom(e, "light"))
+    tft.fillTriangle(x + w - 10, y + hh - 3, x + w - 3, y + hh - 3, x + w - 3, y + hh - 10, fs);
+}
+
+static void hd_load_tiles() {
+  HdPage &p = hdPages[hdPage];
+  hdEntN = 0;
+  for (byte i = 0; i < HD_TILES; i++) {
+    int k = hdScroll * HD_TILES + i;
+    if (k >= p.count) break;
+    hd_ent_set(hdEntN++, hdIds[p.first + k]);
+  }
+}
+
+static void hd_draw_menu() {
+  char t[8], right[12];
+  hd_clock_text(t, sizeof(t));
+  snprintf(right, sizeof(right), "%s", t);
+  tft.fillScreen(C_BG);
+  hd_bar("< Klok", "Thuis", right);
+  if (!hdUrl[0] || !hdToken[0] || !hdPageCount) {
+    hd_print(160, 70, "Nog niet ingesteld.", C_TEXT, C_BG, 2, MC_DATUM, 310);
+    hd_print(160, 100, "Ga naar de webpagina:", C_DIM, C_BG, 2, MC_DATUM, 310);
+    String ip = WiFi.localIP().toString();
+    hd_print(160, 125, ip.c_str(), C_ON, C_BG, 2, MC_DATUM, 310);
+    hd_print(160, 155, "Systeem >", C_DIM, C_BG, 2, MC_DATUM, 310);
+    hd_print(160, 178, "Home Assistant-scherm", C_DIM, C_BG, 2, MC_DATUM, 310);
+    hd_print(160, 222, "BOOT-knop = terug naar de klok", C_DIM, C_BG, 1, MC_DATUM, 310);
+    return;
+  }
+  for (byte i = 0; i < hdPageCount; i++) {
+    int x = 4 + (i % 2) * 158, y = HD_BAR + 4 + (i / 2) * 41;
+    hd_button(x, y, 154, 37, hdPages[i].title);
+  }
+  if (hdLast != 200 && hdLast != 0) {
+    char m[48];
+    snprintf(m, sizeof(m), "Home Assistant: %s", hd_error_text(hdLast));
+    tft.fillRect(0, HD_H - 14, HD_W, 14, C_BG);
+    hd_print(160, HD_H - 7, m, C_BAD, C_BG, 1, MC_DATUM, 316);
+  }
+}
+
+static void hd_draw_page() {
+  HdPage &p = hdPages[hdPage];
+  int screens = (p.count + HD_TILES - 1) / HD_TILES;
+  char right[12] = "";
+  if (screens > 1) snprintf(right, sizeof(right), "%d/%d >", hdScroll + 1, screens);
+  tft.fillScreen(C_BG);
+  hd_bar("<", p.title, screens > 1 ? right : nullptr);
+  for (byte i = 0; i < hdEntN; i++) hd_draw_tile(i, true);
+}
+
+// ---- detailscherm: knoppen per soort entiteit
+
+static HdBtn hdBtn[16];
+static byte hdBtnN = 0;
+
+static void btn_add(int x, int y, int w, int h, char act, const char *label, bool on = false) {
+  if (hdBtnN >= 16) return;
+  hdBtn[hdBtnN++] = { (int16_t)x, (int16_t)y, (int16_t)w, (int16_t)h, act, label };
+  hd_button(x, y, w, h, label, on ? C_ON : C_BTN, on ? C_BG : C_TEXT);
+}
+
+static void hd_draw_detail_info() {
+  HdEnt &e = hdEnt[hdSel];
+  char st[44], line[48];
+  bool alarm = hd_dom(e, "alarm_control_panel");
+  tft.fillRect(0, HD_BAR, HD_W, alarm ? 52 : 88, C_BG);       // alleen het deel boven de knoppen
+  hd_state_text(e, st, sizeof(st));
+  if (hd_dom(e, "climate")) {
+    snprintf(line, sizeof(line), "Nu %s", isnan(e.ctemp) ? "-" : String(e.ctemp, 1).c_str());
+    hd_print(160, HD_BAR + 16, line, C_TEXT, C_BG, 2, MC_DATUM, 310);
+    snprintf(line, sizeof(line), "%s", isnan(e.temp) ? "-" : String(e.temp, 1).c_str());
+    hd_print(160, HD_BAR + 46, line, C_ON, C_BG, 4, MC_DATUM, 310);
+    snprintf(line, sizeof(line), "%s%s%s", hd_tr(e.state), e.extra[0] ? " / " : "", e.extra[0] ? hd_tr(e.extra) : "");
+    hd_print(160, HD_BAR + 78, line, C_DIM, C_BG, 2, MC_DATUM, 310);
+    return;
+  }
+  if (alarm) {
+    hd_print(160, HD_BAR + 14, hd_tr(e.state), !strcmp(e.state, "triggered") ? C_BAD : C_ON, C_BG, 2, MC_DATUM, 310);
+    char stars[10];
+    size_t n = strlen(hdCode);
+    for (size_t i = 0; i < n; i++) stars[i] = '*';
+    stars[n] = 0;
+    snprintf(line, sizeof(line), "Code: %s", n ? stars : "-");
+    hd_print(160, HD_BAR + 38, line, C_TEXT, C_BG, 2, MC_DATUM, 310);
+    return;
+  }
+  hd_print(160, HD_BAR + 24, st, hd_is_on(e) ? C_ON : C_TEXT, C_BG, 3, MC_DATUM, 310);
+  if (hd_dom(e, "media_player") && !isnan(e.vol)) {
+    snprintf(line, sizeof(line), "Volume %d%%", (int)(e.vol * 100 + 0.5f));
+    hd_print(160, HD_BAR + 56, line, C_DIM, C_BG, 2, MC_DATUM, 310);
+  }
+}
+
+static void hd_draw_detail() {
+  HdEnt &e = hdEnt[hdSel];
+  tft.fillScreen(C_BG);
+  hd_bar("<", e.name[0] ? e.name : e.id, nullptr);
+  hdBtnN = 0;
+  const int Y1 = 120, Y2 = 180, H = 50;
+  if (hd_dom(e, "light")) {
+    btn_add(8, Y1, 96, H, 'T', "Aan/uit");
+    btn_add(112, Y1, 96, H, '-', "-");
+    btn_add(216, Y1, 96, H, '+', "+");
+    btn_add(8, Y2, 96, H, '1', "25%");
+    btn_add(112, Y2, 96, H, '2', "50%");
+    btn_add(216, Y2, 96, H, '3', "100%");
+  } else if (hd_dom(e, "cover")) {
+    btn_add(8, Y1, 96, H, 'O', "Open");
+    btn_add(112, Y1, 96, H, 'S', "Stop");
+    btn_add(216, Y1, 96, H, 'C', "Dicht");
+  } else if (hd_dom(e, "climate")) {
+    btn_add(8, Y1, 150, H, '-', "- 0,5");
+    btn_add(162, Y1, 150, H, '+', "+ 0,5");
+    btn_add(8, Y2, 150, H, 'F', "Uit");
+    btn_add(162, Y2, 150, H, 'N', "Aan");
+  } else if (hd_dom(e, "media_player")) {
+    btn_add(8, Y1, 96, H, '<', "|<");
+    btn_add(112, Y1, 96, H, 'P', "> ||");
+    btn_add(216, Y1, 96, H, '>', ">|");
+    btn_add(8, Y2, 96, H, '-', "Vol -");
+    btn_add(112, Y2, 96, H, 'T', "Aan/uit");
+    btn_add(216, Y2, 96, H, '+', "Vol +");
+  } else if (hd_dom(e, "lock")) {
+    btn_add(8, Y1, 150, H, 'L', "Op slot");
+    btn_add(162, Y1, 150, H, 'U', "Openen");
+  } else if (hd_dom(e, "alarm_control_panel")) {
+    static const char *const KEYS[12] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "<" };
+    for (int i = 0; i < 12; i++)
+      btn_add(6 + (i % 3) * 58, 84 + (i / 3) * 39, 54, 35, i == 9 ? 'X' : i == 11 ? 'B' : KEYS[i][0], KEYS[i]);
+    btn_add(186, 84, 128, 48, 'A', "Afwezig");
+    btn_add(186, 136, 128, 48, 'H', "Thuis");
+    btn_add(186, 188, 128, 48, 'D', "Uit");
+  }
+  hd_draw_detail_info();
+}
+
+static void hd_draw() {
+  if (hdScreen == HD_MENU) hd_draw_menu();
+  else if (hdScreen == HD_PAGE) hd_draw_page();
+  else hd_draw_detail();
+}
+
+// ---------------------------------------------------------------- acties
+
+static void hd_call(const HdEnt &e, const char *domain, const char *service, const char *extra = nullptr) {
+  char path[80], body[160];
+  snprintf(path, sizeof(path), "/api/services/%s/%s", domain, service);
+  snprintf(body, sizeof(body), "{\"entity_id\":\"%s\"%s%s}", e.id, extra ? "," : "", extra ? extra : "");
+  int code = hd_request(path, body, nullptr, true);
+  Serial.printf("hd: %s.%s %s -> %d\n", domain, service, e.id, code);
+}
+
+static void hd_dom_name(const HdEnt &e, char *d, size_t n) {
+  const char *dot = strchr(e.id, '.');
+  size_t k = dot ? (size_t)(dot - e.id) : 0;
+  if (k >= n) k = n - 1;
+  memcpy(d, e.id, k);
+  d[k] = 0;
+}
+
+// tik op een tegel
+static void hd_tile_tap(byte i, bool longPress) {
+  HdEnt &e = hdEnt[i];
+  char d[24];
+  hd_dom_name(e, d, sizeof(d));
+  bool detail = hd_dom(e, "cover") || hd_dom(e, "climate") || hd_dom(e, "media_player") ||
+                hd_dom(e, "alarm_control_panel") || hd_dom(e, "lock") || (longPress && hd_dom(e, "light"));
+  if (detail) {
+    hdSel = i; hdCode[0] = 0; hdScreen = HD_DETAIL;
+    hd_draw();
+    return;
+  }
+  hdFlashTile = i; hdFlash = millis();
+  hd_draw_tile(i, false);
+  if (hd_dom(e, "light") || hd_dom(e, "switch") || hd_dom(e, "input_boolean") || hd_dom(e, "fan") ||
+      hd_dom(e, "humidifier") || hd_dom(e, "siren"))
+    hd_call(e, d, "toggle");
+  else if (hd_dom(e, "scene") || hd_dom(e, "script")) hd_call(e, d, "turn_on");
+  else if (hd_dom(e, "button") || hd_dom(e, "input_button")) hd_call(e, d, "press");
+  else if (hd_dom(e, "vacuum")) hd_call(e, d, !strcmp(e.state, "cleaning") ? "return_to_base" : "start");
+  e.at = millis() - HD_POLL_MS + 300;      // zo meteen opnieuw ophalen
+}
+
+static void hd_detail_action(char act) {
+  HdEnt &e = hdEnt[hdSel];
+  char x[48];
+  if (hd_dom(e, "light")) {
+    int pct = isnan(e.bri) || strcmp(e.state, "on") ? 0 : (int)(e.bri * 100 / 255 + 0.5f);
+    if (act == 'T') hd_call(e, "light", "toggle");
+    else {
+      if (act == '-') pct -= 20; else if (act == '+') pct += 20;
+      else if (act == '1') pct = 25; else if (act == '2') pct = 50; else pct = 100;
+      pct = constrain(pct, 1, 100);
+      snprintf(x, sizeof(x), "\"brightness_pct\":%d", pct);
+      hd_call(e, "light", "turn_on", x);
+      e.bri = pct * 255 / 100.0f;
+    }
+  } else if (hd_dom(e, "cover")) {
+    hd_call(e, "cover", act == 'O' ? "open_cover" : act == 'C' ? "close_cover" : "stop_cover");
+  } else if (hd_dom(e, "climate")) {
+    if (act == '-' || act == '+') {
+      float t = isnan(e.temp) ? 20 : e.temp;
+      t += act == '+' ? 0.5f : -0.5f;
+      snprintf(x, sizeof(x), "\"temperature\":%.1f", t);
+      e.temp = t;                          // meteen tonen
+      hd_draw_detail_info();
+      hd_call(e, "climate", "set_temperature", x);
+    } else hd_call(e, "climate", act == 'F' ? "turn_off" : "turn_on");
+  } else if (hd_dom(e, "media_player")) {
+    const char *s = act == '<' ? "media_previous_track" : act == '>' ? "media_next_track" : act == 'P' ? "media_play_pause" :
+                    act == '-' ? "volume_down" : act == '+' ? "volume_up" : "toggle";
+    hd_call(e, "media_player", s);
+  } else if (hd_dom(e, "lock")) {
+    hd_call(e, "lock", act == 'L' ? "lock" : "unlock");
+  } else if (hd_dom(e, "alarm_control_panel")) {
+    size_t n = strlen(hdCode);
+    if (act >= '0' && act <= '9') { if (n < 8) { hdCode[n] = act; hdCode[n + 1] = 0; } }
+    else if (act == 'X') hdCode[0] = 0;
+    else if (act == 'B') { if (n) hdCode[n - 1] = 0; }
+    else {
+      if (hdCode[0]) snprintf(x, sizeof(x), "\"code\":\"%s\"", hdCode); else x[0] = 0;
+      hd_call(e, "alarm_control_panel", act == 'A' ? "alarm_arm_away" : act == 'H' ? "alarm_arm_home" : "alarm_disarm",
+              x[0] ? x : nullptr);
+      hdCode[0] = 0;
+    }
+    hd_draw_detail_info();
+    if (act != 'A' && act != 'H' && act != 'D') return;
+  }
+  e.at = millis() - HD_POLL_MS + 400;
+}
+
+// ---------------------------------------------------------------- aanraken
+
+// 0 = niets, 1 = tik (bij loslaten), 2 = lang ingedrukt (meteen na HD_LONG_MS)
+static byte hd_touch(int &tx, int &ty) {
+  static bool down = false, longDone = false;
+  static unsigned long t0 = 0, seen = 0;
+  static int sx = 0, sy = 0;
+  if (touchPanel.touched()) {
+    TS_Point p = touchPanel.getPoint();
+    if (p.z >= TOUCH_MIN_Z) {
+      int x = constrain((long)(p.x - HD_TOUCH_X_MIN) * HD_W / (HD_TOUCH_X_MAX - HD_TOUCH_X_MIN), 0, HD_W - 1);
+      int y = constrain((long)(p.y - HD_TOUCH_Y_MIN) * HD_H / (HD_TOUCH_Y_MAX - HD_TOUCH_Y_MIN), 0, HD_H - 1);
+      if (TOUCH_SWAP_LR) x = HD_W - 1 - x;
+      if (HD_TOUCH_FLIP_Y) y = HD_H - 1 - y;
+      seen = millis();
+      if (!down) {
+        down = true; longDone = false; t0 = seen; sx = x; sy = y;
+        Serial.printf("hd: tik %d,%d (ruw %d,%d)\n", x, y, p.x, p.y);
+      } else if (!longDone && seen - t0 >= HD_LONG_MS) {
+        longDone = true; tx = sx; ty = sy;
+        return 2;
+      }
+      return 0;
+    }
+  }
+  if (down && millis() - seen > 60) {            // pas na 60 ms "los": de touch valt soms even weg
+    down = false;
+    if (!longDone) { tx = sx; ty = sy; return 1; }
+  }
+  return 0;
+}
+
+static bool in_rect(int x, int y, int rx, int ry, int rw, int rh) { return x >= rx && x < rx + rw && y >= ry && y < ry + rh; }
+
+// geeft false als het scherm dicht moet
+static bool hd_handle_touch(byte ev, int x, int y) {
+  if (hdScreen == HD_MENU) {
+    if (ev != 1) return true;
+    if (y < HD_BAR && x < 110) return false;                    // "< Klok"
+    for (byte i = 0; i < hdPageCount; i++) {
+      int bx = 4 + (i % 2) * 158, by = HD_BAR + 4 + (i / 2) * 41;
+      if (in_rect(x, y, bx, by, 154, 37)) {
+        hdPage = i; hdScroll = 0; hdScreen = HD_PAGE;
+        hd_load_tiles();
+        hd_draw();
+        return true;
+      }
+    }
+    return true;
+  }
+  if (hdScreen == HD_PAGE) {
+    if (y < HD_BAR) {
+      if (ev != 1) return true;
+      if (x < 80) { hdScreen = HD_MENU; hd_draw(); }
+      else if (x > 230) {
+        int screens = (hdPages[hdPage].count + HD_TILES - 1) / HD_TILES;
+        if (screens > 1) { hdScroll = (hdScroll + 1) % screens; hd_load_tiles(); hd_draw(); }
+      }
+      return true;
+    }
+    for (byte i = 0; i < hdEntN; i++) {
+      int tx, ty, tw, th;
+      tile_rect(i, tx, ty, tw, th);
+      if (in_rect(x, y, tx, ty, tw, th + 4)) { hd_tile_tap(i, ev == 2); return true; }
+    }
+    return true;
+  }
+  // detail
+  if (ev != 1) return true;
+  if (y < HD_BAR && x < 110) { hdScreen = HD_PAGE; hd_draw(); return true; }
+  for (byte i = 0; i < hdBtnN; i++) {
+    HdBtn &b = hdBtn[i];
+    if (in_rect(x, y, b.x, b.y, b.w, b.h)) {
+      tft.drawRoundRect(b.x, b.y, b.w, b.h, 6, C_TEXT);     // even laten zien dat de tik er is
+      hd_detail_action(b.act);
+      tft.drawRoundRect(b.x, b.y, b.w, b.h, 6, C_BTN);
+      return true;
+    }
+  }
+  return true;
+}
+
+// ---------------------------------------------------------------- het scherm zelf
+
+// BOOT-knop: los na kort indrukken
+static bool hd_boot_click() {
+  static bool was = false;
+  static unsigned long t = 0;
+  bool now = boot_button_pressed();
+  bool click = false;
+  if (now && !was) t = millis();
+  if (!now && was) { unsigned long d = millis() - t; click = d > 30 && d < 3000; }
+  was = now;
+  return click;
+}
+
+static void hd_run() {
+  Serial.printf("hd: scherm open, heap %u\n", ESP.getFreeHeap());
+  hdActive = true;
+  cyd_backlight();
+  hdScreen = HD_MENU;
+  hdLast = 0;
+  hd_draw();
+  if (hdUrl[0] && hdToken[0] && hdPageCount) {                 // verbinding meteen testen, voor de melding onderaan
+    hd_test();
+    if (hdLast != 200) hd_draw();
+  }
+  unsigned long lastTouch = millis(), lastBar = 0, nextFetch = 0;
+  int lastMin = -1;
+  while (true) {
+    get_time();                                                // webpagina, MQTT, NTP blijven lopen
+    if (hd_boot_click()) break;
+    if (alarmOn) break;                                        // timer is om: terug naar de klok
+    int x, y;
+    byte ev = hd_touch(x, y);
+    if (ev) {
+      lastTouch = millis();
+      if (!hd_handle_touch(ev, x, y)) break;
+    }
+    if (millis() - lastTouch > HD_IDLE_MS) break;
+    // tijd in de balk van het menu
+    if (hdScreen == HD_MENU && millis() - lastBar > 1000) {
+      lastBar = millis();
+      if (rtc[1] != lastMin) {
+        lastMin = rtc[1];
+        char t[8];
+        hd_clock_text(t, sizeof(t));
+        tft.fillRect(HD_W - 80, 0, 80, HD_BAR, C_BAR);
+        hd_print(HD_W - 6, HD_BAR / 2 + 1, t, C_ON, C_BAR, 2, MR_DATUM, 80);
+      }
+    }
+    // toestand ophalen: per keer een entiteit, zodat tikken tussendoor blijft werken
+    if (hdScreen != HD_MENU && hdEntN && millis() >= nextFetch) {
+      int pick = -1;
+      if (hdScreen == HD_DETAIL) { if (!hdEnt[hdSel].at || millis() - hdEnt[hdSel].at >= HD_POLL_MS) pick = hdSel; }
+      else for (byte i = 0; i < hdEntN; i++) {
+        if (!hdEnt[i].at) { pick = i; break; }
+        if (pick < 0 && millis() - hdEnt[i].at >= HD_POLL_MS) pick = i;
+      }
+      if (pick >= 0) {
+        hd_fetch(pick);
+        if (hdScreen == HD_PAGE) hd_draw_tile(pick, false);
+        else if (pick == hdSel) hd_draw_detail_info();
+        nextFetch = millis() + 60;
+      }
+    }
+    if (hdScreen == HD_PAGE && hdFlashTile >= 0 && millis() - hdFlash > 400) {
+      byte t = hdFlashTile;
+      hdFlashTile = -1;
+      if (t < hdEntN) hd_draw_tile(t, false);
+    }
+    delay(5);
+  }
+  // terug naar de klok: wachten tot de vinger los is, anders ziet de klok een knop A of B
+  while (touchPanel.touched() || boot_button_pressed()) { get_time(); delay(10); }
+  hdActive = false;
+  hdHttp.end();
+  cyd_backlight();
+  cyd_redraw_all();
+  for (byte d = 0; d < NUM_DISPLAYS; d++)                      // het beeld van de klok meteen bijwerken
+    for (byte i = 0; i < 96; i++) ht1632_senddata(d, i, ht1632_shadowram[96 * d + i] & 0x0F);
+  Serial.println(F("hd: scherm dicht"));
+}
+
+// vanuit get_time(): BOOT-knop kort indrukken opent het scherm
+void hd_service() {
+  if (!hdReady || hdActive) return;
+  if (hd_boot_click()) hd_run();
+}
+
+#endif

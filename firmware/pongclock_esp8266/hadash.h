@@ -1,0 +1,21 @@
+// Typen voor het Home Assistant-scherm (hadash.ino). Staan in een header, omdat de Arduino IDE de
+// functie-declaraties bovenaan de sketch zet: daar moeten deze typen al bekend zijn.
+#pragma once
+#if BOARD_CYD
+struct HdPage { const char *title; uint16_t first; uint8_t count; };
+
+struct HdEnt {
+  char id[64];
+  char name[40];
+  char state[28];
+  char unit[12];
+  char devclass[20];
+  char extra[40];              // media: titel; klimaat: hvac_action
+  float bri, pos, temp, ctemp, vol;
+  unsigned long at;            // laatst opgehaald (0 = nog niet)
+  uint32_t shown;              // wat er nu op het scherm staat (hash), om flikkeren te voorkomen
+  bool ok;
+};
+
+struct HdBtn { int16_t x, y, w, h; char act; const char *label; };
+#endif
