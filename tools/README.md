@@ -106,7 +106,9 @@ daaruit. Anders gebruikt het dezelfde plekken als de gewone IDE (`%LOCALAPPDATA%
 **Eenmalig**
 
 - Arduino IDE 2 voor Linux (AppImage of zip), of een losse `arduino-cli`.
-- Python 3 moet er zijn (de esp32-core gebruikt het tijdens het bouwen). Op Linux Mint staat het er standaard op.
+- Python 3 met de module **pyserial** (de esp32-core gebruikt die tijdens het bouwen). Python 3 staat standaard op
+  Linux Mint, pyserial niet. Ontbreekt het, dan biedt het script aan `sudo apt install python3-serial` te draaien.
+  Zelf doen kan ook. Zonder pyserial stopt het bouwen met `ModuleNotFoundError: No module named 'serial'`.
 
 Borden, bibliotheken en `User_Setup.h` hoef je niet zelf te installeren. Ontbreekt er iets, dan laat het script
 zien wat, en vraagt het of het dat mag installeren (Enter = ja):

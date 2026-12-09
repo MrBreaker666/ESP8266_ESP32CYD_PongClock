@@ -225,6 +225,29 @@ if [ ${#NODIG_CORE[@]} -gt 0 ] || [ ${#NODIG_LIB[@]} -gt 0 ]; then
   fi
 fi
 
+# esptool van de esp32-core 2.0.17 draait op Linux met python3 en heeft pyserial nodig
+if [ "$VOOR_CYD" = 1 ]; then
+  if ! command -v python3 >/dev/null 2>&1; then
+    echo
+    echo "python3 ontbreekt; de esp32-core heeft het nodig."
+    if command -v apt-get >/dev/null 2>&1 && vraag "Nu installeren met: sudo apt install python3 python3-serial ?"; then
+      sudo apt-get install -y python3 python3-serial || log "installeren van python3 mislukt"
+    fi
+  elif ! python3 -c 'import serial' >/dev/null 2>&1; then
+    echo
+    echo "De Python-module 'serial' (pyserial) ontbreekt; esptool heeft die nodig om de .bin te maken."
+    if command -v apt-get >/dev/null 2>&1; then
+      if vraag "Nu installeren met: sudo apt install python3-serial ? (vraagt om je wachtwoord)"; then
+        sudo apt-get install -y python3-serial >> "$LOG" 2>&1 && log "python3-serial geinstalleerd." \
+          || log "installeren van python3-serial mislukt"
+      fi
+    else
+      echo "Installeer het zelf, bijvoorbeeld: pip3 install --user pyserial"
+    fi
+    python3 -c 'import serial' >/dev/null 2>&1 || log "Let op: pyserial ontbreekt nog; bouwen voor de CYD gaat dan mis."
+  fi
+fi
+
 # User_Setup.h voor de CYD in de TFT_eSPI-bibliotheek
 if [ "$VOOR_CYD" = 1 ]; then
   SKETCHBOOK="$("$CLI" "${CFG[@]}" config get directories.user 2>/dev/null | tail -n 1)"

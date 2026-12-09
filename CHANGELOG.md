@@ -7,6 +7,7 @@ Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ES
 
 - `tools/maak_bin.sh` maakt op Linux (bijvoorbeeld Linux Mint) van de GitHub-zip een .bin voor de webupdate, net als `maak_bin.bat` op Windows: CYD, Wemos of allebei, met dezelfde borden, bibliotheken en bestandsnamen. Gebruikt de arduino-cli uit de Arduino IDE 2 (ook uit de AppImage). Uitleg, ook over de dialout-groep en flashen met esptool, in `tools/README.md`. De firmware zelf is niet veranderd.
 - `maak_bin.sh` installeert na een vraag zelf wat ontbreekt: het esp32-bord (vast op 2.0.17) en/of esp8266-bord, de bibliotheken en `User_Setup.h` voor de CYD.
+- `maak_bin.sh` controleert ook of Python de module pyserial heeft (nodig voor esptool van de esp32-core) en biedt aan `python3-serial` te installeren.
 
 ## Nieuw in v15.68 (beide, deels alleen CYD)
 
