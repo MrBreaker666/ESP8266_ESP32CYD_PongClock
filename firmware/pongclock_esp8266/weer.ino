@@ -90,7 +90,11 @@ static bool wx_fetch() {
   if (WiFi.status() != WL_CONNECTED) { strcpy(wxStatus, "geen WiFi"); return false; }
   if (ESP.getFreeHeap() < 12000) { strcpy(wxStatus, "te weinig geheugen"); return false; }
   WiFiClient c;
+#if BOARD_CYD
+  c.setTimeout(5);                                                      // ESP32 (core 2.x): in seconden
+#else
   c.setTimeout(5000);
+#endif
   if (!c.connect("wttr.in", 80)) { strcpy(wxStatus, "geen verbinding met wttr.in"); return false; }
   char place[80];
   byte n = 0;

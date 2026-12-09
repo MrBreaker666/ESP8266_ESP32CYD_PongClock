@@ -877,6 +877,7 @@ void pong(){
   byte bat_start_range; //y range that bat can be in so it hits the ball - used when we know we need to hit the ball, but want some randomness as to which part of the 6 pixel bat is hit
   byte bat_end_range;
   int shown_hours = -1, shown_mins = -1;  // getoonde stand, om te zien wie er scoort
+  int shown_rtc_h = -1, shown_rtc_m = -1; // getoonde tijd (zoals de klok hem kent), om een gemiste minuut te zien
   
   //show "play pong" message and draw pitch line
   pong_setup();
@@ -956,6 +957,8 @@ void pong(){
       }
       shown_hours = hours;
       shown_mins = mins;
+      shown_rtc_h = rtc[2];
+      shown_rtc_m = rtc[1];
 
       //set ball start pos
       ballpos_x = 23;
@@ -994,6 +997,12 @@ void pong(){
     // if coming up to the hour: secs = 59  and mins = 59, flag bat 1 (left side) to miss the return, so we inc the hours score.
     if (rtc[0] == 59 && rtc[1] == 59){
       bat2miss = 1;
+    }
+    // Was de klok in seconde 59 even bezig (netwerk, MQTT), dan werd de vlag nooit gezet en bleef de
+    // oude tijd een hele minuut staan. Loopt de getoonde tijd achter, laat dan alsnog een batje missen.
+    if (shown_rtc_m >= 0 && (rtc[1] != shown_rtc_m || rtc[2] != shown_rtc_h)) {
+      if (rtc[2] != shown_rtc_h) bat2miss = 1;
+      else bat1miss = 1;
     }
 
 
@@ -2824,6 +2833,10 @@ int set_value(byte message, int current_value, int reset_value, int rollover_lim
 //Get the local time (system clock, kept in sync via NTP)
 void get_time()
 {
+  static unsigned long lastCall = 0;     // lange pauzes in de lus melden, om haperingen op te sporen
+  unsigned long nowMs = millis();
+  if (lastCall && nowMs - lastCall > 3000) Serial.printf("pauze: %lu ms zonder get_time (modus %d)\n", nowMs - lastCall, clock_mode);
+  lastCall = nowMs;
   time_t t = time(nullptr);
   struct tm lt;
   localtime_r(&t, &lt);

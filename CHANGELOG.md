@@ -3,6 +3,12 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.68 (beide, deels alleen CYD)
+
+- Pong-modus (beide): fout opgelost waarbij de tijd een minuut bleef achterlopen (bijvoorbeeld van 15:01 meteen naar 15:03). Het batje mist de bal alleen in seconde 59; was de klok precies dan even bezig, dan werd de nieuwe minuut pas een minuut later getoond. Loopt de getoonde tijd achter, dan mist een batje nu alsnog meteen.
+- Alleen CYD: de time-outs voor MQTT en het weer ophalen stonden in milliseconden, maar de ESP32 rekent die in seconden (1500 werd 25 minuten). Was de MQTT-broker of wttr.in even niet bereikbaar, dan kon het scherm daardoor lang stilstaan. Nu 2 en 5 seconden.
+- Seriele log (beide): bij een hapering van meer dan 3 seconden verschijnt "pauze: ... ms", om haperingen op te sporen.
+
 ## Nieuw in v15.67 (beide)
 
 - Pac-Man-modus: fout opgelost waarbij de tijd op het scherm bleef staan (bijvoorbeeld 00:38 terwijl het al 00:39 was), tot je van modus wisselde. Pac-Man start alleen in seconde 56 t/m 58; was de klok precies dan even bezig (netwerk, MQTT, weer ophalen), dan werd de nieuwe tijd nooit getekend. Nu wordt de tijd in dat geval meteen bijgewerkt.

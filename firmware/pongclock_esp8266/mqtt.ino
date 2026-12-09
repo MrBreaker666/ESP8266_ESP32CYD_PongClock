@@ -493,7 +493,11 @@ static void mqtt_connect() {
   bool ok = WiFi.hostByName(ex.mqttHost, ip, 1000) == 1;
 #endif
   if (ok) {
+#if BOARD_CYD
+    mqttSock.setTimeout(2);                   // ESP32 (core 2.x): in seconden, 1500 was 25 minuten
+#else
     mqttSock.setTimeout(1500);                // korte time-out: de klok mag niet blijven hangen
+#endif
     mqtt.setServer(ip, ex.mqttPort);
     mqtt.setSocketTimeout(2);
     mqtt.setKeepAlive(60);
