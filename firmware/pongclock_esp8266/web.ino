@@ -1088,13 +1088,15 @@ static void web_hd_fold() {
   out(F("<small>In Home Assistant: klik linksonder op je naam > Beveiliging > Langlevende toegangstokens > Token aanmaken.</small>"));
   check_field(F("Opgeslagen token wissen"), F("hw"), false);
   out(F("<button type='button' id='haf' class='g'>Dashboards ophalen uit Home Assistant</button><small id='has'></small>"
-        "<label class='r v'><span>Pagina's (# Titel, daaronder een entiteit per regel)</span>"
+        "<label class='r v'><span>Pagina's (# Titel, daaronder een entiteit per regel; eigen naam: entiteit | Naam)</span>"
         "<textarea name='hp' id='hap' rows='12' maxlength='" ));
   out((long)HD_TEXT_MAX);
   out(F("' spellcheck='false' style='width:100%;box-sizing:border-box;font-family:monospace;font-size:.85em' "
-        "placeholder='# Verlichting&#10;light.woonkamer&#10;switch.tuin&#10;&#10;# Thermostaat&#10;climate.woonkamer'>"));
+        "placeholder='# Verlichting&#10;light.woonkamer&#10;light.tas_keuken_keuken_licht | Keuken&#10;&#10;# Thermostaat&#10;climate.woonkamer'>"));
   out_esc(hd_pages_text().c_str());
-  out(F("</textarea></label><small>Hooguit 10 pagina's met elk 24 entiteiten. Werkt met: light, switch, input_boolean, fan, "
+  out(F("</textarea></label><small>Wil je een andere naam op de tegel dan die uit Home Assistant, zet die dan achter een | "
+        "(bijvoorbeeld <b>light.tas_keuken_keuken_licht | Keuken</b>). Op een tegel passen 12 tekens; een langere naam wordt afgekapt. "
+        "Hooguit 10 pagina's met elk 24 entiteiten. Werkt met: light, switch, input_boolean, fan, "
         "climate, cover, scene, script, button, alarm_control_panel, lock, media_player, vacuum (bedienen) en sensor, "
         "binary_sensor, weather, camera, person (alleen tonen). Camerabeeld kan het scherm niet laten zien.</small>"));
   form_end(F("Opslaan en verbinding testen"));
@@ -1116,7 +1118,8 @@ static void web_hd_fold() {
         "L.forEach(function(x,i){w.send(JSON.stringify({id:i+2,type:'lovelace/config',url_path:x.url_path}))})}"
         "else if(m.type=='result'){var x=L[m.id-2];if(x){x.e=m.success?ents(m.result):[];x.f=!m.success}if(--n==0){w.close();fill()}}};"
         "function ents(c){var r=[],z={};(function walk(o){if(typeof o=='string'){if(RE.test(o)&&!z[o]){z[o]=1;r.push(o)}}"
-        "else if(o&&typeof o=='object')for(var q in o)walk(o[q])})(c);return r}"
+        "else if(o&&typeof o=='object'){if(typeof o.entity=='string'&&typeof o.name=='string'&&o.name.trim()&&RE.test(o.entity)&&!z[o.entity]){"
+        "z[o.entity]=1;r.push(o.entity+' | '+o.name.trim().replace(/[|\\s]+/g,' '))}for(var q in o)walk(o[q])}})(c);return r}"
         "function fill(){var t='',c=0,sk=[];L.forEach(function(x){if(!x.e.length){sk.push(x.title);return}if(c>=10){sk.push(x.title);return}c++;"
         "t+='# '+x.title+'\\n'+x.e.slice(0,24).join('\\n')+'\\n\\n'});d.getElementById('hap').value=t.trim();"
         "s.textContent=c+' dashboards opgehaald. Kijk de lijst na (volgorde, overbodige regels weg) en klik op Opslaan.'+"

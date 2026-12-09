@@ -3,6 +3,12 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.71 (alleen CYD)
+
+- Home Assistant-scherm: een tegel kan een eigen naam krijgen. Zet in de lijst met pagina's (webpagina, Systeem > Home Assistant-scherm) de naam achter een `|`, bijvoorbeeld `light.tas_keuken_keuken_licht | Keuken`. Zonder `|` blijft het de naam uit Home Assistant, dus bestaande lijsten werken zoals voorheen.
+- "Dashboards ophalen" neemt een eigen naam die je in een dashboardkaart van Home Assistant hebt gezet (`name:`) meteen zo over.
+- Een te lange naam of titel wordt afgekapt met een punt aan het eind (op een tegel passen 12 tekens).
+
 ## Nieuw in v15.70 (alleen CYD)
 
 - **Home Assistant-scherm:** druk kort op de **BOOT**-knop achterop de CYD en het scherm wisselt van de klok naar een aanraakscherm waarmee je Home Assistant bedient. Nog een keer drukken (of linksboven op "< Klok" tikken) en je bent terug bij de klok. Na 2 minuten zonder aanraken gaat de klok vanzelf terug, en ook als de timer afloopt. De BOOT-knop blijft in het startscherm A+B (fabrieksreset).
