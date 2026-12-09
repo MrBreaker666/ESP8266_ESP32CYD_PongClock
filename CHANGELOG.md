@@ -3,6 +3,11 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.69 (alleen CYD)
+
+- Het MQTT-voorvoegsel van de CYD is nu `pongcyd_` + chip-id (was `pongklok_` + chip-id, net als de Wemos). Alle topics en de Home Assistant-ontdekking gebruiken dit voorvoegsel. De Wemos houdt `pongklok_`.
+- **Let op bij de update:** in Home Assistant verschijnt de CYD daardoor als een nieuw apparaat, en het oude apparaat blijft als "niet beschikbaar" staan. Verwijder het oude apparaat zelf (Instellingen > Apparaten en diensten > MQTT > het oude apparaat > Verwijderen). Automatiseringen die topics met `pongklok_` van de CYD gebruiken, moet je aanpassen naar het nieuwe voorvoegsel; dat staat op de webpagina onder Systeem.
+
 ## Nieuw: maak_bin.sh voor Linux (na v15.68)
 
 - `tools/maak_bin.sh` maakt op Linux (bijvoorbeeld Linux Mint) van de GitHub-zip een .bin voor de webupdate, net als `maak_bin.bat` op Windows: CYD, Wemos of allebei, met dezelfde borden, bibliotheken en bestandsnamen. Gebruikt de arduino-cli uit de Arduino IDE 2 (ook uit de AppImage). Uitleg, ook over de dialout-groep en flashen met esptool, in `tools/README.md`. De firmware zelf is niet veranderd.

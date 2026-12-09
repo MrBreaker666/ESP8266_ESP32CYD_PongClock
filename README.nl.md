@@ -94,6 +94,8 @@ Op de CYD verschilt dit:
 - de BOOT-knop = A+B (fabrieksreset)
 - lijst om de klok, een eigen tekst erboven en de LED-kleur, in te stellen onder Klok > Weergave
 - standaardnaam *Pong CYD*, adres `pongcyd.local`
+- MQTT-voorvoegsel `pongcyd_` + chip-id (de Wemos: `pongklok_`). Vanaf v15.69; kwam je van een oudere versie, dan
+  verschijnt de CYD in Home Assistant als nieuw apparaat en verwijder je het oude zelf.
 
 De verschillen zitten in `platform.h`, `cyd_display.h` en `config.h`.
 

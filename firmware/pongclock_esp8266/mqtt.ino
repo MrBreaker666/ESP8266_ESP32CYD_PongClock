@@ -5,12 +5,12 @@ static PubSubClient mqtt(mqttSock);
 static unsigned long mqttLastTry = 0;
 static unsigned long mqttPause = 0;
 static const unsigned long MQTT_PAUSE_MIN = 5000UL, MQTT_PAUSE_MAX = 300000UL;
-static char mqttId[20];                       // pongklok_xxxxxx
+static char mqttId[20];                       // pongklok_xxxxxx (Wemos) of pongcyd_xxxxxx (CYD)
 
 // het voorvoegsel van alle MQTT-topics van deze klok (hangt af van de chip, verandert niet)
 const char *mqtt_prefix() {
   static char p[20];
-  snprintf(p, sizeof(p), "pongklok_%06x", (unsigned)plat_chip_id());
+  snprintf(p, sizeof(p), MQTT_PREFIX_BASE "_%06x", (unsigned)plat_chip_id());
   return p;
 }
 // modus, helderheid, random, slaap, stijl, wekker, klaar, pongknipper, ntp laatste, ntp volgende, tijdzone, kloktijd,
