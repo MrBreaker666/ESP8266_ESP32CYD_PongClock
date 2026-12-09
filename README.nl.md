@@ -113,6 +113,7 @@ Instellen op de webpagina van de klok, **Systeem > Home Assistant-scherm**:
 2. Token: in Home Assistant linksonder op je naam > *Beveiliging* > *Langlevende toegangstokens* > *Token aanmaken*.
 3. Klik op **Dashboards ophalen uit Home Assistant**. De lijst vult zich met je dashboards en hun entiteiten; haal weg wat je niet wilt
    en klik op **Opslaan en verbinding testen**. Je kunt de lijst ook zelf typen: `# Titel` en daaronder een entiteit per regel.
+   Een eigen naam op een tegel: zet die achter een `|`, bijvoorbeeld `light.tas_keuken_keuken_licht | Keuken`.
 
 Camerabeeld en video kan het scherm niet tonen; van een camera of deurbel zie je alleen de toestand. Alles in deze versie is gecompileerd
 maar nog niet op echte hardware getest; zie de [CHANGELOG](CHANGELOG.md) bij v15.70.

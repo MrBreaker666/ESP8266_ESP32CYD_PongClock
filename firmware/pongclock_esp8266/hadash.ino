@@ -33,6 +33,7 @@ static char *hdBuf = nullptr;              // pagina-tekst, in stukjes geknipt
 static HdPage hdPages[HD_PAGES_MAX];
 static byte hdPageCount = 0;
 static const char *hdIds[HD_PAGES_MAX * HD_ENT_MAX];
+static const char *hdNames[HD_PAGES_MAX * HD_ENT_MAX];   // eigen naam (na |) of nullptr
 static uint16_t hdIdCount = 0;
 
 // ---------------------------------------------------------------- opslag
@@ -76,12 +77,22 @@ static void hd_parse_pages(const String &text) {
       hdPages[hdPageCount++] = { *line ? line : "Pagina", hdIdCount, 0 };
       continue;
     }
-    char *sp = strpbrk(line, " \t");             // alleen het eerste woord: de entiteit
+    // "light.keuken | Keuken": na | staat een eigen naam voor de tegel; anders de naam uit Home Assistant
+    const char *own = nullptr;
+    char *bar = strchr(line, '|');
+    if (bar) {
+      *bar = 0;
+      char *n = bar + 1;
+      while (*n == ' ' || *n == '\t') n++;
+      if (*n) own = n;
+    }
+    char *sp = strpbrk(line, " \t");             // van de rest alleen het eerste woord: de entiteit
     if (sp) *sp = 0;
     if (!strchr(line, '.') || strlen(line) > 63) continue;
     if (!hdPageCount) hdPages[hdPageCount++] = { "Home Assistant", hdIdCount, 0 };
     HdPage &p = hdPages[hdPageCount - 1];
     if (p.count >= HD_ENT_MAX || hdIdCount >= HD_PAGES_MAX * HD_ENT_MAX) continue;
+    hdNames[hdIdCount] = own;
     hdIds[hdIdCount++] = line;
     p.count++;
   }
@@ -264,10 +275,11 @@ static float js_num(const char *s, const char *key) {
 static HdEnt hdEnt[HD_TILES];
 static byte hdEntN = 0;
 
-static void hd_ent_set(byte i, const char *id) {
+static void hd_ent_set(byte i, const char *id, const char *own) {
   HdEnt &e = hdEnt[i];
   memset(&e, 0, sizeof(e));
   strlcpy(e.id, id, sizeof(e.id));
+  if (own) { strlcpy(e.name, own, sizeof(e.name)); e.ownName = true; }
   e.bri = e.pos = e.temp = e.ctemp = e.vol = NAN;
 }
 
@@ -286,7 +298,7 @@ static void hd_fetch(byte i) {
   const char *s = r.c_str();
   e.ok = true;
   js_str(s, "state", e.state, sizeof(e.state));
-  if (!js_str(s, "friendly_name", e.name, sizeof(e.name))) strlcpy(e.name, strchr(e.id, '.') + 1, sizeof(e.name));
+  if (!e.ownName && !js_str(s, "friendly_name", e.name, sizeof(e.name))) strlcpy(e.name, strchr(e.id, '.') + 1, sizeof(e.name));
   js_str(s, "unit_of_measurement", e.unit, sizeof(e.unit));
   js_str(s, "device_class", e.devclass, sizeof(e.devclass));
   if (!js_str(s, "media_title", e.extra, sizeof(e.extra))) js_str(s, "hvac_action", e.extra, sizeof(e.extra));
@@ -468,7 +480,7 @@ static void hd_print(int x, int y, const char *s, uint16_t fg, uint16_t bg, byte
   char a[64];
   hd_ascii(s, a, sizeof(a));
   int maxc = maxw / (6 * size);
-  if (maxc < (int)sizeof(a) && (int)strlen(a) > maxc) a[maxc] = 0;
+  if (maxc > 1 && maxc < (int)sizeof(a) && (int)strlen(a) > maxc) { a[maxc - 1] = '.'; a[maxc] = 0; }   // te lang: afkappen met een punt
   tft.setTextFont(1);
   tft.setTextSize(size);
   tft.setTextDatum(datum);
@@ -560,7 +572,7 @@ static void hd_load_tiles() {
   for (byte i = 0; i < HD_TILES; i++) {
     int k = hdScroll * HD_TILES + i;
     if (k >= p.count) break;
-    hd_ent_set(hdEntN++, hdIds[p.first + k]);
+    hd_ent_set(hdEntN++, hdIds[p.first + k], hdNames[p.first + k]);
   }
 }
 

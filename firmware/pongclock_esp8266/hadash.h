@@ -15,6 +15,7 @@ struct HdEnt {
   unsigned long at;            // laatst opgehaald (0 = nog niet)
   uint32_t shown;              // wat er nu op het scherm staat (hash), om flikkeren te voorkomen
   bool ok;
+  bool ownName;                // naam uit de lijst (na |), niet die uit Home Assistant
 };
 
 struct HdBtn { int16_t x, y, w, h; char act; const char *label; };
