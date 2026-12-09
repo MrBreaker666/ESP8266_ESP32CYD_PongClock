@@ -1,4 +1,5 @@
 /***********************************************************************
+Een sketch voor twee borden: Wemos D1 mini (ESP8266, HT1632C-panelen) en ESP32-2432S028R (CYD). Zie platform.h.
 ESP v11.1 (Wemos D1 mini / ESP8266), 2026
 - Modus en random-stand blijven bewaard na een herstart
 - Zolang NTP niet lukt wordt elk uur de tijd uit de RTC overgenomen
@@ -53,27 +54,20 @@ Copyrighted and distributed under the terms of the Berkely license (copy freely,
 #include <pgmspace.h>                    // Flash storage (ESP8266 core)
 #include "Font.h"                        // Font library
 #include <Wire.h>                        // I2C for optional DS3231
-#include <ESP8266WiFi.h>                 // WiFi
+#include "platform.h"                    // ESP8266 (Wemos) of ESP32 (CYD): WiFi, webserver, mDNS, update
 #include <time.h>                        // NTP / timezone
 #include <sys/time.h>
-#include <coredecls.h>                   // settimeofday_cb
 #include "config.h"                      // Versie, standaardwaarden, pinnen
 #include <WiFiManager.h>                 // Captive portal (bibliotheek "WiFiManager" van tzapu)
-#include <ESP8266WebServer.h>            // Webinterface
-#include <ESP8266mDNS.h>                 // pongklok.local
 #include <PubSubClient.h>                // MQTT (bibliotheek "PubSubClient" van Nick O'Leary)
 #include "logic.h"                       // Tekst, slaaptijden en datums
 #include "iconanim.h"                    // Icoontjes voor meldingen, met beweging
 #include "settings.h"                    // Instellingen in EEPROM
 #include "backup.h"                       // Back-up van de instellingen
 #include "wordclock_nl.h"                // Nederlandse woordklok
-extern "C" {
-#include <user_interface.h>              // opgeslagen WiFi-gegevens lezen
-#include <Updater.h>
 // Tekstregels in flash in plaats van in het werkgeheugen (RAM): formaatteksten van snprintf en printf
 #define snprintf(b, n, f, ...) snprintf_P((b), (n), PSTR(f), ##__VA_ARGS__)
 #define printf(f, ...) printf_P(PSTR(f), ##__VA_ARGS__)
-}
 
 //define constants
 #define ASSERT(condition)                // Nothing
@@ -94,6 +88,30 @@ static_assert(NUM_DISPLAY_MODES == 16, "web.ino: live-JS randomlus (i<=16) aanpa
 #define NEXT_DATE_MAX 15                 // After the date has been displayed automatically, the next time it's displayed is at most 15 mintues later
 
 //global variables
+#if BOARD_CYD
+// CYD: geen fysieke knoppen meer. Aanraken van de linkerhelft van het scherm = knop A,
+// de rechterhelft = knop B (zie touch_side()).
+byte touch_side();
+bool boot_button_pressed();
+static void ht1632_sendcmd(byte d, byte command);     // staan in cyd_display.h
+static void ht1632_senddata(byte d, byte address, byte data);
+void ht1632_setup();
+class Button {
+  byte side; bool last; unsigned long t;
+public:
+  Button(byte s) : side(s), last(false), t(0) {}
+  void begin() {}
+  bool isPressed() { return touch_side() == side; }
+  bool uniquePress() {
+    bool now = isPressed();
+    if (now && !last && millis() - t > 40) { last = true; t = millis(); Serial.print(F("KNOP ")); Serial.println(side == 1 ? 'A' : 'B'); return true; }
+    if (!now) last = false;
+    return false;
+  }
+};
+Button buttonA(1);
+Button buttonB(2);
+#else
 static const byte ht1632_data = PIN_DATA;   // Data pin for sure module
 static const byte ht1632_wrclk = PIN_WR;    // Write clock pin for sure module
 static const byte ht1632_cs[2] = {PIN_CS1, PIN_CS2};  // Chip selects, one per module (DIP switches on the modules must match)
@@ -114,6 +132,7 @@ public:
 };
 Button buttonA(PIN_BTN_A);
 Button buttonB(PIN_BTN_B);
+#endif
 
 bool wifiSaved = false;                  // staan er WiFi-gegevens in flash?
 
@@ -155,8 +174,12 @@ void setup ()
   Serial.begin(115200);
   Serial.println();
   Serial.println("Pong Clock " FW_VERSION);
+#if BOARD_CYD
+  Serial.print(F("Reset reden: ")); Serial.println((int)esp_reset_reason());
+#else
   Serial.print(F("Reset reden: ")); Serial.println(ESP.getResetReason());
   Serial.println(ESP.getResetInfo());
+#endif
   buttonA.begin();
   buttonB.begin();
   WiFi.persistent(false);                // alleen de portal en de reset schrijven WiFi-gegevens
@@ -167,7 +190,7 @@ void setup ()
   clock_mode = cfg.mode;                 // verder in de laatst gekozen modus
   random_mode = cfg.randomOn;
   ht1632_setup();                        // Setup display (uses flow chart from page 17 of sure datasheet)
-  randomSeed(analogRead(A0) ^ ESP.getCycleCount());
+  randomSeed(plat_random() ^ ESP.getCycleCount());
   ht1632_sendcmd(0, HT1632_CMD_PWM + brightness);
   ht1632_sendcmd(1, HT1632_CMD_PWM + brightness);
 
@@ -267,6 +290,9 @@ void loop ()
 
 
 
+#if BOARD_CYD
+#include "cyd_display.h"                 // scherm en touch van de CYD in plaats van de HT1632C-panelen
+#else
 //ht1632_chipselect / ht1632_chipfree
 //Select or de-select a particular ht1632 chip. De-selecting a chip ends the commands being sent to a chip.
 //CD pins are active-low; writing 0 to the pin selects the chip.
@@ -360,6 +386,8 @@ void ht1632_setup()
 }
 
 
+#endif  // BOARD_CYD
+
 //we keep a copy of the display controller contents so that we can know which bits are on without having to (slowly) read the device.
 //Note that we only use the low four bits of the shadow ram, since we're shadowing 4-bit memory.  This makes things faster, and we
 //use the other half for a "snapshot" when we want to plot new data based on older data...
@@ -392,7 +420,7 @@ void ht1632_keepalive()
 //plot a point on the display, with the upper left hand corner being (0,0).
 //Note that Y increases going "downward" in contrast with most mathematical coordiate systems, but in common with many displays
 //No error checking; bad things may happen if arguments are out of bounds!  (The ASSERTS compile to nothing by default
-void ht1632_plot (char x, char y, char val)
+void ht1632_plot (int8_t x, int8_t y, char val)
 {
 
   char addr, bitval;
@@ -849,6 +877,7 @@ void pong(){
   byte bat_start_range; //y range that bat can be in so it hits the ball - used when we know we need to hit the ball, but want some randomness as to which part of the 6 pixel bat is hit
   byte bat_end_range;
   int shown_hours = -1, shown_mins = -1;  // getoonde stand, om te zien wie er scoort
+  int shown_rtc_h = -1, shown_rtc_m = -1; // getoonde tijd (zoals de klok hem kent), om een gemiste minuut te zien
   
   //show "play pong" message and draw pitch line
   pong_setup();
@@ -928,6 +957,8 @@ void pong(){
       }
       shown_hours = hours;
       shown_mins = mins;
+      shown_rtc_h = rtc[2];
+      shown_rtc_m = rtc[1];
 
       //set ball start pos
       ballpos_x = 23;
@@ -966,6 +997,12 @@ void pong(){
     // if coming up to the hour: secs = 59  and mins = 59, flag bat 1 (left side) to miss the return, so we inc the hours score.
     if (rtc[0] == 59 && rtc[1] == 59){
       bat2miss = 1;
+    }
+    // Was de klok in seconde 59 even bezig (netwerk, MQTT), dan werd de vlag nooit gezet en bleef de
+    // oude tijd een hele minuut staan. Loopt de getoonde tijd achter, laat dan alsnog een batje missen.
+    if (shown_rtc_m >= 0 && (rtc[1] != shown_rtc_m || rtc[2] != shown_rtc_h)) {
+      if (rtc[2] != shown_rtc_h) bat2miss = 1;
+      else bat1miss = 1;
     }
 
 
@@ -2796,6 +2833,10 @@ int set_value(byte message, int current_value, int reset_value, int rollover_lim
 //Get the local time (system clock, kept in sync via NTP)
 void get_time()
 {
+  static unsigned long lastCall = 0;     // lange pauzes in de lus melden, om haperingen op te sporen
+  unsigned long nowMs = millis();
+  if (lastCall && nowMs - lastCall > 3000) Serial.printf("pauze: %lu ms zonder get_time (modus %d)\n", nowMs - lastCall, clock_mode);
+  lastCall = nowMs;
   time_t t = time(nullptr);
   struct tm lt;
   localtime_r(&t, &lt);

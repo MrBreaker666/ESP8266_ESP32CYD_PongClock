@@ -61,6 +61,40 @@ void apply_pong_blink(bool on) {
   settings_save();
 }
 
+// lijst rond de klok (alleen zichtbaar op de CYD)
+void apply_frame(byte style) {
+  if (style >= FRAME_COUNT || style == wx._p[0]) return;
+  wx._p[0] = style;
+  settings_save();
+#if BOARD_CYD
+  cyd_set_frame(style);
+#endif
+}
+
+#if BOARD_CYD
+// kleur van de LED's op het scherm
+void apply_led_color(byte c) {
+  if (c >= LED_COLOR_COUNT || c == cy.ledColor) return;
+  cy.ledColor = c;
+  settings_save();
+  cyd_set_color(c);
+}
+
+// tekst boven de klok: alleen gewone tekens (het lettertype van het scherm), spaties aan de randen weg
+void apply_title(const char *in) {
+  char t[TITLE_MAX + 1];
+  byte n = 0;
+  while (*in == ' ') in++;
+  for (; *in && n < TITLE_MAX; in++) if ((uint8_t)*in >= 32 && (uint8_t)*in < 127) t[n++] = *in;
+  while (n && t[n - 1] == ' ') n--;
+  t[n] = 0;
+  if (!strcmp(t, cy.title)) return;
+  strcpy(cy.title, t);
+  settings_save();
+  cyd_set_title();
+}
+#endif
+
 void apply_auto_date(bool on) {
   if (on == (ex.autoDate != 0)) return;
   ex.autoDate = on;
@@ -121,6 +155,9 @@ byte eff_brightness() {
   if (sleep_active()) {
     if (ex.sleepDim == SLEEP_DIM) return ex.dimLevel;
     if (ex.sleepDim == SLEEP_SMALL && !sleepWake) return 0;     // zo min mogelijk licht
+#if BOARD_CYD
+    if (ex.sleepDim == SLEEP_OFF && !sleepWake) return 0;       // TFT: achtergrondlicht omlaag bij "scherm uit"
+#endif
   }
   return brightness;
 }

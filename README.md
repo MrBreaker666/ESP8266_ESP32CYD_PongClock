@@ -78,6 +78,19 @@ A through-hole carrier board (72 x 60 mm, 2 layers) with level shifter, fuse and
 
 Later updates: web interface > *Firmware bijwerken* > choose a `.bin` (Arduino IDE: *Sketch > Export Compiled Binary*). Without USB, you can also flash through TX/RX with a 3.3 V USB-serial adapter: hold D3 (GPIO0) to GND while powering up, then `esptool.py --baud 115200 write_flash 0x0 firmware.bin`.
 
+## CYD version (ESP32-2432S028R)
+
+The same sketch also runs on the "Cheap Yellow Display" (2.8 inch TFT with resistive touch). The board you pick decides which version is built:
+
+- **Wemos:** *LOLIN(WEMOS) D1 R2 & mini*
+- **CYD:** *ESP32 Dev Module* with Partition Scheme *Minimal SPIFFS (1.9MB APP with OTA)*, esp32 core **2.0.17** (not 3.x)
+
+The CYD also needs the libraries **TFT_eSPI 2.5.43** and **XPT2046_Touchscreen 1.4**, and [`hardware/cyd/User_Setup.h`](hardware/cyd/User_Setup.h) copied over TFT_eSPI's own `User_Setup.h`.
+
+On the CYD the screen draws the 48x16 LEDs; touching the left half is button A, the right half button B, and the BOOT button counts as A+B (factory reset). Extra CYD-only settings under Klok > Weergave: a frame around the clock, your own text above it, and the LED colour. Default name *Pong CYD*, address `pongcyd.local`. The differences live in `platform.h`, `cyd_display.h` and `config.h`.
+
+**Making a .bin without opening the IDE:** [`tools/maak_bin.bat`](tools/maak_bin.bat) (Windows) or [`tools/maak_bin.sh`](tools/maak_bin.sh) (Linux) builds a `.bin` for the web update straight from the GitHub zip. See [tools/README.md](tools/README.md) (Dutch).
+
 ## First start
 
 1. At the start screen: **A** = setup menu, **B** = erase WiFi, **A+B (3 s)** = factory reset.
@@ -95,6 +108,8 @@ Enter the MQTT broker on the web page. The clock announces itself with MQTT disc
 ```
 firmware/pongclock_esp8266/   Arduino sketch (.ino files are concatenated: main file first, then alphabetical)
 hardware/pcb/                 carrier board: generator script, preview, Gerbers
+hardware/cyd/                 TFT_eSPI User_Setup.h for the CYD
+tools/maak_bin.bat, .sh      build a .bin for the web update from the GitHub zip
 tools/panel_test/             stand-alone panel wiring test
 docs/images/                  screenshots rendered from the firmware
 CHANGELOG.md                  full history (Dutch)

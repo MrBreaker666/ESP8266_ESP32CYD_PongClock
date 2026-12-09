@@ -25,14 +25,22 @@ static void upload_firmware() {
     mqtt_stop();
     cls();
     tiny_text(12, 3, "UPDATE");
-    uint32_t space = (ESP.getFreeSketchSpace() - 0x1000) & 0xFFFFF000;
-    if (Update.begin(space, U_FLASH)) otaActive = true;
+    if (plat_update_begin()) otaActive = true;
     else ota_fail_updater();
   } else if (up.status == UPLOAD_FILE_WRITE) {
     if (!otaActive || otaError[0]) return;
+    if (up.totalSize == 0) {                     // eerste stuk: hoort deze firmware bij dit board?
+      const char *bad = plat_check_image(up.buf, up.currentSize);
+      if (bad) { ota_fail(bad); Serial.printf("update geweigerd: %s\n", bad); return; }
+    }
     if (Update.write(up.buf, up.currentSize) != up.currentSize) { ota_fail_updater(); return; }
-    if (up.contentLength) {                      // voortgangsbalk
-      int w = (int)((uint64_t)(up.totalSize + up.currentSize) * 48 / up.contentLength);
+#if BOARD_CYD
+    size_t total = web.clientContentLength();   // ESP32: lengte van het hele verzoek (bestand + een paar honderd bytes formulier)
+#else
+    size_t total = up.contentLength;
+#endif
+    if (total) {                                 // voortgangsbalk
+      int w = (int)((uint64_t)(up.totalSize + up.currentSize) * 48 / total);
       for (int x = 0; x < w && x <= X_MAX; x++)
         if (!get_shadowram(x, 12)) { plot(x, 11, 1); plot(x, 12, 1); }
     }

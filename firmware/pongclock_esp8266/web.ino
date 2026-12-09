@@ -1,6 +1,6 @@
 // Webinterface: http://pongklok.local, bij een eigen naam http://pongklok-<naam>.local (of het IP-adres). Inloggen: admin + portalwachtwoord.
 
-static ESP8266WebServer web(80);
+static PlatWebServer web(80);
 static String page;                       // wordt in stukken verstuurd
 static char webToken[9];                  // tegen formulieren van andere websites
 
@@ -81,7 +81,11 @@ static void hhmm(char *b, size_t n, int minutes) { snprintf(b, n, "%02d:%02d", m
 static void page_head() {
   web.sendHeader(F("Cache-Control"), F("no-store"));
   web.setContentLength(CONTENT_LENGTH_UNKNOWN);
+#if BOARD_CYD
+  web.send(200, "text/html; charset=utf-8", "");   // ESP32: send_P met lege tekst sluit het antwoord meteen af
+#else
   web.send_P(200, PSTR("text/html; charset=utf-8"), PSTR(""));
+#endif
   page = "";
   page.reserve(1500);
   out(F("<!doctype html><html lang='nl'><head><meta charset='utf-8'>"
@@ -128,7 +132,12 @@ static void page_head() {
         ".toast{position:fixed;left:12px;right:12px;bottom:12px;max-width:32em;margin:0 auto;z-index:3;box-shadow:0 2px 12px #000;cursor:pointer}"
         "</style></head><body><h1>"));
   out_esc(clock_name());
+#if BOARD_CYD
+  if (strstr(clock_name(), "CYD")) out(F(" " FW_NUMBER "</h1>"));   // "Pong CYD v15.59", geen dubbele CYD
+  else out(F(" CYD " FW_NUMBER "</h1>"));                            // "Keuken CYD v15.59"
+#else
   out(F(" " FW_NUMBER "</h1>"));
+#endif
 }
 
 static void page_foot() {
@@ -257,7 +266,7 @@ static void page_script() {
         "w.onclick=function(){w.remove()};d.body.appendChild(w);setTimeout(function(){w.remove()},12000)})"
         ".then(function(){clearTimeout(q);busy=0;send()})}"
         "if(R){R.form.onsubmit=function(e){e.preventDefault()};"
-        "['modus','licht','ampm','random','randomuren','randommin','pongknipper','autodatum','nieuwjaar'].forEach(function(n){var e=R.form.elements[n];kv[n]=val(e);"
+        "['modus','licht','ampm','random','randomuren','randommin','pongknipper','autodatum','nieuwjaar'" LIJST_JS "].forEach(function(n){var e=R.form.elements[n];kv[n]=val(e);"
         "e.onchange=function(){want[n]=val(e);send()}});"
         "for(var i=0;i<=16;i++){(function(i){var e=R.form.elements['r'+i];if(!e)return;kv['r'+i]=e.checked?'1':'0';"
         "e.onchange=function(){want['r'+i]=e.checked?'1':'0';send()}})(i)}}"));
@@ -382,6 +391,22 @@ static void handle_root() {
   select_start(F("Tijdweergave"), F("ampm"));
   option(0, F("24 uur"), ampm); option(1, F("12 uur"), ampm);
   select_end();
+#if BOARD_CYD
+  select_start(F("Lijst om de klok"), F("lijst"));
+  for (int i = 0; i < FRAME_COUNT; i++) {
+    out(F("<option value='")); out((long)i); out(i == wx._p[0] ? F("' selected>") : F("'>"));
+    out(FRAME_NAMES[i]); out(F("</option>"));
+  }
+  select_end();
+  select_start(F("LED-kleur"), F("ledkleur"));
+  for (int i = 0; i < LED_COLOR_COUNT; i++) {
+    out(F("<option value='")); out((long)i); out(i == cy.ledColor ? F("' selected>") : F("'>"));
+    out(LED_COLOR_NAMES[i]); out(F("</option>"));
+  }
+  select_end();
+  out(F("<label class='r'><span>Tekst boven de klok</span><input type='text' name='titel' maxlength='"));
+  out((long)TITLE_MAX); out(F("' value='")); out_esc(cy.title); out(F("' placeholder='leeg = geen tekst'></label>"));
+#endif
   check_field(F("Random (wisselt automatisch van modus)"), F("random"), random_mode);
   {
     int rm = ex.randomMins;
@@ -658,7 +683,21 @@ static void handle_root() {
   file_form(F("update"));
   out(F("<label class='r v'><span>Firmwarebestand (.bin)</span><input type='file' name='firmware' accept='.bin' required></label>"
         "<small>Nu: " FW_VERSION ". Je instellingen blijven bewaard. Haal tijdens de update de stroom er niet af.</small>"
-        "<button>Update</button></form>"));
+        "<button>Update</button></form>"
+        "<div id='upv' hidden><progress id='upp' max='100' value='0' style='width:100%;height:18px;accent-color:#ff9d2e'></progress>"
+        "<small id='upt'>Versturen...</small></div>"
+        // voortgang in de browser: zelfde formulier, maar via XMLHttpRequest zodat we de upload kunnen volgen
+        "<script>(function(){var f=document.querySelector('form[action^=\"/update\"]');if(!f||!window.FormData)return;"
+        "f.onsubmit=function(e){e.preventDefault();var fn=(f.elements.firmware.files[0]||{}).name||'';fn=fn.toLowerCase();"
+        FW_NAME_CHECK_JS
+        "var b=f.querySelector('button'),v=document.getElementById('upv'),"
+        "p=document.getElementById('upp'),t=document.getElementById('upt'),x=new XMLHttpRequest();"
+        "b.disabled=true;v.hidden=false;"
+        "x.upload.onprogress=function(ev){if(ev.lengthComputable){var n=Math.round(ev.loaded*100/ev.total);p.value=n;"
+        "t.textContent=n<100?'Versturen: '+n+'%':'Ontvangen, de klok controleert en schrijft de firmware...'}};"
+        "x.onload=function(){document.open();document.write(x.responseText);document.close()};"
+        "x.onerror=function(){b.disabled=false;t.textContent='Versturen mislukt: klok niet bereikbaar.'};"
+        "x.open('POST',f.action);x.send(new FormData(f))}})()</script>"));
   fold_end();
 
   out(F("<form id='herstart' method='post' action='/herstart' data-q='De klok herstarten?'><input type='hidden' name='t' value='"));
@@ -671,7 +710,9 @@ static void handle_root() {
 
 // wachtwoord en (bij formulieren) token controleren
 static bool web_guard(bool post) {
+#if !BOARD_CYD
   web.keepAlive(false);                   // na elk antwoord de verbinding sluiten: de klok bedient er maar een tegelijk
+#endif
   if (strlen(cfg.portalPw) < 8) {                                       // nog geen wachtwoord: hier meteen een kiezen
     web.send_P(403, PSTR("text/html; charset=utf-8"), PSTR("<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
                "<title>Pong Klok</title></head><body style='font-family:sans-serif;max-width:420px;margin:2em auto;padding:0 1em'>"
@@ -731,12 +772,20 @@ static void post_klok() {
   long p = parse_int(web.arg("pongknipper").c_str(), 0, 1, -1);
   long d = parse_int(web.arg("autodatum").c_str(), 0, 1, -1);
   long ny = parse_int(web.arg("nieuwjaar").c_str(), 0, 1, -1);
+  long fr = parse_int(web.arg("lijst").c_str(), 0, FRAME_COUNT - 1, -1);
+#if BOARD_CYD
+  bool hasT = web.hasArg("titel");
+  long lc = parse_int(web.arg("ledkleur").c_str(), 0, LED_COLOR_COUNT - 1, -1);
+#else
+  bool hasT = false;
+  long lc = -1;
+#endif
   bool anyR = false;
   for (int i = 0; i <= NUM_DISPLAY_MODES; i++) {
     char key[4]; snprintf(key, sizeof(key), "r%d", i);
     if (web.hasArg(key)) { anyR = true; break; }
   }
-  if (m < 0 && a < 0 && r < 0 && rh < 0 && rmin < 0 && p < 0 && d < 0 && ny < 0 && !anyR) { web.send_P(400, PSTR("text/plain"), PSTR("ongeldig")); return; }
+  if (m < 0 && a < 0 && r < 0 && rh < 0 && rmin < 0 && p < 0 && d < 0 && ny < 0 && fr < 0 && !hasT && lc < 0 && !anyR) { web.send_P(400, PSTR("text/plain"), PSTR("ongeldig")); return; }
   int current = pendingMode >= 0 ? pendingMode : clock_mode <= NUM_DISPLAY_MODES ? clock_mode : cfg.mode;
   if (r >= 0) apply_random(r);
   if (rh >= 0 || rmin >= 0) {
@@ -764,6 +813,11 @@ static void post_klok() {
   if (p >= 0) apply_pong_blink(p);
   if (d >= 0) apply_auto_date(d);
   if (ny >= 0) apply_ny(ny);
+  if (fr >= 0) apply_frame(fr);
+#if BOARD_CYD
+  if (hasT) apply_title(web.arg("titel").c_str());
+  if (lc >= 0) apply_led_color(lc);
+#endif
   if (m >= 0 && m != current) request_mode(m);
   if (a >= 0 && a != ampm) apply_ampm(a);
   web.send_P(200, PSTR("text/plain"), PSTR("ok"));
@@ -975,7 +1029,9 @@ static void post_wachtwoord() {
 
 // eerste keer: een portalwachtwoord kiezen via de webpagina (alleen zolang er nog geen is)
 static void post_eerstewachtwoord() {
+#if !BOARD_CYD
   web.keepAlive(false);
+#endif
   if (strlen(cfg.portalPw) >= 8) { web.send_P(403, PSTR("text/plain; charset=utf-8"), PSTR("Er is al een portalwachtwoord.")); return; }
   String pw = web.arg("pw");
   if (pw.length() < 8 || pw.length() >= sizeof(cfg.portalPw)) {
@@ -1004,7 +1060,7 @@ void web_begin() {
   static bool routes = false;
   if (!routes) {
     routes = true;
-    snprintf(webToken, sizeof(webToken), "%08x", (unsigned)ESP.random());
+    snprintf(webToken, sizeof(webToken), "%08x", (unsigned)plat_random());
     web.on("/", HTTP_GET, handle_root);
     web.on("/tijd", HTTP_GET, handle_time);
     web.on("/klok", HTTP_POST, post_klok);

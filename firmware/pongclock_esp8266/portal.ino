@@ -1,8 +1,8 @@
 // Captive portal (WiFiManager): netwerk kiezen en instellingen aanpassen via de telefoon.
 
 void wifi_update_saved() {
-  struct station_config c;
-  wifiSaved = wifi_station_get_config_default(&c) && c.ssid[0] != 0;
+  char ssid[33], pass[65];
+  wifiSaved = wifi_saved_credentials(ssid, pass);
 }
 
 // Wist alleen de WiFi-gegevens; instellingen en portalwachtwoord blijven.
@@ -11,10 +11,7 @@ void wifi_erase() {
   net_stop();
   WiFi.mode(WIFI_STA);
   delay(100);
-  WiFi.persistent(true);
-  WiFi.disconnect(false, true);
-  delay(100);
-  WiFi.persistent(false);
+  plat_wifi_erase_credentials();
   WiFi.mode(WIFI_OFF);
   wifi_update_saved();
 }
@@ -107,9 +104,10 @@ void run_portal() {
   tiny_text(6, 6, "PONGCLOCK");
   tiny_text(12, 11, "-SETUP");
   Serial.printf("portal open: netwerk %s (%s), vrij geheugen %u, grootste blok %u\n", PORTAL_AP_NAME, hasPw ? "met wachtwoord" : "open",
-                (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxFreeBlockSize());
+                (unsigned)ESP.getFreeHeap(), (unsigned)plat_max_block());
   wait_buttons_released();
 
+  plat_portal_prepare();              // ESP32: WiFi-gegevens in flash laten bewaren
   wm.startConfigPortal(PORTAL_AP_NAME, hasPw ? apPw : nullptr);
   while (wm.getConfigPortalActive()) {
     wm.process();
