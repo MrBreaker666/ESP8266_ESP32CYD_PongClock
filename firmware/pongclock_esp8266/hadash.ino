@@ -1,4 +1,4 @@
-// Home Assistant-scherm (alleen CYD): met de BOOT-knop achterop wissel je tussen de klok en een
+// Home Assistant-scherm (alleen CYD): lang aanraken van het scherm (TOUCH_LONG_MS) opent een
 // aanraakscherm waarmee je Home Assistant bedient (lampen, schakelaars, thermostaat, gordijnen,
 // scènes, alarm, media, sensoren en weer).
 //
@@ -26,7 +26,7 @@ static const char HD_CONN_FILE[] = "/hd_conn.txt";
 static const char HD_PAGES_FILE[] = "/hd_pages.txt";
 
 static bool hdFs = false;                  // LittleFS gestart
-static bool hdReady = false;               // setup() is klaar: de BOOT-knop opent nu het scherm
+static bool hdReady = false;               // setup() is klaar: lang aanraken opent nu het scherm
 static char hdUrl[HD_URL_MAX];             // bijv. http://192.168.1.10:8123 (zonder / aan het eind)
 static char hdToken[HD_TOKEN_MAX];
 static char *hdBuf = nullptr;              // pagina-tekst, in stukjes geknipt
@@ -119,7 +119,7 @@ void hd_setup() {
   hd_load();
 }
 
-void hd_ready() { hdReady = true; }
+void hd_ready() { hdReady = true; touchLongOk = true; }
 
 // fabrieksreset: alles van het Home Assistant-scherm wissen
 void hd_erase() {
@@ -589,7 +589,7 @@ static void hd_draw_menu() {
     hd_print(160, 125, ip.c_str(), C_ON, C_BG, 2, MC_DATUM, 310);
     hd_print(160, 155, "Systeem >", C_DIM, C_BG, 2, MC_DATUM, 310);
     hd_print(160, 178, "Home Assistant-scherm", C_DIM, C_BG, 2, MC_DATUM, 310);
-    hd_print(160, 222, "BOOT-knop = terug naar de klok", C_DIM, C_BG, 1, MC_DATUM, 310);
+    hd_print(160, 222, "Tik op < Klok om terug te gaan", C_DIM, C_BG, 1, MC_DATUM, 310);
     return;
   }
   for (byte i = 0; i < hdPageCount; i++) {
@@ -879,7 +879,7 @@ static bool hd_handle_touch(byte ev, int x, int y) {
 
 // ---------------------------------------------------------------- het scherm zelf
 
-// BOOT-knop: los na kort indrukken
+// BOOT-knop: los na kort indrukken (in het Home Assistant-scherm: terug naar de klok)
 static bool hd_boot_click() {
   static bool was = false;
   static unsigned long t = 0;
@@ -902,6 +902,13 @@ static void hd_run() {
     hd_test();
     if (hdLast != 200) hd_draw();
   }
+  // geopend met lang aanraken: eerst de vinger los, anders telt het loslaten als tik op het menu
+  for (unsigned long up = millis(); millis() - up < 100; ) {
+    if (touchPanel.touched()) up = millis();
+    get_time();
+    delay(5);
+  }
+  hd_boot_click();                                             // BOOT-toestand bijwerken
   unsigned long lastTouch = millis(), lastBar = 0, nextFetch = 0;
   int lastMin = -1;
   while (true) {
@@ -959,10 +966,67 @@ static void hd_run() {
   Serial.println(F("hd: scherm dicht"));
 }
 
-// vanuit get_time(): BOOT-knop kort indrukken opent het scherm
+// ---------------------------------------------------------------- helderheid met de BOOT-knop
+
+// Net als "Licht" in het instellingenmenu: bovenin "Licht", daaronder een balk die meeloopt met de
+// helderheid (0-15). Eerste druk laat de balk zien, elke volgende druk = een stap lichter (na 15 weer 0),
+// vasthouden telt door. Na HELDER_SHOW_MS zonder drukken verdwijnt de balk, wordt de helderheid
+// opgeslagen en staat de klok er weer.
+static bool helderActive = false;
+
+static void helder_draw() {
+  cls();
+  const char text[] = "Licht";
+  for (byte i = 0; text[i]; i++) ht1632_putchar((i * 6) + 6, 0, text[i]);
+  levelbar(1, 8, brightness * 3, 6);                           // zelfde balk als in het instellingenmenu
+  ht1632_sendcmd(0, HT1632_CMD_PWM + brightness);               // meteen zien hoe licht het wordt
+  ht1632_sendcmd(1, HT1632_CMD_PWM + brightness);
+}
+
+static void helder_run() {
+  helderActive = true;
+  static byte saved[NUM_DISPLAYS * 96];                        // beeld van de klok, om terug te zetten
+  memcpy(saved, ht1632_shadowram, sizeof(saved));
+  byte before = brightness;
+  helder_draw();
+  unsigned long lastPress = millis(), nextStep = millis() + HELDER_REPEAT_FIRST_MS;
+  bool was = true;                                             // de eerste druk alleen de balk tonen
+  while (millis() - lastPress < HELDER_SHOW_MS) {
+    get_time();                                                // webpagina, MQTT, NTP blijven lopen
+    if (alarmOn) break;                                        // timer is om: de klok gaat voor
+    bool now = boot_button_pressed();
+    bool step = false;
+    if (now && !was) { step = true; nextStep = millis() + HELDER_REPEAT_FIRST_MS; }
+    else if (now && was && (long)(millis() - nextStep) >= 0) { step = true; nextStep = millis() + HELDER_REPEAT_MS; }
+    if (now) lastPress = millis();
+    was = now;
+    if (step) {
+      brightness = (brightness >= 15) ? 0 : brightness + 1;
+      helder_draw();
+    }
+    delay(10);
+  }
+  while (boot_button_pressed()) { get_time(); delay(10); }
+  memcpy(ht1632_shadowram, saved, sizeof(saved));              // klok terug zoals hij was
+  for (byte d = 0; d < NUM_DISPLAYS; d++)
+    for (byte i = 0; i < 96; i++) ht1632_senddata(d, i, ht1632_shadowram[96 * d + i] & 0x0F);
+  if (brightness != before) apply_brightness(brightness);      // opslaan (en PWM: rekening met slaapstand)
+  else { ht1632_sendcmd(0, HT1632_CMD_PWM + eff_brightness()); ht1632_sendcmd(1, HT1632_CMD_PWM + eff_brightness()); }
+  Serial.printf("helderheid: %d\n", brightness);
+  helderActive = false;
+}
+
+// vanuit get_time(): lang aanraken opent het Home Assistant-scherm, de BOOT-knop toont de helderheid.
+// Niet in een menu of tijdens de timer (touchDirect): daar doen de knoppen al iets.
 void hd_service() {
-  if (!hdReady || hdActive) return;
-  if (hd_boot_click()) hd_run();
+  if (!hdReady || hdActive || helderActive) return;
+  touch_side();                                                // houdt lang aanraken bij, ook als niemand een knop vraagt
+  if (touchLongReq) { touchLongReq = false; hd_run(); return; }
+  static bool bootWas = true;                                  // al ingedrukt bij het opstarten: eerst los
+  bool boot = boot_button_pressed();
+  bool press = boot && !bootWas;
+  bootWas = boot;
+  if (press && !touchDirect) helder_run();
 }
 
 #endif

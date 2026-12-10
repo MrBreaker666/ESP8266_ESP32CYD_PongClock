@@ -92,8 +92,11 @@ Voor de CYD heb je ook de bibliotheken **TFT_eSPI** en **XPT2046_Touchscreen** n
 [`hardware/cyd/User_Setup.h`](hardware/cyd/User_Setup.h) over de `User_Setup.h` van TFT_eSPI.
 
 Op de CYD verschilt dit:
-- linkerhelft van het scherm aanraken = knop A, rechterhelft = knop B
-- de BOOT-knop = A+B (fabrieksreset)
+- linkerhelft van het scherm kort aanraken = knop A, rechterhelft = knop B (telt bij het loslaten)
+- het scherm lang aanraken (0,8 s, waar dan ook) = Home Assistant-scherm (zie hieronder)
+- de BOOT-knop = helderheid: er verschijnt "Licht" met een balk, net als in het instellingenmenu. Elke volgende druk
+  is een stap lichter (na de hoogste weer de laagste), vasthouden telt door. Na 3 seconden is de klok terug.
+- in het startscherm is de BOOT-knop A+B (fabrieksreset)
 - lijst om de klok, een eigen tekst erboven en de LED-kleur, in te stellen onder Klok > Weergave
 - standaardnaam *Pong CYD*, adres `pongcyd.local`
 - MQTT-voorvoegsel `pongcyd_` + chip-id (de Wemos: `pongklok_`). Vanaf v15.69; kwam je van een oudere versie, dan
@@ -103,8 +106,9 @@ De verschillen zitten in `platform.h`, `cyd_display.h` en `config.h`.
 
 ### Home Assistant bedienen vanaf de CYD (v15.70)
 
-Druk kort op de **BOOT**-knop achterop: het scherm wisselt tussen de klok en een aanraakscherm met je Home Assistant-dashboards
-(lampen, schakelaars, thermostaat, gordijnen, scènes, alarm, media, sensoren en weer). Nog een keer drukken = terug naar de klok.
+Houd je vinger even (0,8 s) op het scherm: het wisselt van de klok naar een aanraakscherm met je Home Assistant-dashboards
+(lampen, schakelaars, thermostaat, gordijnen, scènes, alarm, media, sensoren en weer). Linksboven op **< Klok** tikken
+(of de BOOT-knop) = terug naar de klok. Tot v15.71 opende de BOOT-knop dit scherm.
 
 ![Home Assistant-scherm op de CYD](docs/images/ha-scherm.png)
 

@@ -133,6 +133,7 @@ public:
 };
 Button buttonA(PIN_BTN_A);
 Button buttonB(PIN_BTN_B);
+#define TOUCH_DIRECT()                   // alleen voor de touch van de CYD (cyd_display.h)
 #endif
 
 bool wifiSaved = false;                  // staan er WiFi-gegevens in flash?
@@ -222,7 +223,7 @@ void setup ()
   }
   cls();
 #if BOARD_CYD
-  hd_ready();                            // vanaf nu opent de BOOT-knop het Home Assistant-scherm
+  hd_ready();                            // vanaf nu: lang aanraken = Home Assistant-scherm, BOOT = helderheid
 #endif
 }
 
@@ -2253,6 +2254,7 @@ void button_delay(int wait) {
 //dislpay menu to change the clock mode
 void switch_mode() {
   Serial.println(F("switch_mode()"));
+  TOUCH_DIRECT();                        // CYD: touch meteen, geen lang aanraken in het menu
 
   // onthoud de modus waarin we zaten (voor terug na IP of Setup)
   old_mode = clock_mode;
@@ -2341,6 +2343,7 @@ void switch_mode() {
 
 //dislpay menu to change the clock settings
 void setup_menu() {
+  TOUCH_DIRECT();                        // CYD: knop B vasthouden telt door (Licht, Tijd)
 
   const char* set_modes[] = {
      "Terug", "Random", "24 uur", "Tijd", "Licht", "Zomertd", "WiFi", "Slaap", "Adres", "Knipper"}; 
@@ -2863,7 +2866,7 @@ void get_time()
   }
   net_service();               // webpagina en MQTT
 #if BOARD_CYD
-  hd_service();                // BOOT-knop: Home Assistant-scherm (hadash.ino)
+  hd_service();                // lang aanraken: Home Assistant-scherm, BOOT-knop: helderheid (hadash.ino)
 #endif
   yield();
 }

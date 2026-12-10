@@ -1077,7 +1077,7 @@ static void web_hd_fold() {
   if (!hd_url()[0] || !hd_has_token()) strlcpy(info, "niet ingesteld", sizeof(info));
   else snprintf(info, sizeof(info), "%d pagina's", hd_page_count());
   fold(F("hadash"), F("Home Assistant-scherm"), info);
-  out(F("<small>Druk kort op de <b>BOOT</b>-knop achterop de klok: het scherm wisselt tussen de klok en Home Assistant. "
+  out(F("<small>Houd je vinger even op het scherm van de klok: het wisselt naar Home Assistant. Linksboven op <b>&lt; Klok</b> tikken = terug. "
         "Tik op een tegel om te schakelen. Thermostaat, gordijnen, media, alarm en slot hebben een eigen scherm; "
         "een lamp ook, als je de tegel even vasthoudt (helderheid). Na 2 minuten zonder aanraken gaat de klok terug.</small>"));
   if (!hd_fs_ok()) out(F("<p class='m f'>De opslag werkt niet: kies bij het uploaden Partition Scheme \"Minimal SPIFFS\".</p>"));

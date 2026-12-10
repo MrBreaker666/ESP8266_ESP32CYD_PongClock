@@ -68,6 +68,7 @@ static void timer_text(const char *t, byte y) {
 // Neemt het scherm over tot de wekker gestopt of afgelopen is.
 // Tijdens het aftellen: knop vasthouden = stoppen.
 void timer_run() {
+  TOUCH_DIRECT();                     // CYD: vasthouden = stoppen, dus geen lang aanraken voor Home Assistant
   unsigned long alarmShown = 0;
   int drawnClock = -1;                // tijd in de bovenste regel
   long drawn = -1;                    // wat er nu op het scherm staat (-1 = opnieuw tekenen)
