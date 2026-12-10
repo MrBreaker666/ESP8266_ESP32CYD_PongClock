@@ -1102,6 +1102,11 @@ static void web_hd_fold() {
   out_esc(hd_pages_text().c_str());
   out(F("</textarea></label><small>Wil je een andere naam op de tegel dan die uit Home Assistant, zet die dan achter een | "
         "(bijvoorbeeld <b>light.tas_keuken_keuken_licht | Keuken</b>). Op een tegel passen 12 tekens; een langere naam wordt afgekapt. "
+        "<br><b>Knoppenpagina</b> (bijv. een afstandsbediening): een regel die met &gt; begint is een knop: "
+        "<b>&gt; Label | domein.dienst | entiteit | {data}</b>, eventueel met <b>|| domein.dienst | entiteit | {data}</b> voor lang indrukken. "
+        "Een regel met alleen <b>-</b> begint een nieuwe rij (hooguit 6 knoppen per rij, 8 rijen). Symbolen als label: [op] [neer] [links] [rechts] "
+        "[ok] [play] [vorige] [volgende] [aan]. Voorbeeld: <b>&gt; [op] | remote.send_command | remote.tv | {\"command\":\"DPAD_UP\"}</b>. "
+        "Dashboards ophalen neemt knoppen met een actie (call-service) zelf over.<br>"
         "Hooguit 10 pagina's met elk 24 entiteiten. Werkt met: light, switch, input_boolean, fan, "
         "climate, cover, scene, script, button, alarm_control_panel, lock, media_player, vacuum (bedienen) en sensor, "
         "binary_sensor, weather, camera, person (alleen tonen). Camerabeeld kan het scherm niet laten zien.</small>"));
@@ -1109,6 +1114,11 @@ static void web_hd_fold() {
   out(F("<script>(function(){var d=document,b=d.getElementById('haf'),s=d.getElementById('has');if(!b)return;"
         "var RE=/^(light|switch|input_boolean|fan|climate|cover|scene|script|button|input_button|alarm_control_panel|lock|"
         "media_player|vacuum|humidifier|siren|sensor|binary_sensor|weather|camera|person|device_tracker)\\.[a-z0-9_]+$/;"
+        R"JS(var A=d.getElementById('hap');if(A&&A.form)A.form.onsubmit=function(e){var f=A.form;if(!A.name)return true;e.preventDefault();)JS"
+        R"JS(if(A.value.length>)JS" "12000" R"JS(){s.textContent='De lijst is te lang ('+A.value.length+' tekens, hooguit 12000). Haal regels weg.';return false})JS"
+        R"JS(s.textContent='Opslaan...';fetch('/hapages?t='+encodeURIComponent(f.elements.t.value),{method:'POST',)JS"
+        R"JS(headers:{'Content-Type':'text/plain;charset=utf-8'},body:A.value}).then(function(r){if(!r.ok)throw r.status;)JS"
+        R"JS(A.removeAttribute('name');f.submit()}).catch(function(x){s.textContent='Pagina\'s opslaan mislukt ('+x+'). Probeer opnieuw.'});return false};)JS"
         "b.onclick=function(){var f=b.form||d.querySelector('form[action^=\"/hadash\"]'),u=f.elements.hu.value.trim().replace(/\\/+$/,''),"
         "t=f.elements.ht.value.trim();if(!/^https?:\\/\\//.test(u))u='http://'+u;s.textContent='Verbinden met '+u+' ...';"
         "(t?Promise.resolve(t):fetch('/hatoken').then(function(r){return r.text()})).then(function(k){go(u,k)})};"
@@ -1122,13 +1132,38 @@ static void web_hd_fold() {
         "L=(m.result||[]).filter(function(x){return x.show_in_sidebar!==false});n=L.length;"
         "if(!n){s.textContent='Geen dashboards gevonden.';w.close();return}"
         "L.forEach(function(x,i){w.send(JSON.stringify({id:i+2,type:'lovelace/config',url_path:x.url_path}))})}"
-        "else if(m.type=='result'){var x=L[m.id-2];if(x){x.e=m.success?ents(m.result):[];x.f=!m.success}if(--n==0){w.close();fill()}}};"
+        "else if(m.type=='result'){var x=L[m.id-2];if(x){x.e=m.success?ents(m.result):[];x.k=m.success?keys(m.result):[];x.f=!m.success}if(--n==0){w.close();fill()}}};"
         "function ents(c){var r=[],z={};(function walk(o){if(typeof o=='string'){if(RE.test(o)&&!z[o]){z[o]=1;r.push(o)}}"
-        "else if(o&&typeof o=='object'){if(typeof o.entity=='string'&&typeof o.name=='string'&&o.name.trim()&&RE.test(o.entity)&&!z[o.entity]){"
+        "else if(o&&typeof o=='object'){if(isKey(o))return;if(typeof o.entity=='string'&&typeof o.name=='string'&&o.name.trim()&&RE.test(o.entity)&&!z[o.entity]){"
         "z[o.entity]=1;r.push(o.entity+' | '+o.name.trim().replace(/[|\\s]+/g,' '))}for(var q in o)walk(o[q])}})(c);return r}"
-        "function fill(){var t='',c=0,sk=[];L.forEach(function(x){if(!x.e.length){sk.push(x.title);return}if(c>=10){sk.push(x.title);return}c++;"
-        "t+='# '+x.title+'\\n'+x.e.slice(0,24).join('\\n')+'\\n\\n'});d.getElementById('hap').value=t.trim();"
-        "s.textContent=c+' dashboards opgehaald. Kijk de lijst na (volgorde, overbodige regels weg) en klik op Opslaan.'+"
+        R"JS(function act(a){if(!a||!/^(call-service|perform-action)$/.test(a.action))return null;var s=a.service||a.perform_action;if(!s)return null;)JS"
+        R"JS(var d=JSON.parse(JSON.stringify(a.data||a.service_data||{})),t=a.target||{},e=t.entity_id||d.entity_id||'';delete d.entity_id;delete d.hold_action;delete d.tap_action;)JS"
+        R"JS(if(Array.isArray(e))e=e[0];var j=JSON.stringify(d);return s+' | '+e+(j=='{}'?'':' | '+j)})JS"
+        R"JS(function isKey(o){return o&&o.type=='button'&&!o.entity&&act(o.tap_action)})JS"
+        R"JS(var CM={DPAD_UP:'[op]',DPAD_DOWN:'[neer]',DPAD_LEFT:'[links]',DPAD_RIGHT:'[rechts]',DPAD_CENTER:'[ok]',BACK:'Terug',HOME:'Home',)JS"
+        R"JS(MEDIA_PLAY_PAUSE:'[play]',MEDIA_PREVIOUS:'[vorige]',MEDIA_NEXT:'[volgende]',MEDIA_REWIND:'<<',MEDIA_FAST_FORWARD:'>>',MEDIA_STOP:'Stop',)JS"
+        R"JS(Mute:'Stil',VolumeDown:'Vol-',VolumeUp:'Vol+',Source:'Bron',PowerToggle:'[aan]',ChannelUp:'K+',ChannelDown:'K-',Ambilight:'Ambi',)JS"
+        R"JS(VOLUME_UP:'Vol+',VOLUME_DOWN:'Vol-',VOLUME_MUTE:'Stil',POWER:'[aan]',MENU:'Menu',CHANNEL_UP:'K+',CHANNEL_DOWN:'K-'},)JS"
+        R"JS(IM={'arrow-up-bold':'[op]','arrow-down-bold':'[neer]','arrow-left-bold':'[links]','arrow-right-bold':'[rechts]','chevron-up':'[op]',)JS"
+        R"JS('chevron-down':'[neer]','chevron-left':'[links]','chevron-right':'[rechts]',circle:'[ok]','play-pause':'[play]',play:'[play]',)JS"
+        R"JS('skip-previous':'[vorige]','skip-next':'[volgende]',power:'[aan]','volume-off':'Stil','volume-mute':'Stil','volume-high':'Vol+',)JS"
+        R"JS('volume-plus':'Vol+','volume-medium':'Vol-','volume-minus':'Vol-',home:'Home','home-outline':'Home','import':'Bron',)JS"
+        R"JS('arrow-collapse-up':'K+','arrow-collapse-down':'K-',youtube:'YouTube',netflix:'Netflix','television-ambient-light':'Ambi'};)JS"
+        R"JS(function lab(b){var a=b.tap_action,dd=a.data||a.service_data||{},c=dd.command,ic=(b.icon||'').replace(/^.*:/,'');)JS"
+        R"JS(if(b.name)return String(b.name);if(Array.isArray(c))c=c[0];if(c&&CM[c])return CM[c];if(IM[ic])return IM[ic];)JS"
+        R"JS(if(c)return String(c).slice(0,10);if(ic)return ic.charAt(0).toUpperCase()+ic.slice(1,8);)JS"
+        R"JS(return(a.service||a.perform_action||'?').replace(/^.*\./,'').slice(0,10)})JS"
+        R"JS(function keys(c){var R=[];(function walk(o){if(!o||typeof o!='object')return;)JS"
+        R"JS(if((o.type=='grid'||o.type=='horizontal-stack')&&Array.isArray(o.cards)&&o.cards.some(isKey)){)JS"
+        R"JS(var n=o.type=='grid'?(o.columns||3):o.cards.length,row=[];o.cards.forEach(function(b){if(!isKey(b))return;var h=act(b.hold_action);)JS"
+        R"JS(row.push('> '+lab(b).replace(/[|>]/g,' ')+' | '+act(b.tap_action)+(h?' || '+h:''));if(row.length>=n){R.push(row);row=[]}});)JS"
+        R"JS(if(row.length)R.push(row);return}for(var q in o)walk(o[q])})(c);return R})JS"
+        R"JS(function fill(){var t='',c=0,sk=[];L.forEach(function(x){var k=x.k||[];if(!x.e.length&&!k.length){sk.push(x.title);return})JS"
+        R"JS(if(x.e.length){if(c>=10)sk.push(x.title);else{c++;t+='# '+x.title+'\n'+x.e.slice(0,24).join('\n')+'\n\n'}})JS"
+        R"JS(for(var i=0;i<k.length;i+=8){if(c>=10){sk.push(x.title+' knoppen');break}c++;)JS"
+        R"JS(t+='# '+x.title+(x.e.length?' knoppen':'')+(i?' '+(i/8+1):'')+'\n'+k.slice(i,i+8).map(function(r){return r.join('\n')}).join('\n-\n')+'\n\n'}});)JS"
+        "d.getElementById('hap').value=t.trim();"
+        "s.textContent=c+' pagina\\'s gemaakt. Kijk de lijst na (volgorde, overbodige regels weg) en klik op Opslaan.'+"
         "(sk.length?' Overgeslagen (leeg, automatisch of te veel): '+sk.join(', '):'')}}})()</script>"));
   fold_end();
 }
@@ -1136,12 +1171,25 @@ static void web_hd_fold() {
 static void post_hadash() {
   if (!web_guard(true)) return;
   int to = web.hasArg("hto") ? web.arg("hto").toInt() : hd_timeout();
-  hd_save(web.arg("hu").c_str(), web.arg("ht").c_str(), web.hasArg("hw"), web.arg("hp"), to);
+  // De pagina's stuurt de browser eerst los naar /hapages (zie het script). Alleen zonder JavaScript zitten ze
+  // nog in dit formulier: dan kost een lange lijst (url-gecodeerd tot 3x zo groot) te veel geheugen.
+  String pages;
+  bool withPages = web.hasArg("hp");
+  if (withPages) pages = web.arg("hp");
+  hd_save(web.arg("hu").c_str(), web.arg("ht").c_str(), web.hasArg("hw"), withPages ? &pages : nullptr, to);
   int code = hd_test();
   char loc[32];
   snprintf(loc, sizeof(loc), "/?ha=%d#hadash", code);
   web.sendHeader(F("Location"), loc);
   web.send_P(303, PSTR("text/plain"), PSTR(""));
+}
+
+// de pagina's als platte tekst (POST /hapages?t=..., Content-Type text/plain), vlak voor het formulier
+static void handle_hapages() {
+  if (!web_guard(true)) return;
+  if (!web.hasArg("plain")) { web.send(400, F("text/plain"), F("geen tekst ontvangen")); return; }
+  bool ok = hd_save_pages(web.arg("plain"));
+  web.send(ok ? 200 : 500, F("text/plain"), ok ? F("ok") : F("opslaan mislukt"));
 }
 
 // het opgeslagen token, voor de knop "Dashboards ophalen" (alleen na inloggen)
@@ -1184,6 +1232,7 @@ void web_begin() {
 #if BOARD_CYD
     web.on("/hadash", HTTP_POST, post_hadash);
     web.on("/hatoken", HTTP_GET, handle_hatoken);
+    web.on("/hapages", HTTP_POST, handle_hapages);
 #endif
   }
   web.begin();

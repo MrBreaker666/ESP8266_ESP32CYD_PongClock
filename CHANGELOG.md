@@ -3,6 +3,31 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.76 (alleen CYD)
+
+- **Fix: na "Opslaan en verbinding testen" was de lijst met pagina's leeg** (en zei de CYD "Nog niet ingesteld"), terwijl de verbindingstest wel lukte. Waarschijnlijke oorzaak (niet op hardware nagemeten): de lijst ging mee in het formulier en werd daarvoor url-gecodeerd. Met de JSON van knoppen wordt de tekst dan zo'n 3 keer zo groot, en de webserver van de ESP32 maakt er bij het uitpakken nog een paar kopieën van. Daar was niet genoeg aaneengesloten geheugen voor, en dan kwam de lijst leeg aan en werd een lege lijst opgeslagen.
+- Nu stuurt de browser de lijst eerst los als platte tekst (`/hapages`) en daarna de rest van het formulier. Lukt het opslaan van de lijst niet, dan zie je een melding en blijft de oude lijst staan. Zonder JavaScript werkt het formulier nog zoals vroeger.
+- Is de lijst langer dan 12000 tekens, dan meldt de pagina dat voor het opslaan.
+- De seriële log toont bij opslaan hoeveel tekens en pagina's er zijn opgeslagen en hoeveel geheugen er vrij is.
+
+## Nieuw in v15.75 (alleen CYD)
+
+- Knoppenpagina: **grotere knoppen met meer ruimte ertussen** als er weinig rijen zijn (vanaf ongeveer 40 pixels per rij 10 pixels tussenruimte), zodat je minder snel naast een knop tikt. Tikken in de ruimte tussen knoppen doet niets. Tekst op een knop wordt zo groot als past, symbolen ook iets groter.
+- `> .` is een lege plek, om knoppen netjes te schikken (bijvoorbeeld de pijl omlaag midden onder de OK-knop).
+- **Bladeren tussen knoppenpagina's:** staan er meer knoppenpagina's direct na elkaar in de lijst, dan staat rechtsboven `1/2 >`; tikken gaat naar de volgende. Zo verdeel je een afstandsbediening over twee pagina's (met twee `#`-regels).
+- Dashboards ophalen weet niet hoe jij de knoppen wilt verdelen: het zet alle knoppen van een dashboard op een pagina (tot 8 rijen). Verdeel ze daarna zelf met een extra `# Titel`-regel.
+- **Niet getest op echte hardware.**
+
+## Nieuw in v15.74 (alleen CYD)
+
+- **Knoppenpagina op het Home Assistant-scherm**, bijvoorbeeld voor een afstandsbediening: een pagina met rijen knoppen, waarbij elke knop een eigen actie (dienst) in Home Assistant aanroept, en desgewenst een andere actie bij lang indrukken.
+- Instellen in dezelfde lijst met pagina's (webpagina, Systeem > Home Assistant-scherm), een regel per knop: `> Label | domein.dienst | entiteit | {data}`, eventueel gevolgd door `|| domein.dienst | entiteit | {data}` voor lang indrukken. Een regel met alleen `-` begint een nieuwe rij. Hooguit 6 knoppen per rij, 8 rijen per pagina en 96 knoppen in totaal.
+- Symbolen als label: `[op]` `[neer]` `[links]` `[rechts]` `[ok]` `[play]` `[vorige]` `[volgende]` `[aan]`. Andere labels zijn tekst; past die niet, dan wordt ze kleiner. Iconen uit Home Assistant (mdi) kan de klok niet tonen.
+- **Dashboards ophalen** neemt knoppen met een actie (`call-service` of `perform-action`) uit rasters en horizontale stapels zelf over als knoppenpagina, met een passend label (bijv. DPAD_UP wordt `[op]`, VolumeUp `Vol+`, mdi:netflix `Netflix`).
+- Een fout van Home Assistant bij een knop staat in rood in de titelbalk.
+- Op een knoppenpagina staan alleen de knoppen; entiteiten op dezelfde pagina worden niet getoond. De lijst mag nu 12000 tekens lang zijn (was 6000).
+- **Niet getest op echte hardware of een echte Home Assistant.** Gecompileerd voor CYD en Wemos; het ophalen is getest met een nagebootste Home Assistant en het schermontwerp op de pc nagebootst.
+
 ## Nieuw in v15.73 (alleen CYD)
 
 - **Time-out voor het Home Assistant-scherm:** raak je het scherm niet aan, dan gaat het na een instelbare tijd vanzelf terug naar de klok. Standaard 10 seconden (was vast 2 minuten). In te stellen op de webpagina onder **Systeem > Home Assistant-scherm > Time-out** (in seconden, tot 3600). **0 = uit**: het scherm blijft open tot je op "< Klok" tikt of de BOOT-knop indrukt.
