@@ -198,8 +198,20 @@ int hd_timeout() { return hdTimeout; }
 int hd_entity_count() { return hdIdCount; }
 bool hd_fs_ok() { return hdFs; }
 
-// opslaan vanaf de webpagina; token leeg = oude houden
-bool hd_save(const char *url, const char *token, bool clearToken, const String &pages, int timeoutS) {
+// pagina's opslaan (de webpagina stuurt ze los, als platte tekst: zie handle_hapages() in web.ino)
+bool hd_save_pages(const String &pages) {
+  String p = pages;
+  p.replace("\r", "");
+  if (p.length() > HD_TEXT_MAX) p.remove(HD_TEXT_MAX);
+  bool ok = hd_write_file(HD_PAGES_FILE, p);
+  hd_parse_pages(p);
+  Serial.printf("hd: pagina's opgeslagen (%u tekens, %s), %d pagina's, heap %u\n", p.length(), ok ? "ok" : "MISLUKT",
+                hdPageCount, ESP.getFreeHeap());
+  return ok;
+}
+
+// opslaan vanaf de webpagina; token leeg = oude houden; pages nullptr = pagina's niet veranderen
+bool hd_save(const char *url, const char *token, bool clearToken, const String *pages, int timeoutS) {
   hdTimeout = constrain(timeoutS, 0, HD_TIMEOUT_MAX_S);
   String u = url;
   u.trim();
@@ -208,12 +220,8 @@ bool hd_save(const char *url, const char *token, bool clearToken, const String &
   strlcpy(hdUrl, u.c_str(), sizeof(hdUrl));
   if (clearToken) hdToken[0] = 0;
   else if (token && token[0]) strlcpy(hdToken, token, sizeof(hdToken));
-  String p = pages;
-  p.replace("\r", "");
-  if (p.length() > HD_TEXT_MAX) p.remove(HD_TEXT_MAX);
   bool ok = hd_write_file(HD_CONN_FILE, String(hdUrl) + "\n" + hdToken + "\n" + hdTimeout + "\n");
-  ok = hd_write_file(HD_PAGES_FILE, p) && ok;
-  hd_parse_pages(p);
+  if (pages) ok = hd_save_pages(*pages) && ok;
   return ok;
 }
 

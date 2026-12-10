@@ -3,6 +3,13 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.76 (alleen CYD)
+
+- **Fix: na "Opslaan en verbinding testen" was de lijst met pagina's leeg** (en zei de CYD "Nog niet ingesteld"), terwijl de verbindingstest wel lukte. Waarschijnlijke oorzaak (niet op hardware nagemeten): de lijst ging mee in het formulier en werd daarvoor url-gecodeerd. Met de JSON van knoppen wordt de tekst dan zo'n 3 keer zo groot, en de webserver van de ESP32 maakt er bij het uitpakken nog een paar kopieën van. Daar was niet genoeg aaneengesloten geheugen voor, en dan kwam de lijst leeg aan en werd een lege lijst opgeslagen.
+- Nu stuurt de browser de lijst eerst los als platte tekst (`/hapages`) en daarna de rest van het formulier. Lukt het opslaan van de lijst niet, dan zie je een melding en blijft de oude lijst staan. Zonder JavaScript werkt het formulier nog zoals vroeger.
+- Is de lijst langer dan 12000 tekens, dan meldt de pagina dat voor het opslaan.
+- De seriële log toont bij opslaan hoeveel tekens en pagina's er zijn opgeslagen en hoeveel geheugen er vrij is.
+
 ## Nieuw in v15.75 (alleen CYD)
 
 - Knoppenpagina: **grotere knoppen met meer ruimte ertussen** als er weinig rijen zijn (vanaf ongeveer 40 pixels per rij 10 pixels tussenruimte), zodat je minder snel naast een knop tikt. Tikken in de ruimte tussen knoppen doet niets. Tekst op een knop wordt zo groot als past, symbolen ook iets groter.

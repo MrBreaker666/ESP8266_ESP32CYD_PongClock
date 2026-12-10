@@ -1114,6 +1114,11 @@ static void web_hd_fold() {
   out(F("<script>(function(){var d=document,b=d.getElementById('haf'),s=d.getElementById('has');if(!b)return;"
         "var RE=/^(light|switch|input_boolean|fan|climate|cover|scene|script|button|input_button|alarm_control_panel|lock|"
         "media_player|vacuum|humidifier|siren|sensor|binary_sensor|weather|camera|person|device_tracker)\\.[a-z0-9_]+$/;"
+        R"JS(var A=d.getElementById('hap');if(A&&A.form)A.form.onsubmit=function(e){var f=A.form;if(!A.name)return true;e.preventDefault();)JS"
+        R"JS(if(A.value.length>)JS" "12000" R"JS(){s.textContent='De lijst is te lang ('+A.value.length+' tekens, hooguit 12000). Haal regels weg.';return false})JS"
+        R"JS(s.textContent='Opslaan...';fetch('/hapages?t='+encodeURIComponent(f.elements.t.value),{method:'POST',)JS"
+        R"JS(headers:{'Content-Type':'text/plain;charset=utf-8'},body:A.value}).then(function(r){if(!r.ok)throw r.status;)JS"
+        R"JS(A.removeAttribute('name');f.submit()}).catch(function(x){s.textContent='Pagina\'s opslaan mislukt ('+x+'). Probeer opnieuw.'});return false};)JS"
         "b.onclick=function(){var f=b.form||d.querySelector('form[action^=\"/hadash\"]'),u=f.elements.hu.value.trim().replace(/\\/+$/,''),"
         "t=f.elements.ht.value.trim();if(!/^https?:\\/\\//.test(u))u='http://'+u;s.textContent='Verbinden met '+u+' ...';"
         "(t?Promise.resolve(t):fetch('/hatoken').then(function(r){return r.text()})).then(function(k){go(u,k)})};"
@@ -1166,12 +1171,25 @@ static void web_hd_fold() {
 static void post_hadash() {
   if (!web_guard(true)) return;
   int to = web.hasArg("hto") ? web.arg("hto").toInt() : hd_timeout();
-  hd_save(web.arg("hu").c_str(), web.arg("ht").c_str(), web.hasArg("hw"), web.arg("hp"), to);
+  // De pagina's stuurt de browser eerst los naar /hapages (zie het script). Alleen zonder JavaScript zitten ze
+  // nog in dit formulier: dan kost een lange lijst (url-gecodeerd tot 3x zo groot) te veel geheugen.
+  String pages;
+  bool withPages = web.hasArg("hp");
+  if (withPages) pages = web.arg("hp");
+  hd_save(web.arg("hu").c_str(), web.arg("ht").c_str(), web.hasArg("hw"), withPages ? &pages : nullptr, to);
   int code = hd_test();
   char loc[32];
   snprintf(loc, sizeof(loc), "/?ha=%d#hadash", code);
   web.sendHeader(F("Location"), loc);
   web.send_P(303, PSTR("text/plain"), PSTR(""));
+}
+
+// de pagina's als platte tekst (POST /hapages?t=..., Content-Type text/plain), vlak voor het formulier
+static void handle_hapages() {
+  if (!web_guard(true)) return;
+  if (!web.hasArg("plain")) { web.send(400, F("text/plain"), F("geen tekst ontvangen")); return; }
+  bool ok = hd_save_pages(web.arg("plain"));
+  web.send(ok ? 200 : 500, F("text/plain"), ok ? F("ok") : F("opslaan mislukt"));
 }
 
 // het opgeslagen token, voor de knop "Dashboards ophalen" (alleen na inloggen)
@@ -1214,6 +1232,7 @@ void web_begin() {
 #if BOARD_CYD
     web.on("/hadash", HTTP_POST, post_hadash);
     web.on("/hatoken", HTTP_GET, handle_hatoken);
+    web.on("/hapages", HTTP_POST, handle_hapages);
 #endif
   }
   web.begin();
