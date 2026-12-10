@@ -1,7 +1,7 @@
 // ---- Instellingen voor de Pong Clock: ESP8266 (Wemos D1 mini) en ESP32 (CYD) ----
 
 // Versie op het opstartscherm en in de Serial-log (max. 11 tekens)
-#define FW_NUMBER     "v15.72"               // staat ook achter de naam op de webpagina
+#define FW_NUMBER     "v15.73"               // staat ook achter de naam op de webpagina
 #if defined(ESP32)
 #define FW_VERSION    "CYD " FW_NUMBER
 #else
@@ -83,7 +83,8 @@
 #define HD_TOUCH_Y_MAX   3800
 #define HD_TOUCH_FLIP_Y  0       // 1 = boven en onder omgedraaid
 #define HD_LONG_MS       700     // zo lang vasthouden = lang indrukken (lamp: helderheid)
-#define HD_IDLE_MS       120000UL  // zo lang niets aangeraakt: terug naar de klok
+#define HD_TIMEOUT_DEFAULT_S 10  // standaard time-out: zo veel seconden niets aangeraakt = terug naar de klok
+#define HD_TIMEOUT_MAX_S 3600    // hoogste time-out op de webpagina (0 = uit)
 #define HD_POLL_MS       4000UL  // zo vaak de toestand van de zichtbare entiteiten ophalen
 #define HD_CONNECT_MS    1500    // time-out verbinden met Home Assistant (ms)
 #define HD_TIMEOUT_MS    2500    // time-out op een antwoord (ms)

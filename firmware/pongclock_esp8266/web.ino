@@ -1079,7 +1079,7 @@ static void web_hd_fold() {
   fold(F("hadash"), F("Home Assistant-scherm"), info);
   out(F("<small>Houd je vinger even op het scherm van de klok: het wisselt naar Home Assistant. Linksboven op <b>&lt; Klok</b> tikken = terug. "
         "Tik op een tegel om te schakelen. Thermostaat, gordijnen, media, alarm en slot hebben een eigen scherm; "
-        "een lamp ook, als je de tegel even vasthoudt (helderheid). Na 2 minuten zonder aanraken gaat de klok terug.</small>"));
+        "een lamp ook, als je de tegel even vasthoudt (helderheid). Na de time-out hieronder zonder aanraken gaat de klok terug.</small>"));
   if (!hd_fs_ok()) out(F("<p class='m f'>De opslag werkt niet: kies bij het uploaden Partition Scheme \"Minimal SPIFFS\".</p>"));
   form_open(F("hadash"));
   text_field(F("Adres van Home Assistant"), F("hu"), hd_url(), HD_URL_MAX - 1, F("text"));
@@ -1087,6 +1087,12 @@ static void web_hd_fold() {
   text_field(hd_has_token() ? F("Token (leeg = ongewijzigd)") : F("Token"), F("ht"), "", HD_TOKEN_MAX - 1, F("password"));
   out(F("<small>In Home Assistant: klik linksonder op je naam > Beveiliging > Langlevende toegangstokens > Token aanmaken.</small>"));
   check_field(F("Opgeslagen token wissen"), F("hw"), false);
+  {
+    char v[8];
+    snprintf(v, sizeof(v), "%d", hd_timeout());
+    text_field(F("Time-out (seconden, 0 = uit)"), F("hto"), v, 4, F("number"));
+    out(F("<small>Zo lang niets aangeraakt: het scherm gaat terug naar de klok. 0 = nooit vanzelf terug.</small>"));
+  }
   out(F("<button type='button' id='haf' class='g'>Dashboards ophalen uit Home Assistant</button><small id='has'></small>"
         "<label class='r v'><span>Pagina's (# Titel, daaronder een entiteit per regel; eigen naam: entiteit | Naam)</span>"
         "<textarea name='hp' id='hap' rows='12' maxlength='" ));
@@ -1129,7 +1135,8 @@ static void web_hd_fold() {
 
 static void post_hadash() {
   if (!web_guard(true)) return;
-  hd_save(web.arg("hu").c_str(), web.arg("ht").c_str(), web.hasArg("hw"), web.arg("hp"));
+  int to = web.hasArg("hto") ? web.arg("hto").toInt() : hd_timeout();
+  hd_save(web.arg("hu").c_str(), web.arg("ht").c_str(), web.hasArg("hw"), web.arg("hp"), to);
   int code = hd_test();
   char loc[32];
   snprintf(loc, sizeof(loc), "/?ha=%d#hadash", code);

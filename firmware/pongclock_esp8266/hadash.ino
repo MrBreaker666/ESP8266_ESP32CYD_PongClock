@@ -29,6 +29,7 @@ static bool hdFs = false;                  // LittleFS gestart
 static bool hdReady = false;               // setup() is klaar: lang aanraken opent nu het scherm
 static char hdUrl[HD_URL_MAX];             // bijv. http://192.168.1.10:8123 (zonder / aan het eind)
 static char hdToken[HD_TOKEN_MAX];
+static uint16_t hdTimeout = HD_TIMEOUT_DEFAULT_S;  // zo veel seconden niets aangeraakt: terug naar de klok (0 = nooit)
 static char *hdBuf = nullptr;              // pagina-tekst, in stukjes geknipt
 static HdPage hdPages[HD_PAGES_MAX];
 static byte hdPageCount = 0;
@@ -106,7 +107,11 @@ static void hd_load() {
   String c = hd_read_file(HD_CONN_FILE);
   int nl = c.indexOf('\n');
   String u = nl < 0 ? c : c.substring(0, nl), t = nl < 0 ? String() : c.substring(nl + 1);
-  u.trim(); t.trim();
+  int nl2 = t.indexOf('\n');                    // derde regel: time-out in seconden (ontbreekt: standaard)
+  String to = nl2 < 0 ? String() : t.substring(nl2 + 1);
+  if (nl2 >= 0) t.remove(nl2);
+  u.trim(); t.trim(); to.trim();
+  hdTimeout = to.length() ? constrain(to.toInt(), 0, HD_TIMEOUT_MAX_S) : HD_TIMEOUT_DEFAULT_S;
   strlcpy(hdUrl, u.c_str(), sizeof(hdUrl));
   strlcpy(hdToken, t.c_str(), sizeof(hdToken));
   hd_parse_pages(hd_read_file(HD_PAGES_FILE));
@@ -135,11 +140,13 @@ const char *hd_token() { return hdToken; }
 bool hd_has_token() { return hdToken[0] != 0; }
 String hd_pages_text() { return hd_read_file(HD_PAGES_FILE); }
 int hd_page_count() { return hdPageCount; }
+int hd_timeout() { return hdTimeout; }
 int hd_entity_count() { return hdIdCount; }
 bool hd_fs_ok() { return hdFs; }
 
 // opslaan vanaf de webpagina; token leeg = oude houden
-bool hd_save(const char *url, const char *token, bool clearToken, const String &pages) {
+bool hd_save(const char *url, const char *token, bool clearToken, const String &pages, int timeoutS) {
+  hdTimeout = constrain(timeoutS, 0, HD_TIMEOUT_MAX_S);
   String u = url;
   u.trim();
   while (u.endsWith("/")) u.remove(u.length() - 1);
@@ -150,7 +157,7 @@ bool hd_save(const char *url, const char *token, bool clearToken, const String &
   String p = pages;
   p.replace("\r", "");
   if (p.length() > HD_TEXT_MAX) p.remove(HD_TEXT_MAX);
-  bool ok = hd_write_file(HD_CONN_FILE, String(hdUrl) + "\n" + hdToken + "\n");
+  bool ok = hd_write_file(HD_CONN_FILE, String(hdUrl) + "\n" + hdToken + "\n" + hdTimeout + "\n");
   ok = hd_write_file(HD_PAGES_FILE, p) && ok;
   hd_parse_pages(p);
   return ok;
@@ -921,7 +928,7 @@ static void hd_run() {
       lastTouch = millis();
       if (!hd_handle_touch(ev, x, y)) break;
     }
-    if (millis() - lastTouch > HD_IDLE_MS) break;
+    if (hdTimeout && millis() - lastTouch > hdTimeout * 1000UL) break;   // time-out (0 = uit)
     // tijd in de balk van het menu
     if (hdScreen == HD_MENU && millis() - lastBar > 1000) {
       lastBar = millis();
