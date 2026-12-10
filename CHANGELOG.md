@@ -3,6 +3,11 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.79 (alleen CYD)
+
+- **Fix: met een lege lijst met pagina's deed "Opslaan en verbinding testen" niets** (sinds v15.76). Een lege lijst gaat nu gewoon met het formulier mee: adres, token en time-out worden opgeslagen, de lijst wordt leeggemaakt en de verbinding wordt getest. Komt er bij `/hapages` toch geen tekst aan, dan geldt dat als een lege lijst in plaats van een fout.
+- **Niet getest op echte hardware.**
+
 ## Nieuw in v15.78 (alleen CYD)
 
 - **Fix: "Opslaan en verbinding testen" leek niets te doen.** Was de lijst met pagina's langer dan 12000 tekens (bijvoorbeeld na Dashboards ophalen, of doordat de browser bij verversen de vorige inhoud van het tekstvak terugzette), dan weigerde de pagina op te slaan, maar de melding stond bovenaan bij "Dashboards ophalen" en niet bij de knop. Nu:

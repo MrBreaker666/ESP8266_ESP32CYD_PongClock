@@ -1128,6 +1128,7 @@ static void web_hd_fold() {
         R"JS(function say(t,bad){if(!V)return;V.textContent=t;V.style.color=bad?'#f66':'';V.scrollIntoView({block:'center'})})JS"
         R"JS(if(A&&A.form)A.form.onsubmit=function(e){var f=A.form;if(!A.name)return true;e.preventDefault();)JS"
         R"JS(var n=bytes(A.value);if(n>MX){say('Niet opgeslagen: de lijst is te lang ('+n+' tekens, hooguit '+MX+'). Haal regels weg of gebruik de korte vorm.',1);return false})JS"
+        R"JS(if(!A.value.trim()){A.value='';say('Opslaan (lege lijst)...');f.submit();return false})JS"
         R"JS(say('Opslaan...');fetch('/hapages?t='+encodeURIComponent(f.elements.t.value),{method:'POST',)JS"
         R"JS(headers:{'Content-Type':'text/plain;charset=utf-8'},body:A.value}).then(function(r){if(!r.ok)return r.text().then(function(x){throw r.status+' '+x});)JS"
         R"JS(say('Pagina\'s opgeslagen, nu de rest en de verbinding testen...');A.removeAttribute('name');f.submit()}))JS"
@@ -1209,8 +1210,7 @@ static void post_hadash() {
 // de pagina's als platte tekst (POST /hapages?t=..., Content-Type text/plain), vlak voor het formulier
 static void handle_hapages() {
   if (!web_guard(true)) return;
-  if (!web.hasArg("plain")) { web.send(400, F("text/plain"), F("geen tekst ontvangen")); return; }
-  String text = web.arg("plain");
+  String text = web.hasArg("plain") ? web.arg("plain") : String();   // lege lijst: geen tekst, ook goed
   bool ok = hd_save_pages(text);
   if (!ok && !hd_fs_ok()) { web.send(500, F("text/plain"), F("de opslag werkt niet (Partition Scheme: Minimal SPIFFS?)")); return; }
   web.send(ok ? 200 : 500, F("text/plain"), ok ? F("ok") : F("opslaan mislukt"));
