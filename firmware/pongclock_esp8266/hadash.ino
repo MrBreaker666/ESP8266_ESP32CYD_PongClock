@@ -969,9 +969,9 @@ static void hd_run() {
 // ---------------------------------------------------------------- helderheid met de BOOT-knop
 
 // Net als "Licht" in het instellingenmenu: bovenin "Licht", daaronder een balk die meeloopt met de
-// helderheid (0-15). Eerste druk laat de balk zien, elke volgende druk = een stap lichter (na 15 weer 0),
-// vasthouden telt door. Na HELDER_SHOW_MS zonder drukken verdwijnt de balk, wordt de helderheid
-// opgeslagen en staat de klok er weer.
+// helderheid (0-15). Zolang je de BOOT-knop vasthoudt loopt de helderheid van laag naar hoog (na 15 weer
+// vanaf 0); laat je los, dan blijft hij op die stand staan. Even later (HELDER_SHOW_MS) verdwijnt de balk,
+// wordt de helderheid opgeslagen en staat de klok er weer.
 static bool helderActive = false;
 
 static void helder_draw() {
@@ -988,25 +988,25 @@ static void helder_run() {
   static byte saved[NUM_DISPLAYS * 96];                        // beeld van de klok, om terug te zetten
   memcpy(saved, ht1632_shadowram, sizeof(saved));
   byte before = brightness;
+  brightness = 0;                                              // van laag naar hoog
   helder_draw();
-  unsigned long lastPress = millis(), nextStep = millis() + HELDER_REPEAT_FIRST_MS;
-  bool was = true;                                             // de eerste druk alleen de balk tonen
-  while (millis() - lastPress < HELDER_SHOW_MS) {
+  unsigned long nextStep = millis() + HELDER_STEP_MS, released = 0;
+  while (true) {
     get_time();                                                // webpagina, MQTT, NTP blijven lopen
     if (alarmOn) break;                                        // timer is om: de klok gaat voor
-    bool now = boot_button_pressed();
-    bool step = false;
-    if (now && !was) { step = true; nextStep = millis() + HELDER_REPEAT_FIRST_MS; }
-    else if (now && was && (long)(millis() - nextStep) >= 0) { step = true; nextStep = millis() + HELDER_REPEAT_MS; }
-    if (now) lastPress = millis();
-    was = now;
-    if (step) {
-      brightness = (brightness >= 15) ? 0 : brightness + 1;
-      helder_draw();
+    if (boot_button_pressed()) {
+      released = 0;
+      if ((long)(millis() - nextStep) >= 0) {
+        nextStep = millis() + HELDER_STEP_MS;
+        brightness = (brightness >= 15) ? 0 : brightness + 1;
+        helder_draw();
+      }
+    } else {
+      if (!released) released = millis();
+      if (millis() - released >= HELDER_SHOW_MS) break;
     }
     delay(10);
   }
-  while (boot_button_pressed()) { get_time(); delay(10); }
   memcpy(ht1632_shadowram, saved, sizeof(saved));              // klok terug zoals hij was
   for (byte d = 0; d < NUM_DISPLAYS; d++)
     for (byte i = 0; i < 96; i++) ht1632_senddata(d, i, ht1632_shadowram[96 * d + i] & 0x0F);

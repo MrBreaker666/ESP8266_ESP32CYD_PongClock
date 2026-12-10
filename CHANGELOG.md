@@ -7,10 +7,10 @@ Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ES
 
 - **Home Assistant-scherm openen met lang aanraken:** houd je vinger 0,8 seconde op het scherm (waar dan ook) en het Home Assistant-scherm gaat open. Terug naar de klok: linksboven op "< Klok" tikken (de BOOT-knop werkt daar ook nog).
 - Zodat een lange aanraking niet ook knop A of B is, telt een korte tik nu pas bij het **loslaten**. In het modusmenu, het instellingenmenu en tijdens de timer werkt de touch zoals vroeger (meteen, en vasthouden telt door), en opent lang aanraken daar niets.
-- **BOOT-knop = helderheid:** druk op de BOOT-knop en er verschijnt "Licht" met een balk die meeloopt met de helderheid, net als bij Licht in het instellingenmenu. Elke volgende druk maakt het een stap lichter (na 15 weer 0), vasthouden telt door. Na 3 seconden zonder drukken verdwijnt de balk, staat de klok er weer en wordt de helderheid opgeslagen (ook zichtbaar in de webpagina en Home Assistant).
+- **BOOT-knop = helderheid:** houd de BOOT-knop ingedrukt en er verschijnt "Licht" met een balk, net als bij Licht in het instellingenmenu. De helderheid loopt dan vanzelf van laag naar hoog (0 tot 15 in 4 seconden, daarna weer vanaf 0) en de balk loopt mee. Laat los bij de helderheid die je wilt: die blijft staan en wordt opgeslagen (ook zichtbaar in de webpagina en Home Assistant). Een seconde later staat de klok er weer.
 - In het startscherm blijft de BOOT-knop A+B (fabrieksreset).
 - Tijdens de timer stop je met de touch (vasthouden), niet meer met de BOOT-knop; in de menu's doet de BOOT-knop niets.
-- Tijden aan te passen in `config.h`: `TOUCH_LONG_MS`, `TOUCH_TAP_MS`, `HELDER_SHOW_MS`.
+- Tijden aan te passen in `config.h`: `TOUCH_LONG_MS`, `TOUCH_TAP_MS`, `HELDER_STEP_MS`, `HELDER_SHOW_MS`.
 - **Niet getest op echte hardware.** Gecompileerd voor CYD en Wemos.
 
 ## Nieuw in v15.71 (alleen CYD)

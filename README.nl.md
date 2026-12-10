@@ -94,8 +94,8 @@ Voor de CYD heb je ook de bibliotheken **TFT_eSPI** en **XPT2046_Touchscreen** n
 Op de CYD verschilt dit:
 - linkerhelft van het scherm kort aanraken = knop A, rechterhelft = knop B (telt bij het loslaten)
 - het scherm lang aanraken (0,8 s, waar dan ook) = Home Assistant-scherm (zie hieronder)
-- de BOOT-knop = helderheid: er verschijnt "Licht" met een balk, net als in het instellingenmenu. Elke volgende druk
-  is een stap lichter (na de hoogste weer de laagste), vasthouden telt door. Na 3 seconden is de klok terug.
+- de BOOT-knop = helderheid: vasthouden en er verschijnt "Licht" met een balk, net als in het instellingenmenu. De
+  helderheid loopt van laag naar hoog (daarna weer vanaf laag); laat los bij de stand die je wilt.
 - in het startscherm is de BOOT-knop A+B (fabrieksreset)
 - lijst om de klok, een eigen tekst erboven en de LED-kleur, in te stellen onder Klok > Weergave
 - standaardnaam *Pong CYD*, adres `pongcyd.local`

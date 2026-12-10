@@ -71,9 +71,8 @@
 #define TOUCH_LONG_MS    800     // zo lang aanraken = Home Assistant-scherm openen
 #define TOUCH_TAP_MS     150     // zo lang meldt de klok knop A of B na een korte tik
 // BOOT-knop (na het opstarten): helderheid, met een balk zoals bij "Licht" in het instellingenmenu
-#define HELDER_SHOW_MS   3000    // zo lang na de laatste druk blijft de balk staan
-#define HELDER_REPEAT_FIRST_MS 600  // vasthouden: na zoveel ms telt hij door
-#define HELDER_REPEAT_MS 150     // ... met een stap per zoveel ms (zoals in het instellingenmenu)
+#define HELDER_STEP_MS   250     // vasthouden: elke zoveel ms een stap lichter (0 tot 15 in 4 s)
+#define HELDER_SHOW_MS   1000    // na loslaten blijft de balk nog zo lang staan
 
 // Home Assistant-scherm (lang aanraken): bedienen van Home Assistant via de REST API.
 // Aanraakpunt -> schermpixel: ruwe XPT2046-waarden van de randen. AANNAME: gangbare CYD-waarden.
