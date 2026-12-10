@@ -1,6 +1,6 @@
 # Pong Klok voor ESP8266 (Wemos D1 mini) en ESP32 (CYD)
 
-> **Eén versie voor twee borden.** Dezelfde sketch werkt op de **Wemos D1 mini (ESP8266)** met twee LED-panelen en op de **ESP32-2432S028R "Cheap Yellow Display" (CYD)** met een 2,8" touchscherm. Het board dat je in de Arduino IDE kiest, bepaalt welke versie je krijgt. Zie [CYD-versie](#cyd-versie-esp32-2432s028r).
+> **Eén versie voor twee borden.** Dezelfde sketch werkt op de **Wemos D1 mini (ESP8266)** met twee LED-panelen en op de **ESP32-2432S028R "Cheap Yellow Display" (CYD)** met een 2,8" touchscherm. Het board dat je in de Arduino IDE kiest, bepaalt welke versie je krijgt. Zie [CYD-versie](#cyd-versie-esp32-2432s028r). Zonder Arduino IDE flashen kan met de [webflasher](#flashen-zonder-arduino-ide).
 
 Een LED-matrixklok met WiFi voor de **Wemos D1 mini (ESP8266)** en twee **Sure Electronics 2416**-panelen (HT1632C, 48x16). Het is een port en forse uitbreiding van de **Pong Clock v5.1 van Nick Hall** (oorspronkelijk voor een Arduino Nano), met een WiFi-portal, NTP-tijd, een webinterface, updates via WiFi en koppeling met Home Assistant via MQTT.
 
@@ -70,6 +70,24 @@ Een draagprint (72 x 60 mm, 2 lagen, doorsteekcomponenten) met niveauomzetter, z
 <img src="hardware/pcb/pcb-voorkant.png" width="49%"> <img src="hardware/pcb/pcb-achterkant.png" width="49%">
 
 *Draagprint, voorkant (links) en achterkant (rechts).*
+
+## Flashen zonder Arduino IDE
+
+**Webflasher: [https://mrbreaker666.github.io/ESP8266_ESP32CYD_PongClock/](https://mrbreaker666.github.io/ESP8266_ESP32CYD_PongClock/)**
+
+1. Open de link in **Chrome of Edge** op een pc of laptop en sluit het bord met USB aan.
+2. Klik op **Bord aansluiten en flashen** en kies de poort. Het bord wordt vanzelf herkend: een ESP32 krijgt de CYD-versie, een ESP8266 de Wemos-versie. Zet bij de eerste keer **Erase device** aan.
+3. Haal daarna eenmaal de stroom eraf, verbind met het WiFi-netwerk **PongClock-Setup** en stel je WiFi in (zie [Eerste keer starten](#eerste-keer-starten)).
+
+Daarna update je via WiFi: webinterface > *Systeem > Firmware bijwerken* met het bestand van de [laatste release](https://github.com/MrBreaker666/ESP8266_ESP32CYD_PongClock/releases/latest):
+
+| Bestand | Waarvoor |
+|---|---|
+| `pongclock_cyd.bin` | CYD: update via WiFi |
+| `pongclock_cyd_volledig.bin` | CYD: alles in een bestand voor USB (vanaf adres 0x0), alleen als reserve |
+| `pongclock_wemos.bin` | Wemos D1 mini: update via WiFi, en via USB vanaf adres 0x0 |
+
+Bij elke wijziging op `main` bouwt GitHub de firmware voor beide borden zelf ([workflow](.github/workflows/firmware.yml)) en zet de nieuwe bestanden op de webflasher en bij een release met het versienummer. Een .bin zelf bouwen met de Arduino IDE kan nog steeds, zie hieronder.
 
 ## Bouwen en flashen
 
@@ -170,6 +188,8 @@ firmware/pongclock_esp8266/   Arduino-sketch (.ino-bestanden worden samengevoegd
 hardware/pcb/                 draagprint: generatorscript, voorbeeld, Gerbers
 hardware/cyd/                 User_Setup.h van TFT_eSPI voor de CYD
 tools/maak_bin.bat, .sh      van de GitHub-zip een .bin maken voor de webupdate
+flasher/                      webflasher-pagina (GitHub Pages)
+tools/bouw_flasher.sh         bouwt beide borden + webflasher (gebruikt door de workflow)
 tools/panel_test/             losse test voor de paneelbedrading
 docs/images/                  schermafbeeldingen uit de firmware
 CHANGELOG.md                  volledige geschiedenis (Nederlands)
