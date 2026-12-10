@@ -1,6 +1,6 @@
 # Pong Clock for ESP8266 (Wemos D1 mini) and ESP32 (CYD)
 
-> **One version, two boards.** The same sketch builds for the **Wemos D1 mini (ESP8266)** with two LED panels and for the **ESP32-2432S028R "Cheap Yellow Display" (CYD)** with a 2.8" touch screen. The board you choose in the Arduino IDE decides which one you get. See [CYD version](#cyd-version-esp32-2432s028r).
+> **One version, two boards.** The same sketch builds for the **Wemos D1 mini (ESP8266)** with two LED panels and for the **ESP32-2432S028R "Cheap Yellow Display" (CYD)** with a 2.8" touch screen. Flash it without the Arduino IDE with the **[web flasher](https://mrbreaker666.github.io/ESP8266_ESP32CYD_PongClock/)**, which detects the board. See [Flashing and updating](#flashing-and-updating) and [CYD version](#cyd-version-esp32-2432s028r).
 
 A WiFi-connected LED matrix clock for the **Wemos D1 mini (ESP8266)** with two **Sure Electronics 2416** (HT1632C, 48x16) panels. It is a port and large extension of **Nick Hall's Pong Clock v5.1** (originally for an Arduino Nano), with a captive WiFi portal, NTP time, a web interface, over-the-air updates and Home Assistant integration over MQTT.
 
@@ -71,27 +71,32 @@ A through-hole carrier board (72 x 60 mm, 2 layers) with level shifter, fuse and
 
 *Carrier board, front (left) and back (right).*
 
-## Flashing without the Arduino IDE
+## Flashing and updating
 
-**Web flasher: [https://mrbreaker666.github.io/ESP8266_ESP32CYD_PongClock/](https://mrbreaker666.github.io/ESP8266_ESP32CYD_PongClock/)** (Chrome or Edge on a computer, USB cable). It detects the board: an ESP32 gets the CYD build, an ESP8266 the Wemos build. Afterwards, update over WiFi with the files from the [latest release](https://github.com/MrBreaker666/ESP8266_ESP32CYD_PongClock/releases/latest): `pongclock_cyd.bin` (CYD) or `pongclock_wemos.bin` (Wemos). `pongclock_cyd_volledig.bin` is the complete CYD image for USB (offset 0x0). GitHub Actions rebuilds both on every change to `main`.
+No Arduino IDE needed: flash the first time over USB with the web flasher, then update over WiFi.
 
-## Build and flash
+1. **First time: [web flasher](https://mrbreaker666.github.io/ESP8266_ESP32CYD_PongClock/)** in **Chrome or Edge** on a computer, USB data cable. Click *Bord aansluiten en flashen*, pick the port, choose *Install Pong Klok* and enable *Erase device*. The board is detected: an ESP32 gets the CYD build, an ESP8266 the Wemos build. Then power-cycle once and set up WiFi through **PongClock-Setup**.
+2. **Later: update over WiFi.** Download the file for your board from the **[latest release](https://github.com/MrBreaker666/ESP8266_ESP32CYD_PongClock/releases/latest)** and choose it in the web interface under *Systeem > Firmware bijwerken*:
 
-1. Install the **ESP8266 Arduino core 3.1.2** (board: *LOLIN(WEMOS) D1 R2 & mini*) and the libraries **WiFiManager 2.0.17** (tzapu) and **PubSubClient 2.8**.
-2. Open `firmware/pongclock_esp8266/pongclock_esp8266.ino` (the folder name must stay the same as the sketch name).
-3. Optional: add `-DWM_NODEBUG` to the compiler flags to drop the WiFiManager debug text (about 10 kB less flash).
-4. Upload over USB. **Always switch the power off and on once after the first USB flash** before you use web updates.
+| File | Board | Use |
+|---|---|---|
+| `pongclock_cyd.bin` | CYD | update over WiFi |
+| `pongclock_wemos.bin` | Wemos D1 mini | update over WiFi, also USB (offset 0x0) |
+| `pongclock_cyd_volledig.bin` | CYD | USB only: bootloader + partition table + firmware (offset 0x0). **Not** for WiFi updates. |
 
-Later updates: web interface > *Firmware bijwerken* > choose a `.bin` (Arduino IDE: *Sketch > Export Compiled Binary*). Without USB, you can also flash through TX/RX with a 3.3 V USB-serial adapter: hold D3 (GPIO0) to GND while powering up, then `esptool.py --baud 115200 write_flash 0x0 firmware.bin`.
+GitHub Actions rebuilds both boards on every change to `main` ([workflow](.github/workflows/firmware.yml)), so the web flasher and the latest release always hold the newest version.
+
+### Building it yourself
+
+Only needed if you change the code. Arduino IDE with **WiFiManager 2.0.17** (tzapu) and **PubSubClient 2.8**, plus:
+- **Wemos:** ESP8266 core **3.1.2**, board *LOLIN(WEMOS) D1 R2 & mini*.
+- **CYD:** esp32 core **2.0.17** (not 3.x), board *ESP32 Dev Module*, Partition Scheme *Minimal SPIFFS (1.9MB APP with OTA)*, libraries **TFT_eSPI 2.5.43** and **XPT2046_Touchscreen 1.4**, and [`hardware/cyd/User_Setup.h`](hardware/cyd/User_Setup.h) copied over TFT_eSPI's own `User_Setup.h`.
+
+Open `firmware/pongclock_esp8266/pongclock_esp8266.ino` (the folder name must match the sketch name) and upload over USB; **power-cycle once after the first USB flash** before using web updates. Your own .bin for a WiFi update: *Sketch > Export Compiled Binary*, or [`tools/maak_bin.bat`](tools/maak_bin.bat) / [`maak_bin.sh`](tools/maak_bin.sh). Optional: `-DWM_NODEBUG` drops the WiFiManager debug text (about 10 kB less flash).
 
 ## CYD version (ESP32-2432S028R)
 
-The same sketch also runs on the "Cheap Yellow Display" (2.8 inch TFT with resistive touch). The board you pick decides which version is built:
-
-- **Wemos:** *LOLIN(WEMOS) D1 R2 & mini*
-- **CYD:** *ESP32 Dev Module* with Partition Scheme *Minimal SPIFFS (1.9MB APP with OTA)*, esp32 core **2.0.17** (not 3.x)
-
-The CYD also needs the libraries **TFT_eSPI 2.5.43** and **XPT2046_Touchscreen 1.4**, and [`hardware/cyd/User_Setup.h`](hardware/cyd/User_Setup.h) copied over TFT_eSPI's own `User_Setup.h`.
+The same firmware also runs on the "Cheap Yellow Display" (2.8 inch TFT with resistive touch). Flash it with the [web flasher](#flashing-and-updating).
 
 On the CYD the screen draws the 48x16 LEDs; a short touch on the left half is button A, on the right half button B (counted on release); a long touch (0.8 s) opens the Home Assistant screen; holding the BOOT button runs the brightness from low to high with a level bar, like *Licht* in the setup menu, and releasing it keeps that level (on the start screen it still counts as A+B, factory reset). Extra CYD-only settings under Klok > Weergave: a frame around the clock, your own text above it, and the LED colour. Default name *Pong CYD*, address `pongcyd.local`, MQTT prefix `pongcyd_` + chip id (the Wemos keeps `pongklok_`). Since v15.69; when updating from an older version the CYD shows up in Home Assistant as a new device, and you remove the old one yourself. The differences live in `platform.h`, `cyd_display.h` and `config.h`.
 

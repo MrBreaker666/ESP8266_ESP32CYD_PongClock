@@ -1,5 +1,9 @@
 # maak_bin.bat / maak_bin.sh: van de GitHub-zip naar een .bin
 
+> **Meestal niet nodig.** De nieuwste .bin voor beide borden staat al kant-en-klaar bij de
+> [laatste release](https://github.com/MrBreaker666/ESP8266_ESP32CYD_PongClock/releases/latest), en de eerste keer flash je met de
+> [webflasher](https://mrbreaker666.github.io/ESP8266_ESP32CYD_PongClock/). Deze scripts zijn alleen voor als je zelf iets in de code verandert.
+
 Met `maak_bin.bat` maak je in één keer een firmwarebestand (.bin) uit de zip van GitHub. Dat bestand
 upload je daarna in de webinterface van de klok. Het script gebruikt het bouwprogramma (`arduino-cli.exe`) dat
 al in de Arduino IDE zit. Je hoeft dus niets extra te installeren.

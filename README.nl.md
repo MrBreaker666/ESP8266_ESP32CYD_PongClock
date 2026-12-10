@@ -1,6 +1,6 @@
 # Pong Klok voor ESP8266 (Wemos D1 mini) en ESP32 (CYD)
 
-> **Eén versie voor twee borden.** Dezelfde sketch werkt op de **Wemos D1 mini (ESP8266)** met twee LED-panelen en op de **ESP32-2432S028R "Cheap Yellow Display" (CYD)** met een 2,8" touchscherm. Het board dat je in de Arduino IDE kiest, bepaalt welke versie je krijgt. Zie [CYD-versie](#cyd-versie-esp32-2432s028r). Zonder Arduino IDE flashen kan met de [webflasher](#flashen-zonder-arduino-ide).
+> **Eén versie voor twee borden.** Dezelfde sketch werkt op de **Wemos D1 mini (ESP8266)** met twee LED-panelen en op de **ESP32-2432S028R "Cheap Yellow Display" (CYD)** met een 2,8" touchscherm. Flashen gaat zonder Arduino IDE met de **[webflasher](https://mrbreaker666.github.io/ESP8266_ESP32CYD_PongClock/)**; die herkent zelf welk bord je aansluit. Zie [Flashen en bijwerken](#flashen-en-bijwerken) en [CYD-versie](#cyd-versie-esp32-2432s028r).
 
 Een LED-matrixklok met WiFi voor de **Wemos D1 mini (ESP8266)** en twee **Sure Electronics 2416**-panelen (HT1632C, 48x16). Het is een port en forse uitbreiding van de **Pong Clock v5.1 van Nick Hall** (oorspronkelijk voor een Arduino Nano), met een WiFi-portal, NTP-tijd, een webinterface, updates via WiFi en koppeling met Home Assistant via MQTT.
 
@@ -71,43 +71,47 @@ Een draagprint (72 x 60 mm, 2 lagen, doorsteekcomponenten) met niveauomzetter, z
 
 *Draagprint, voorkant (links) en achterkant (rechts).*
 
-## Flashen zonder Arduino IDE
+## Flashen en bijwerken
 
-**Webflasher: [https://mrbreaker666.github.io/ESP8266_ESP32CYD_PongClock/](https://mrbreaker666.github.io/ESP8266_ESP32CYD_PongClock/)**
+Je hebt geen Arduino IDE nodig: de eerste keer flash je via USB met de webflasher, daarna werk je bij via WiFi.
 
-1. Open de link in **Chrome of Edge** op een pc of laptop en sluit het bord met USB aan.
-2. Klik op **Bord aansluiten en flashen** en kies de poort. Het bord wordt vanzelf herkend: een ESP32 krijgt de CYD-versie, een ESP8266 de Wemos-versie. Zet bij de eerste keer **Erase device** aan.
-3. Haal daarna eenmaal de stroom eraf, verbind met het WiFi-netwerk **PongClock-Setup** en stel je WiFi in (zie [Eerste keer starten](#eerste-keer-starten)).
+### 1. Eerste keer: webflasher (USB)
 
-Daarna update je via WiFi: webinterface > *Systeem > Firmware bijwerken* met het bestand van de [laatste release](https://github.com/MrBreaker666/ESP8266_ESP32CYD_PongClock/releases/latest):
+**[https://mrbreaker666.github.io/ESP8266_ESP32CYD_PongClock/](https://mrbreaker666.github.io/ESP8266_ESP32CYD_PongClock/)**
 
-| Bestand | Waarvoor |
-|---|---|
-| `pongclock_cyd.bin` | CYD: update via WiFi |
-| `pongclock_cyd_volledig.bin` | CYD: alles in een bestand voor USB (vanaf adres 0x0), alleen als reserve |
-| `pongclock_wemos.bin` | Wemos D1 mini: update via WiFi, en via USB vanaf adres 0x0 |
+1. Open de link in **Chrome of Edge** op een pc of laptop (Firefox, Safari en telefoons kunnen het niet) en sluit het bord met een USB-datakabel aan.
+2. Klik op **Bord aansluiten en flashen** en kies de poort (meestal *USB-SERIAL CH340* of *CP2102*). Het bord wordt vanzelf herkend: een ESP32 krijgt de CYD-versie, een ESP8266 de Wemos-versie.
+3. Kies **Install Pong Klok** en zet bij de eerste keer **Erase device** aan. Flashen duurt een minuut of twee.
+4. Haal daarna eenmaal de stroom eraf en sluit het bord weer aan. Verbind met het WiFi-netwerk **PongClock-Setup** en stel je WiFi in (zie [Eerste keer starten](#eerste-keer-starten)).
 
-Bij elke wijziging op `main` bouwt GitHub de firmware voor beide borden zelf ([workflow](.github/workflows/firmware.yml)) en zet de nieuwe bestanden op de webflasher en bij een release met het versienummer. Een .bin zelf bouwen met de Arduino IDE kan nog steeds, zie hieronder.
+Lukt verbinden niet: sluit de Arduino IDE (en andere seriële monitors), controleer de driver (CH340 of CP210x) en houd bij de CYD **BOOT** ingedrukt terwijl je kort op **RST** drukt. Op Linux: `sudo usermod -a -G dialout $USER` en opnieuw inloggen.
 
-## Bouwen en flashen
+### 2. Daarna: bijwerken via WiFi
 
-1. Installeer de **ESP8266 Arduino core 3.1.2** (bord: *LOLIN(WEMOS) D1 R2 & mini*) en de bibliotheken **WiFiManager 2.0.17** (tzapu) en **PubSubClient 2.8**.
-2. Open `firmware/pongclock_esp8266/pongclock_esp8266.ino` (de mapnaam moet gelijk blijven aan de sketchnaam).
-3. Optioneel: voeg `-DWM_NODEBUG` toe aan de compileropties om de debugteksten van WiFiManager weg te laten (ruim 10 kB minder flash).
-4. Upload via USB. **Haal na de eerste USB-flash eenmaal de stroom eraf en weer erop** voordat je updates via de webpagina gebruikt.
+Download het bestand voor jouw bord van de **[laatste release](https://github.com/MrBreaker666/ESP8266_ESP32CYD_PongClock/releases/latest)** (of onderaan de webflasher-pagina) en kies het in de webinterface van de klok onder **Systeem > Firmware bijwerken**.
 
-Latere updates: webinterface > *Firmware bijwerken* > kies een `.bin` (Arduino IDE: *Sketch > Export Compiled Binary*). Zonder USB kan het ook via TX/RX met een 3,3 V USB-seriële adapter: houd D3 (GPIO0) aan GND tijdens het opstarten en gebruik `esptool.py --baud 115200 write_flash 0x0 firmware.bin`.
+| Bestand | Bord | Waarvoor |
+|---|---|---|
+| `pongclock_cyd.bin` | CYD | **update via WiFi** |
+| `pongclock_wemos.bin` | Wemos D1 mini | **update via WiFi**, en ook via USB (vanaf adres 0x0) |
+| `pongclock_cyd_volledig.bin` | CYD | alleen voor USB: bootloader, partitietabel en firmware in een bestand (vanaf adres 0x0). **Niet** voor de update via WiFi. |
+
+De webflasher en de release bevatten altijd de nieuwste versie: bij elke wijziging op `main` bouwt GitHub de firmware voor beide borden zelf ([workflow](.github/workflows/firmware.yml)). Elke versie heeft een eigen release (bijv. `v15.76`); oudere versies vind je onder [Releases](https://github.com/MrBreaker666/ESP8266_ESP32CYD_PongClock/releases).
+
+### 3. Zelf bouwen (alleen als je de code wilt aanpassen)
+
+1. Installeer in de Arduino IDE de bibliotheken **WiFiManager 2.0.17** (tzapu) en **PubSubClient 2.8**, en per bord:
+   - **Wemos:** ESP8266-core **3.1.2**, bord *LOLIN(WEMOS) D1 R2 & mini*.
+   - **CYD:** esp32-core **2.0.17** (3.x werkt niet), bord *ESP32 Dev Module*, Partition Scheme *Minimal SPIFFS (1.9MB APP with OTA)*, de bibliotheken **TFT_eSPI** en **XPT2046_Touchscreen**, en [`hardware/cyd/User_Setup.h`](hardware/cyd/User_Setup.h) over de `User_Setup.h` van TFT_eSPI.
+2. Open `firmware/pongclock_esp8266/pongclock_esp8266.ino` (de mapnaam moet gelijk blijven aan de sketchnaam) en upload via USB. **Haal na de eerste USB-flash eenmaal de stroom eraf** voordat je updates via de webpagina gebruikt.
+3. Een eigen .bin voor de update via WiFi: *Sketch > Export Compiled Binary*, of sleep de zip van GitHub op [`tools/maak_bin.bat`](tools/maak_bin.bat) (Linux: [`tools/maak_bin.sh`](tools/maak_bin.sh), zie [tools/README.md](tools/README.md)).
+
+Optioneel: `-DWM_NODEBUG` in de compileropties laat de debugteksten van WiFiManager weg (ruim 10 kB minder flash). Zonder USB-aansluiting op de Wemos kan het ook via TX/RX met een 3,3 V USB-seriële adapter: houd D3 (GPIO0) aan GND tijdens het opstarten en gebruik `esptool.py --baud 115200 write_flash 0x0 pongclock_wemos.bin`.
 
 ## CYD-versie (ESP32-2432S028R)
 
-Dezelfde sketch werkt ook op het "Cheap Yellow Display" (2,8 inch TFT met touch). Welke versie je bouwt, hangt
-alleen af van het board dat je kiest:
-
-- **Wemos:** *LOLIN(WEMOS) D1 R2 & mini*
-- **CYD:** *ESP32 Dev Module* met Partition Scheme *Minimal SPIFFS (1.9MB APP with OTA)*, esp32-core **2.0.17**
-
-Voor de CYD heb je ook de bibliotheken **TFT_eSPI** en **XPT2046_Touchscreen** nodig, plus
-[`hardware/cyd/User_Setup.h`](hardware/cyd/User_Setup.h) over de `User_Setup.h` van TFT_eSPI.
+Dezelfde firmware werkt ook op het "Cheap Yellow Display" (2,8 inch TFT met touch). Flashen gaat met de
+[webflasher](#1-eerste-keer-webflasher-usb); zelf bouwen staat onder [Zelf bouwen](#3-zelf-bouwen-alleen-als-je-de-code-wilt-aanpassen).
 
 Op de CYD verschilt dit:
 - linkerhelft van het scherm kort aanraken = knop A, rechterhelft = knop B (telt bij het loslaten)
@@ -163,10 +167,6 @@ perform-action) in je dashboards.
 
 Camerabeeld en video kan het scherm niet tonen; van een camera of deurbel zie je alleen de toestand. Alles in deze versie is gecompileerd
 maar nog niet op echte hardware getest; zie de [CHANGELOG](CHANGELOG.md) bij v15.70.
-
-**Een .bin maken zonder de IDE te openen:** sleep de zip van GitHub op
-[`tools/maak_bin.bat`](tools/maak_bin.bat). Op Linux gebruik je [`tools/maak_bin.sh`](tools/maak_bin.sh). Lees eerst [tools/README.md](tools/README.md): daar staat wat er in de
-Arduino IDE klaar moet staan.
 
 ## Eerste keer starten
 

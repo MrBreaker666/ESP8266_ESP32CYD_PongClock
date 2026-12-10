@@ -8,6 +8,7 @@ Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ES
 - **Flashen zonder Arduino IDE:** de webflasher op https://mrbreaker666.github.io/ESP8266_ESP32CYD_PongClock/ zet de firmware via USB vanuit Chrome of Edge op het bord. Hij herkent het bord zelf (ESP32 = CYD, ESP8266 = Wemos). Gebouwd met ESP Web Tools 10.5.2, dat mee op de site staat.
 - **Altijd de laatste .bin:** bij elke wijziging op `main` bouwt een GitHub Actions-workflow de firmware voor beide borden en zet de bestanden op de webflasher en bij een release met het versienummer: `pongclock_cyd.bin` (update via WiFi), `pongclock_cyd_volledig.bin` (CYD, alles voor USB vanaf 0x0: bootloader, partitietabel, boot_app0 en app) en `pongclock_wemos.bin` (WiFi en USB).
 - Bij een pull request bouwt de workflow alleen, als controle.
+- README (nl en en): nieuw hoofdstuk **Flashen en bijwerken** (webflasher, bijwerken via WiFi, welke .bin waarvoor); zelf bouwen met de Arduino IDE en `maak_bin` staan er nu als alternatief.
 - Nieuw: `flasher/index.html`, `tools/bouw_flasher.sh`, `.github/workflows/firmware.yml`.
 - Getest: bouwen van beide borden en het samenvoegen van de CYD-image; de pagina laadt in Chromium en vindt de bestanden. **Niet getest: echt flashen op een bord.**
 
