@@ -352,8 +352,12 @@ static void handle_root() {
 #if BOARD_CYD
   if (web.hasArg("ha")) {
     long c = web.arg("ha").toInt();
-    out(c == 200 ? F("<p class='m toast'>Opgeslagen. Verbinding met Home Assistant gelukt.</p>") : F("<p class='m f toast'>Opgeslagen, maar Home Assistant: "));
-    if (c != 200) { out(hd_error_text(c)); out(F(". Controleer adres en token.</p>")); }
+    char n[48];
+    snprintf(n, sizeof(n), "Opgeslagen: %d pagina's, %d knoppen. ", hd_page_count(), hd_key_count());
+    out(c == 200 ? F("<p class='m toast'>") : F("<p class='m f toast'>"));
+    out(n);
+    if (c == 200) out(F("Verbinding met Home Assistant gelukt.</p>"));
+    else { out(F("Maar Home Assistant: ")); out(hd_error_text(c)); out(F(". Controleer adres en token.</p>")); }
   }
 #endif
   if (web.hasArg("fout")) {
@@ -1095,30 +1099,40 @@ static void web_hd_fold() {
   }
   out(F("<button type='button' id='haf' class='g'>Dashboards ophalen uit Home Assistant</button><small id='has'></small>"
         "<label class='r v'><span>Pagina's (# Titel, daaronder een entiteit per regel; eigen naam: entiteit | Naam)</span>"
-        "<textarea name='hp' id='hap' rows='12' maxlength='" ));
+        "<textarea name='hp' id='hap' rows='12' data-max='" ));
   out((long)HD_TEXT_MAX);
-  out(F("' spellcheck='false' style='width:100%;box-sizing:border-box;font-family:monospace;font-size:.85em' "
+  out(F("' spellcheck='false' autocomplete='off' style='width:100%;box-sizing:border-box;font-family:monospace;font-size:.85em' "
         "placeholder='# Verlichting&#10;light.woonkamer&#10;light.tas_keuken_keuken_licht | Keuken&#10;&#10;# Thermostaat&#10;climate.woonkamer'>"));
   out_esc(hd_pages_text().c_str());
-  out(F("</textarea></label><small>Wil je een andere naam op de tegel dan die uit Home Assistant, zet die dan achter een | "
+  out(F("</textarea></label><small id='hal'></small><small>Wil je een andere naam op de tegel dan die uit Home Assistant, zet die dan achter een | "
         "(bijvoorbeeld <b>light.tas_keuken_keuken_licht | Keuken</b>). Op een tegel passen 12 tekens; een langere naam wordt afgekapt. "
         "<br><b>Knoppenpagina</b> (bijv. een afstandsbediening): een regel die met &gt; begint is een knop: "
         "<b>&gt; Label | domein.dienst | entiteit | {data}</b>, eventueel met <b>|| domein.dienst | entiteit | {data}</b> voor lang indrukken. "
+        "Korter: zet onder de titel een standaard-regel <b>= domein.dienst | entiteit | {data}</b>; dan is een knop alleen "
+        "<b>&gt; Label | {data}</b> (en <b>|| {data}</b>), en komt de data van de knop bij die van de standaard. "
         "Een regel met alleen <b>-</b> begint een nieuwe rij (hooguit 6 knoppen per rij, 8 rijen). Symbolen als label: [op] [neer] [links] [rechts] "
         "[ok] [play] [vorige] [volgende] [aan]. Voorbeeld: <b>&gt; [op] | remote.send_command | remote.tv | {\"command\":\"DPAD_UP\"}</b>. "
         "Dashboards ophalen neemt knoppen met een actie (call-service) zelf over.<br>"
         "Hooguit 10 pagina's met elk 24 entiteiten. Werkt met: light, switch, input_boolean, fan, "
         "climate, cover, scene, script, button, alarm_control_panel, lock, media_player, vacuum (bedienen) en sensor, "
         "binary_sensor, weather, camera, person (alleen tonen). Camerabeeld kan het scherm niet laten zien.</small>"));
+  out(F("<p id='hav' class='m' style='margin:.5em 0'></p>"));
   form_end(F("Opslaan en verbinding testen"));
   out(F("<script>(function(){var d=document,b=d.getElementById('haf'),s=d.getElementById('has');if(!b)return;"
         "var RE=/^(light|switch|input_boolean|fan|climate|cover|scene|script|button|input_button|alarm_control_panel|lock|"
         "media_player|vacuum|humidifier|siren|sensor|binary_sensor|weather|camera|person|device_tracker)\\.[a-z0-9_]+$/;"
-        R"JS(var A=d.getElementById('hap');if(A&&A.form)A.form.onsubmit=function(e){var f=A.form;if(!A.name)return true;e.preventDefault();)JS"
-        R"JS(if(A.value.length>)JS" "12000" R"JS(){s.textContent='De lijst is te lang ('+A.value.length+' tekens, hooguit 12000). Haal regels weg.';return false})JS"
-        R"JS(s.textContent='Opslaan...';fetch('/hapages?t='+encodeURIComponent(f.elements.t.value),{method:'POST',)JS"
-        R"JS(headers:{'Content-Type':'text/plain;charset=utf-8'},body:A.value}).then(function(r){if(!r.ok)throw r.status;)JS"
-        R"JS(A.removeAttribute('name');f.submit()}).catch(function(x){s.textContent='Pagina\'s opslaan mislukt ('+x+'). Probeer opnieuw.'});return false};)JS"
+        R"JS(var A=d.getElementById('hap'),V=d.getElementById('hav'),N=d.getElementById('hal'),MX=A?+A.getAttribute('data-max'):0;)JS"
+        R"JS(function bytes(t){return unescape(encodeURIComponent(t)).length})JS"
+        R"JS(function upd(){if(!A||!N)return;var n=bytes(A.value);N.textContent=n+' van '+MX+' tekens'+(n>MX?': te lang, haal regels weg of gebruik de korte vorm (= standaard-regel).':'');)JS"
+        R"JS(N.style.color=n>MX?'#f66':''}if(A){A.oninput=upd;upd()})JS"
+        R"JS(function say(t,bad){if(!V)return;V.textContent=t;V.style.color=bad?'#f66':'';V.scrollIntoView({block:'center'})})JS"
+        R"JS(if(A&&A.form)A.form.onsubmit=function(e){var f=A.form;if(!A.name)return true;e.preventDefault();)JS"
+        R"JS(var n=bytes(A.value);if(n>MX){say('Niet opgeslagen: de lijst is te lang ('+n+' tekens, hooguit '+MX+'). Haal regels weg of gebruik de korte vorm.',1);return false})JS"
+        R"JS(if(!A.value.trim()){A.value='';say('Opslaan (lege lijst)...');f.submit();return false})JS"
+        R"JS(say('Opslaan...');fetch('/hapages?t='+encodeURIComponent(f.elements.t.value),{method:'POST',)JS"
+        R"JS(headers:{'Content-Type':'text/plain;charset=utf-8'},body:A.value}).then(function(r){if(!r.ok)return r.text().then(function(x){throw r.status+' '+x});)JS"
+        R"JS(say('Pagina\'s opgeslagen, nu de rest en de verbinding testen...');A.removeAttribute('name');f.submit()}))JS"
+        R"JS(.catch(function(x){say('Niet opgeslagen: '+x+'. Probeer opnieuw (of ververs de pagina).',1)});return false};)JS"
         "b.onclick=function(){var f=b.form||d.querySelector('form[action^=\"/hadash\"]'),u=f.elements.hu.value.trim().replace(/\\/+$/,''),"
         "t=f.elements.ht.value.trim();if(!/^https?:\\/\\//.test(u))u='http://'+u;s.textContent='Verbinden met '+u+' ...';"
         "(t?Promise.resolve(t):fetch('/hatoken').then(function(r){return r.text()})).then(function(k){go(u,k)})};"
@@ -1138,7 +1152,11 @@ static void web_hd_fold() {
         "z[o.entity]=1;r.push(o.entity+' | '+o.name.trim().replace(/[|\\s]+/g,' '))}for(var q in o)walk(o[q])}})(c);return r}"
         R"JS(function act(a){if(!a||!/^(call-service|perform-action)$/.test(a.action))return null;var s=a.service||a.perform_action;if(!s)return null;)JS"
         R"JS(var d=JSON.parse(JSON.stringify(a.data||a.service_data||{})),t=a.target||{},e=t.entity_id||d.entity_id||'';delete d.entity_id;delete d.hold_action;delete d.tap_action;)JS"
-        R"JS(if(Array.isArray(e))e=e[0];var j=JSON.stringify(d);return s+' | '+e+(j=='{}'?'':' | '+j)})JS"
+        R"JS(if(Array.isArray(e))e=e[0];return{s:s,e:e,d:d}})JS"
+        R"JS(var OWN=['command','hold_secs','num_repeats','activity'];function rest(d){var r={};for(var q in d)if(OWN.indexOf(q)<0)r[q]=d[q];return r})JS"
+        R"JS(function own(d){var r={};for(var q in d)if(OWN.indexOf(q)>=0)r[q]=d[q];return r})JS"
+        R"JS(function sig(a){return a.s+'|'+a.e+'|'+JSON.stringify(rest(a.d))})JS"
+        R"JS(function full(a){var j=JSON.stringify(a.d);return a.s+' | '+a.e+(j=='{}'?'':' | '+j)})JS"
         R"JS(function isKey(o){return o&&o.type=='button'&&!o.entity&&act(o.tap_action)})JS"
         R"JS(var CM={DPAD_UP:'[op]',DPAD_DOWN:'[neer]',DPAD_LEFT:'[links]',DPAD_RIGHT:'[rechts]',DPAD_CENTER:'[ok]',BACK:'Terug',HOME:'Home',)JS"
         R"JS(MEDIA_PLAY_PAUSE:'[play]',MEDIA_PREVIOUS:'[vorige]',MEDIA_NEXT:'[volgende]',MEDIA_REWIND:'<<',MEDIA_FAST_FORWARD:'>>',MEDIA_STOP:'Stop',)JS"
@@ -1156,13 +1174,18 @@ static void web_hd_fold() {
         R"JS(function keys(c){var R=[];(function walk(o){if(!o||typeof o!='object')return;)JS"
         R"JS(if((o.type=='grid'||o.type=='horizontal-stack')&&Array.isArray(o.cards)&&o.cards.some(isKey)){)JS"
         R"JS(var n=o.type=='grid'?(o.columns||3):o.cards.length,row=[];o.cards.forEach(function(b){if(!isKey(b))return;var h=act(b.hold_action);)JS"
-        R"JS(row.push('> '+lab(b).replace(/[|>]/g,' ')+' | '+act(b.tap_action)+(h?' || '+h:''));if(row.length>=n){R.push(row);row=[]}});)JS"
+        R"JS(row.push({l:lab(b).replace(/[|>]/g,' '),t:act(b.tap_action),h:h});if(row.length>=n){R.push(row);row=[]}});)JS"
         R"JS(if(row.length)R.push(row);return}for(var q in o)walk(o[q])})(c);return R})JS"
+        R"JS(function kpage(title,rows){var c={};rows.forEach(function(r){r.forEach(function(k){[k.t,k.h].forEach(function(a){if(a){var g=sig(a);c[g]=(c[g]||0)+1}})})});)JS"
+        R"JS(var cur='',o='# '+title+'\n';function one(a){return sig(a)==cur?JSON.stringify(own(a.d)):full(a)})JS"
+        R"JS(rows.forEach(function(r,ri){if(ri)o+='-\n';r.forEach(function(k){var g=sig(k.t);if(g!=cur&&c[g]>=2){cur=g;var j=JSON.stringify(rest(k.t.d));)JS"
+        R"JS(o+='= '+k.t.s+' | '+k.t.e+(j=='{}'?'':' | '+j)+'\n'}o+='> '+k.l+' | '+one(k.t)+(k.h?' || '+one(k.h):'')+'\n';)JS"
+        R"JS([k.t,k.h].forEach(function(a){if(a)c[sig(a)]--})})});return o+'\n'})JS"
         R"JS(function fill(){var t='',c=0,sk=[];L.forEach(function(x){var k=x.k||[];if(!x.e.length&&!k.length){sk.push(x.title);return})JS"
         R"JS(if(x.e.length){if(c>=10)sk.push(x.title);else{c++;t+='# '+x.title+'\n'+x.e.slice(0,24).join('\n')+'\n\n'}})JS"
         R"JS(for(var i=0;i<k.length;i+=8){if(c>=10){sk.push(x.title+' knoppen');break}c++;)JS"
-        R"JS(t+='# '+x.title+(x.e.length?' knoppen':'')+(i?' '+(i/8+1):'')+'\n'+k.slice(i,i+8).map(function(r){return r.join('\n')}).join('\n-\n')+'\n\n'}});)JS"
-        "d.getElementById('hap').value=t.trim();"
+        R"JS(t+=kpage(x.title+(x.e.length?' knoppen':'')+(i?' '+(i/8+1):''),k.slice(i,i+8))}});)JS"
+        "d.getElementById('hap').value=t.trim();upd();"
         "s.textContent=c+' pagina\\'s gemaakt. Kijk de lijst na (volgorde, overbodige regels weg) en klik op Opslaan.'+"
         "(sk.length?' Overgeslagen (leeg, automatisch of te veel): '+sk.join(', '):'')}}})()</script>"));
   fold_end();
@@ -1187,8 +1210,9 @@ static void post_hadash() {
 // de pagina's als platte tekst (POST /hapages?t=..., Content-Type text/plain), vlak voor het formulier
 static void handle_hapages() {
   if (!web_guard(true)) return;
-  if (!web.hasArg("plain")) { web.send(400, F("text/plain"), F("geen tekst ontvangen")); return; }
-  bool ok = hd_save_pages(web.arg("plain"));
+  String text = web.hasArg("plain") ? web.arg("plain") : String();   // lege lijst: geen tekst, ook goed
+  bool ok = hd_save_pages(text);
+  if (!ok && !hd_fs_ok()) { web.send(500, F("text/plain"), F("de opslag werkt niet (Partition Scheme: Minimal SPIFFS?)")); return; }
   web.send(ok ? 200 : 500, F("text/plain"), ok ? F("ok") : F("opslaan mislukt"));
 }
 

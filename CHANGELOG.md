@@ -3,6 +3,23 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.79 (alleen CYD)
+
+- **Fix: met een lege lijst met pagina's deed "Opslaan en verbinding testen" niets** (sinds v15.76). Een lege lijst gaat nu gewoon met het formulier mee: adres, token en time-out worden opgeslagen, de lijst wordt leeggemaakt en de verbinding wordt getest. Komt er bij `/hapages` toch geen tekst aan, dan geldt dat als een lege lijst in plaats van een fout.
+- **Niet getest op echte hardware.**
+
+## Nieuw in v15.78 (alleen CYD)
+
+- **Fix: "Opslaan en verbinding testen" leek niets te doen.** Was de lijst met pagina's langer dan 12000 tekens (bijvoorbeeld na Dashboards ophalen, of doordat de browser bij verversen de vorige inhoud van het tekstvak terugzette), dan weigerde de pagina op te slaan, maar de melding stond bovenaan bij "Dashboards ophalen" en niet bij de knop. Nu:
+  - staat elke melding (opslaan, te lang, fout van de klok) direct boven de knop, in rood bij een fout, en scrolt de pagina ernaartoe;
+  - telt een teller onder het tekstvak live mee (in bytes, zoals de klok het opslaat);
+  - zegt de melding na opslaan hoeveel pagina's en knoppen er zijn opgeslagen;
+  - zet de browser de oude inhoud van het tekstvak niet meer terug (autocomplete uit), en blokkeert de browser het opslaan niet meer stilletjes met een maximumlengte op het tekstvak.
+- **Korte schrijfwijze voor knoppen:** `= dienst | entiteit | {data}` geldt voor de knoppen eronder; een knop is dan alleen `> Label | {data}` (en `|| {data}` voor lang indrukken). De data van de knop komt achter die van de standaard. Bestaande lijsten werken zoals ze zijn.
+- **Dashboards ophalen** schrijft knoppen nu in die korte vorm (een `=`-regel zodra twee of meer knoppen dezelfde dienst, entiteit en vaste data hebben). Een afstandsbediening met veel Harmony-knoppen wordt zo 2 tot 4 keer korter.
+- De lijst mag nu 16000 bytes zijn (was 12000) en er passen 200 knoppen in totaal (was 96). Opslaan maakt een kopie minder van de lijst, zodat dat geheugen er ook echt is. Verder verhogen doe ik liever niet: de klok houdt de lijst ook in het geheugen en moet daarnaast nog met Home Assistant (https) kunnen praten.
+- **Niet getest op echte hardware.** Gecompileerd voor CYD en Wemos; script en lijst-lezer op de pc getest.
+
 ## Nieuw in v15.77 (alleen CYD)
 
 - **Lang aanraken opent het Home Assistant-scherm nu altijd**, ook als de klok de datum laat zien, een animatie of spelletje draait, een melding toont of even wacht. Voorheen keek de klok alleen naar het scherm als een modus naar de knoppen vroeg; tijdens bijvoorbeeld de datum gebeurde dat niet. Nu kijkt elke `delay()` in de firmware tussendoor (elke 10 ms) of het scherm lang wordt aangeraakt. Hetzelfde geldt voor de BOOT-knop (helderheid).

@@ -157,7 +157,19 @@ Home Assistant, een regel met alleen `-` begint een nieuwe rij (hooguit 6 knoppe
 > Netflix | remote.turn_on | remote.tv | {"activity":"https://www.netflix.com/title"}
 ```
 
-Per knop: label, dienst, entiteit (mag leeg) en data als JSON (mag weg). Na `||` volgt wat lang indrukken doet (een klein
+Per knop: label, dienst, entiteit (mag leeg) en data als JSON (mag weg).
+
+**Korter:** een regel `= dienst | entiteit | {data}` geldt voor de knoppen eronder (tot de volgende `=` of `#`). Een knop is
+dan alleen `> Label | {data}` (en eventueel `|| {data}` voor lang indrukken); de data van de knop komt achter die van de
+standaard. Bijvoorbeeld:
+
+```
+# Harmony
+= remote.send_command | remote.harmony_hub | {"device":76911158,"delay_secs":0.6}
+> 1 | {"command":["1"]}
+> 2 | {"command":["2"]}
+```
+ Na `||` volgt wat lang indrukken doet (een klein
 driehoekje rechtsonder op de knop). Als label kan ook een symbool: `[op]` `[neer]` `[links]` `[rechts]` `[ok]` `[play]`
 `[vorige]` `[volgende]` `[aan]`. `> .` is een lege plek (ruimte tussen knoppen). Minder rijen = grotere knoppen, met
 meer ruimte ertussen. Staan er meer knoppenpagina's direct na elkaar in de lijst, dan blader je rechtsboven (`1/2 >`).
