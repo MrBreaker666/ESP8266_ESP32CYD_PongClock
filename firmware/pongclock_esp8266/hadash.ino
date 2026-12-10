@@ -90,6 +90,10 @@ static void hd_parse_key(char *line, byte row) {
   char *f[4] = { nullptr, nullptr, nullptr, nullptr }, *h[3] = { nullptr, nullptr, nullptr };
   hd_split(line, f, 4);
   if (hold) hd_split(hold, h, 3);
+  if (f[0] && !strcmp(f[0], ".") && !f[1]) {                  // "> ." = lege plek (ruimte tussen knoppen)
+    hdKeys[hdKeyCount++] = { "", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, row };
+    return;
+  }
   if (!f[1] || !strchr(f[1], '.')) return;                     // zonder dienst doet de knop niets
   if (h[0] && !strchr(h[0], '.')) h[0] = nullptr;
   hdKeys[hdKeyCount++] = { f[0] ? f[0] : "?", f[1], f[2], f[3], h[0], h[1], h[2], row };
@@ -773,9 +777,10 @@ static void key_rect(byte i, int &x, int &y, int &w, int &h) {
     if (hdKeys[p.keyFirst + k].row == row) { if (k < i) pos++; n++; }
   int rows = hd_key_rows();
   int rh = (HD_H - HD_BAR - 4) / rows;
-  w = (HD_W - 8 - (n - 1) * 4) / n;
-  h = rh - 4;
-  x = 4 + pos * (w + 4);
+  int gap = rh >= 40 ? 10 : 4;                                 // grote knoppen: meer ruimte, minder misgetikt
+  w = (HD_W - 8 - (n - 1) * gap) / n;
+  h = rh - gap;
+  x = 4 + pos * (w + gap);
   y = HD_BAR + 4 + row * rh;
 }
 
@@ -816,24 +821,37 @@ static bool hd_key_icon(const char *l, int cx, int cy, int s, uint16_t c, uint16
 
 static void hd_draw_key(byte i, bool lit) {
   HdKey &k = hdKeys[hdPages[hdPage].keyFirst + i];
+  if (!k.svc) return;                                          // lege plek
   int x, y, w, h;
   key_rect(i, x, y, w, h);
   uint16_t bg = lit ? C_TEXT : C_BTN, fg = lit ? C_BG : C_TEXT;
   tft.fillRoundRect(x, y, w, h, 6, bg);
   int s = min(w, h) / 3;
-  if (s > 12) s = 12;
+  if (s > 16) s = 16;
   if (hd_key_icon(k.label, x + w / 2, y + h / 2, s, fg, bg)) return;
   char a[40];
   hd_ascii(k.label, a, sizeof(a));
-  byte size = ((int)strlen(a) * 12 <= w - 6 && h >= 18) ? 2 : 1;   // past het niet groot, dan klein
+  byte size = ((int)strlen(a) * 18 <= w - 8 && h >= 36) ? 3 : ((int)strlen(a) * 12 <= w - 6 && h >= 18) ? 2 : 1;   // zo groot als past
   hd_print(x + w / 2, y + h / 2 + 1, a, fg, bg, size, MC_DATUM, w - 4);
   if (k.hsvc) tft.fillTriangle(x + w - 8, y + h - 3, x + w - 3, y + h - 3, x + w - 3, y + h - 8, lit ? C_BG : C_DIM);   // heeft lang indrukken
 }
 
+// knoppenpagina's die direct na elkaar in de lijst staan horen bij elkaar: rechtsboven "1/2 >" bladert
+static void hd_key_chain(byte &first, byte &n) {
+  first = hdPage;
+  while (first > 0 && hdPages[first - 1].keyCount) first--;
+  n = 0;
+  while (first + n < hdPageCount && hdPages[first + n].keyCount) n++;
+}
+
 static void hd_draw_keys() {
   HdPage &p = hdPages[hdPage];
+  byte first, n;
+  hd_key_chain(first, n);
+  char right[12];
+  snprintf(right, sizeof(right), "%d/%d >", hdPage - first + 1, n);
   tft.fillScreen(C_BG);
-  hd_bar("<", p.title, nullptr);
+  hd_bar("<", p.title, n > 1 ? right : nullptr);
   for (byte i = 0; i < p.keyCount; i++) hd_draw_key(i, false);
 }
 
@@ -863,9 +881,9 @@ static void hd_key_press(byte i, bool longPress) {
   hd_draw_key(i, true);                                        // even laten zien dat de tik er is
   int code = (longPress && k.hsvc) ? hd_call_service(k.hsvc, k.hent, k.hdata) : hd_call_service(k.svc, k.ent, k.data);
   hd_draw_key(i, false);
-  tft.fillRect(30, 0, HD_W - 30, HD_BAR, C_BAR);               // titelbalk: titel of foutmelding
-  if (code == 200) hd_print(30, HD_BAR / 2 + 1, hdPages[hdPage].title, C_TEXT, C_BAR, 2, ML_DATUM, HD_W - 36);
-  else hd_print(30, HD_BAR / 2 + 1, hd_error_text(code), C_BAD, C_BAR, 2, ML_DATUM, HD_W - 36);
+  tft.fillRect(30, 0, HD_W - 30 - 84, HD_BAR, C_BAR);          // titelbalk: titel of foutmelding
+  if (code == 200) hd_print(30, HD_BAR / 2 + 1, hdPages[hdPage].title, C_TEXT, C_BAR, 2, ML_DATUM, HD_W - 30 - 90);
+  else hd_print(30, HD_BAR / 2 + 1, hd_error_text(code), C_BAD, C_BAR, 2, ML_DATUM, HD_W - 30 - 90);
 }
 
 static void hd_draw() {
@@ -1019,6 +1037,11 @@ static bool hd_handle_touch(byte ev, int x, int y) {
     if (y < HD_BAR) {
       if (ev != 1) return true;
       if (x < 80) { hdScreen = HD_MENU; hdEntN = 0; hd_draw(); }
+      else if (x > 230 && hdPages[hdPage].keyCount) {           // volgende knoppenpagina
+        byte first, n;
+        hd_key_chain(first, n);
+        if (n > 1) { hdPage = first + (hdPage - first + 1) % n; hd_draw(); }
+      }
       else if (x > 230) {
         int screens = (hdPages[hdPage].count + HD_TILES - 1) / HD_TILES;
         if (screens > 1) { hdScroll = (hdScroll + 1) % screens; hd_load_tiles(); hd_draw(); }
@@ -1029,7 +1052,7 @@ static bool hd_handle_touch(byte ev, int x, int y) {
       for (byte i = 0; i < hdPages[hdPage].keyCount; i++) {
         int kx, ky, kw, kh;
         key_rect(i, kx, ky, kw, kh);
-        if (in_rect(x, y, kx, ky, kw, kh + 4)) { hd_key_press(i, ev == 2); return true; }
+        if (hdKeys[hdPages[hdPage].keyFirst + i].svc && in_rect(x, y, kx, ky, kw, kh)) { hd_key_press(i, ev == 2); return true; }
       }
       return true;
     }

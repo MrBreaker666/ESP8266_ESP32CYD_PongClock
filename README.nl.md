@@ -136,7 +136,9 @@ Home Assistant, een regel met alleen `-` begint een nieuwe rij (hooguit 6 knoppe
 
 Per knop: label, dienst, entiteit (mag leeg) en data als JSON (mag weg). Na `||` volgt wat lang indrukken doet (een klein
 driehoekje rechtsonder op de knop). Als label kan ook een symbool: `[op]` `[neer]` `[links]` `[rechts]` `[ok]` `[play]`
-`[vorige]` `[volgende]` `[aan]`. **Dashboards ophalen** maakt zo'n pagina zelf van knoppen met een actie (call-service of
+`[vorige]` `[volgende]` `[aan]`. `> .` is een lege plek (ruimte tussen knoppen). Minder rijen = grotere knoppen, met
+meer ruimte ertussen. Staan er meer knoppenpagina's direct na elkaar in de lijst, dan blader je rechtsboven (`1/2 >`).
+**Dashboards ophalen** maakt zo'n pagina zelf van knoppen met een actie (call-service of
 perform-action) in je dashboards.
 
 ![Knoppenpagina op de CYD (nagebootst)](docs/images/ha-knoppen.png)

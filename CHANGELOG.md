@@ -3,6 +3,14 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.75 (alleen CYD)
+
+- Knoppenpagina: **grotere knoppen met meer ruimte ertussen** als er weinig rijen zijn (vanaf ongeveer 40 pixels per rij 10 pixels tussenruimte), zodat je minder snel naast een knop tikt. Tikken in de ruimte tussen knoppen doet niets. Tekst op een knop wordt zo groot als past, symbolen ook iets groter.
+- `> .` is een lege plek, om knoppen netjes te schikken (bijvoorbeeld de pijl omlaag midden onder de OK-knop).
+- **Bladeren tussen knoppenpagina's:** staan er meer knoppenpagina's direct na elkaar in de lijst, dan staat rechtsboven `1/2 >`; tikken gaat naar de volgende. Zo verdeel je een afstandsbediening over twee pagina's (met twee `#`-regels).
+- Dashboards ophalen weet niet hoe jij de knoppen wilt verdelen: het zet alle knoppen van een dashboard op een pagina (tot 8 rijen). Verdeel ze daarna zelf met een extra `# Titel`-regel.
+- **Niet getest op echte hardware.**
+
 ## Nieuw in v15.74 (alleen CYD)
 
 - **Knoppenpagina op het Home Assistant-scherm**, bijvoorbeeld voor een afstandsbediening: een pagina met rijen knoppen, waarbij elke knop een eigen actie (dienst) in Home Assistant aanroept, en desgewenst een andere actie bij lang indrukken.
