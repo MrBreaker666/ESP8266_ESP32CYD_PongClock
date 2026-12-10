@@ -3,6 +3,13 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.73 (alleen CYD)
+
+- **Time-out voor het Home Assistant-scherm:** raak je het scherm niet aan, dan gaat het na een instelbare tijd vanzelf terug naar de klok. Standaard 10 seconden (was vast 2 minuten). In te stellen op de webpagina onder **Systeem > Home Assistant-scherm > Time-out** (in seconden, tot 3600). **0 = uit**: het scherm blijft open tot je op "< Klok" tikt of de BOOT-knop indrukt.
+- Als de timer afloopt gaat het scherm nog steeds altijd terug naar de klok.
+- De time-out staat bij adres en token in het flashbestandssysteem; net als die (nog) niet in de back-up. Een fabrieksreset zet hem terug op 10 seconden.
+- **Niet getest op echte hardware.** Gecompileerd voor CYD en Wemos.
+
 ## Nieuw in v15.72 (alleen CYD)
 
 - **Home Assistant-scherm openen met lang aanraken:** houd je vinger 0,8 seconde op het scherm (waar dan ook) en het Home Assistant-scherm gaat open. Terug naar de klok: linksboven op "< Klok" tikken (de BOOT-knop werkt daar ook nog).
