@@ -80,9 +80,11 @@ No Arduino IDE needed: flash the first time over USB with the web flasher, then 
 
 | File | Board | Use |
 |---|---|---|
-| `pongclock_cyd.bin` | CYD | update over WiFi |
-| `pongclock_wemos.bin` | Wemos D1 mini | update over WiFi, also USB (offset 0x0) |
-| `pongclock_cyd_volledig.bin` | CYD | USB only: bootloader + partition table + firmware (offset 0x0). **Not** for WiFi updates. |
+| `pongclock_cyd_vX.bin` | CYD | update over WiFi |
+| `pongclock_wemos_vX.bin` | Wemos D1 mini | update over WiFi, also USB (offset 0x0) |
+| `pongclock_cyd_volledig_vX.bin` | CYD | USB only: bootloader + partition table + firmware (offset 0x0). **Not** for WiFi updates. |
+
+`vX` is the version number, e.g. `pongclock_cyd_v15.76.bin`.
 
 GitHub Actions rebuilds both boards on every change to `main` ([workflow](.github/workflows/firmware.yml)), so the web flasher and the latest release always hold the newest version.
 

@@ -21,7 +21,7 @@
 </head>
 <body>
 <h1>Pong Klok flashen</h1>
-<p class="versie">Firmware <span id="versie">(laatste versie)</span> voor de CYD (ESP32-2432S028R) en de Wemos D1 mini (ESP8266)</p>
+<p class="versie">Firmware <span id="versie">{{VERSIE}}</span> voor de CYD (ESP32-2432S028R) en de Wemos D1 mini (ESP8266)</p>
 
 <p>Hiermee zet je de firmware vanuit de browser op het bord, zonder Arduino IDE of andere programma's.
 Daarna gaan updates via WiFi.</p>
@@ -59,9 +59,9 @@ Daarna gaan updates via WiFi.</p>
 <p>Open de webpagina van de klok, ga naar <b>Systeem &gt; Firmware bijwerken</b> en kies het bestand voor jouw bord:</p>
 <table>
   <tr><th>Bord</th><th>Update via WiFi</th><th>Volledig, voor USB (ter reserve)</th></tr>
-  <tr><td>CYD (ESP32)</td><td><a href="firmware/pongclock_cyd.bin" download>pongclock_cyd.bin</a></td>
-      <td><a href="firmware/pongclock_cyd_volledig.bin" download>pongclock_cyd_volledig.bin</a> (vanaf adres 0x0)</td></tr>
-  <tr><td>Wemos D1 mini (ESP8266)</td><td><a href="firmware/pongclock_wemos.bin" download>pongclock_wemos.bin</a></td>
+  <tr><td>CYD (ESP32)</td><td><a href="firmware/pongclock_cyd_{{VERSIE}}.bin" download>pongclock_cyd_{{VERSIE}}.bin</a></td>
+      <td><a href="firmware/pongclock_cyd_volledig_{{VERSIE}}.bin" download>pongclock_cyd_volledig_{{VERSIE}}.bin</a> (vanaf adres 0x0)</td></tr>
+  <tr><td>Wemos D1 mini (ESP8266)</td><td><a href="firmware/pongclock_wemos_{{VERSIE}}.bin" download>pongclock_wemos_{{VERSIE}}.bin</a></td>
       <td>hetzelfde bestand (vanaf adres 0x0)</td></tr>
 </table>
 <p>Gebruik voor de update via WiFi <b>niet</b> het bestand <i>volledig</i>: dat is alleen voor USB.
@@ -70,10 +70,5 @@ Dezelfde bestanden staan ook bij de <a href="https://github.com/MrBreaker666/ESP
 <p><a href="https://github.com/MrBreaker666/ESP8266_ESP32CYD_PongClock">Broncode en uitleg op GitHub</a>
 &middot; <a href="https://github.com/MrBreaker666/ESP8266_ESP32CYD_PongClock/blob/main/CHANGELOG.md">Wat is er nieuw</a></p>
 
-<script>
-  fetch("versie.txt").then(r => r.ok ? r.text() : "").then(t => {
-    t = t.trim(); if (t) document.getElementById("versie").textContent = t;
-  }).catch(() => {});
-</script>
 </body>
 </html>

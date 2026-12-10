@@ -103,14 +103,18 @@ jobs:
             echo
             echo "| Bestand | Waarvoor |"
             echo "|---|---|"
-            echo "| \`pongclock_cyd.bin\` | CYD: update via WiFi (Systeem > Firmware bijwerken) |"
-            echo "| \`pongclock_cyd_volledig.bin\` | CYD: alles voor USB, vanaf adres 0x0 |"
-            echo "| \`pongclock_wemos.bin\` | Wemos D1 mini: update via WiFi, en via USB vanaf adres 0x0 |"
+            echo "| \`pongclock_cyd_$VER.bin\` | CYD: update via WiFi (Systeem > Firmware bijwerken) |"
+            echo "| \`pongclock_cyd_volledig_$VER.bin\` | CYD: alles voor USB, vanaf adres 0x0 |"
+            echo "| \`pongclock_wemos_$VER.bin\` | Wemos D1 mini: update via WiFi, en via USB vanaf adres 0x0 |"
             echo
             awk -v v="$VER" 'index($0,"## Nieuw in " v)==1 {p=1; print; next} /^## /{if(p) exit} p' CHANGELOG.md
           } > notes.md
           if gh release view "$VER" >/dev/null 2>&1; then
             gh release upload "$VER" bins/*.bin --clobber
+            # oude bestanden (bijv. zonder versie in de naam) weghalen
+            for a in $(gh release view "$VER" --json assets --jq '.assets[].name'); do
+              [ -f "bins/$a" ] || gh release delete-asset "$VER" "$a" -y
+            done
             gh release edit "$VER" --notes-file notes.md --latest
           else
             gh release create "$VER" bins/*.bin --target "$GITHUB_SHA" --title "Pong Klok $VER" --notes-file notes.md --latest
