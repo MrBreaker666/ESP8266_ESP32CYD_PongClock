@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pong Klok flashen</title>
+<script type="module" src="esp-web-tools/install-button.js"></script>
+<style>
+  :root { color-scheme: light dark; --amber: #ffb000; }
+  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 24px 18px 60px; line-height: 1.5; }
+  h1 { margin-bottom: 0; }
+  .versie { color: #888; margin-top: 4px; }
+  .knop { margin: 28px 0; padding: 22px; border: 2px solid var(--amber); border-radius: 12px; text-align: center; }
+  esp-web-install-button button { font-size: 1.15em; padding: 12px 26px; border-radius: 8px; border: 0;
+    background: var(--amber); color: #000; cursor: pointer; font-weight: 600; }
+  .let-op { background: rgba(255,176,0,.12); padding: 12px 16px; border-radius: 8px; }
+  code { background: rgba(127,127,127,.18); padding: 1px 5px; border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(127,127,127,.3); vertical-align: top; }
+</style>
+</head>
+<body>
+<h1>Pong Klok flashen</h1>
+<p class="versie">Firmware <span id="versie">(laatste versie)</span> voor de CYD (ESP32-2432S028R) en de Wemos D1 mini (ESP8266)</p>
+
+<p>Hiermee zet je de firmware vanuit de browser op het bord, zonder Arduino IDE of andere programma's.
+Daarna gaan updates via WiFi.</p>
+
+<div class="knop">
+  <esp-web-install-button manifest="manifest.json">
+    <button slot="activate">Bord aansluiten en flashen</button>
+    <span slot="unsupported">Deze browser kan niet flashen. Gebruik <b>Chrome</b> of <b>Edge</b> op een pc of laptop
+      (niet Firefox of Safari, niet op een telefoon).</span>
+    <span slot="not-allowed">Flashen werkt alleen via een <code>https://</code>-adres.</span>
+  </esp-web-install-button>
+  <p>Het bord wordt vanzelf herkend: een ESP32 krijgt de CYD-versie, een ESP8266 de Wemos-versie.</p>
+</div>
+
+<h2>Zo gaat het</h2>
+<ol>
+  <li>Sluit het bord met een USB-kabel aan op de pc (een kabel <b>met</b> datadraden, niet alleen een laadkabel).</li>
+  <li>Klik op <b>Bord aansluiten en flashen</b>, kies de poort (meestal <i>USB-SERIAL CH340</i> of <i>CP2102</i>) en klik op <b>Verbinden</b>.</li>
+  <li>Kies <b>Install Pong Klok</b>. Bij de eerste keer: zet <b>Erase device</b> aan, zodat oude instellingen weg zijn. Flashen duurt een minuut of twee.</li>
+  <li>Haal daarna eenmaal de stroom eraf en sluit het bord weer aan.</li>
+  <li>De klok opent het WiFi-netwerk <b>PongClock-Setup</b>. Verbind daarmee (telefoon of laptop), open <code>http://192.168.4.1</code>, kies je WiFi en sla op.</li>
+</ol>
+
+<div class="let-op">
+  <b>Lukt verbinden niet?</b>
+  <ul>
+    <li>Zie je geen poort, dan mist de driver: <i>CH340</i> (Wemos en de meeste CYD's) of <i>CP210x</i>. Windows 10/11 installeert die meestal zelf via Windows Update.</li>
+    <li>Linux (bijv. Mint): zet jezelf eenmalig in de groep <code>dialout</code> met <code>sudo usermod -a -G dialout $USER</code> en log daarna opnieuw in.</li>
+    <li>Sluit eerst de Arduino IDE en andere programma's die de poort open kunnen hebben (seriële monitor).</li>
+    <li>CYD: blijft het hangen op "verbinden", houd dan de knop <b>BOOT</b> ingedrukt, druk kort op <b>RST</b> en laat BOOT los. Probeer het daarna opnieuw.</li>
+  </ul>
+</div>
+
+<h2>Later bijwerken via WiFi</h2>
+<p>Open de webpagina van de klok, ga naar <b>Systeem &gt; Firmware bijwerken</b> en kies het bestand voor jouw bord:</p>
+<table>
+  <tr><th>Bord</th><th>Update via WiFi</th><th>Volledig, voor USB (ter reserve)</th></tr>
+  <tr><td>CYD (ESP32)</td><td><a href="firmware/pongclock_cyd.bin" download>pongclock_cyd.bin</a></td>
+      <td><a href="firmware/pongclock_cyd_volledig.bin" download>pongclock_cyd_volledig.bin</a> (vanaf adres 0x0)</td></tr>
+  <tr><td>Wemos D1 mini (ESP8266)</td><td><a href="firmware/pongclock_wemos.bin" download>pongclock_wemos.bin</a></td>
+      <td>hetzelfde bestand (vanaf adres 0x0)</td></tr>
+</table>
+<p>Gebruik voor de update via WiFi <b>niet</b> het bestand <i>volledig</i>: dat is alleen voor USB.
+Dezelfde bestanden staan ook bij de <a href="https://github.com/MrBreaker666/ESP8266_ESP32CYD_PongClock/releases/latest">laatste release op GitHub</a>.</p>
+
+<p><a href="https://github.com/MrBreaker666/ESP8266_ESP32CYD_PongClock">Broncode en uitleg op GitHub</a>
+&middot; <a href="https://github.com/MrBreaker666/ESP8266_ESP32CYD_PongClock/blob/main/CHANGELOG.md">Wat is er nieuw</a></p>
+
+<script>
+  fetch("versie.txt").then(r => r.ok ? r.text() : "").then(t => {
+    t = t.trim(); if (t) document.getElementById("versie").textContent = t;
+  }).catch(() => {});
+</script>
+</body>
+</html>

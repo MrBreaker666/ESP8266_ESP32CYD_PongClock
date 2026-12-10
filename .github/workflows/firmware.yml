@@ -1,0 +1,131 @@
+# Bouwt de firmware voor beide borden bij elke wijziging op main en publiceert:
+#  - de webflasher met de nieuwste .bin's op GitHub Pages
+#  - de .bin's bij een release met het versienummer (laatste = "Latest")
+# Bij een pull request wordt alleen gebouwd (controle); de .bin's staan dan onder "Artifacts".
+name: Firmware bouwen en publiceren
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "firmware/**"
+      - "flasher/**"
+      - "hardware/cyd/User_Setup.h"
+      - "tools/bouw_flasher.sh"
+      - ".github/workflows/firmware.yml"
+  pull_request:
+    paths:
+      - "firmware/**"
+      - "flasher/**"
+      - "hardware/cyd/User_Setup.h"
+      - "tools/bouw_flasher.sh"
+      - ".github/workflows/firmware.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firmware-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bouwen:
+    runs-on: ubuntu-latest
+    outputs:
+      versie: ${{ steps.versie.outputs.versie }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versie lezen
+        id: versie
+        run: echo "versie=$(sed -n 's/^#define FW_NUMBER *"\([^"]*\)".*/\1/p' firmware/pongclock_esp8266/config.h | head -n 1)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.arduino15
+            ~/Arduino/libraries
+          key: arduino-esp32-2.0.17-esp8266-3.1.2-libs-1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: arduino/setup-arduino-cli@v2
+
+      - name: Borden en bibliotheken installeren
+        run: |
+          URLS="https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json,https://arduino.esp8266.com/stable/package_esp8266com_index.json"
+          arduino-cli core update-index --additional-urls "$URLS"
+          arduino-cli core install esp32:esp32@2.0.17 --additional-urls "$URLS"
+          arduino-cli core install esp8266:esp8266@3.1.2 --additional-urls "$URLS"
+          arduino-cli lib update-index
+          arduino-cli lib install TFT_eSPI@2.5.43 XPT2046_Touchscreen@1.4 WiFiManager@2.0.17 PubSubClient@2.8
+          cp hardware/cyd/User_Setup.h ~/Arduino/libraries/TFT_eSPI/User_Setup.h
+          pip install pyserial
+
+      - name: Bouwen (CYD en Wemos) en webflasher maken
+        run: tools/bouw_flasher.sh site
+
+      - name: .bin's bewaren
+        uses: actions/upload-artifact@v4
+        with:
+          name: pongclock-${{ steps.versie.outputs.versie }}
+          path: site/firmware/*.bin
+
+      - name: Site klaarzetten voor GitHub Pages
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  release:
+    needs: bouwen
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: pongclock-${{ needs.bouwen.outputs.versie }}
+          path: bins
+      - name: Release bijwerken
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ needs.bouwen.outputs.versie }}
+        run: |
+          PAGES="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
+          {
+            echo "**Flashen via USB vanuit de browser:** $PAGES"
+            echo
+            echo "| Bestand | Waarvoor |"
+            echo "|---|---|"
+            echo "| \`pongclock_cyd.bin\` | CYD: update via WiFi (Systeem > Firmware bijwerken) |"
+            echo "| \`pongclock_cyd_volledig.bin\` | CYD: alles voor USB, vanaf adres 0x0 |"
+            echo "| \`pongclock_wemos.bin\` | Wemos D1 mini: update via WiFi, en via USB vanaf adres 0x0 |"
+            echo
+            awk -v v="$VER" 'index($0,"## Nieuw in " v)==1 {p=1; print; next} /^## /{if(p) exit} p' CHANGELOG.md
+          } > notes.md
+          if gh release view "$VER" >/dev/null 2>&1; then
+            gh release upload "$VER" bins/*.bin --clobber
+            gh release edit "$VER" --notes-file notes.md --latest
+          else
+            gh release create "$VER" bins/*.bin --target "$GITHUB_SHA" --title "Pong Klok $VER" --notes-file notes.md --latest
+          fi
+
+  pages:
+    needs: bouwen
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
