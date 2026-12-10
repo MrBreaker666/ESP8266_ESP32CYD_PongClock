@@ -1,7 +1,7 @@
 // ---- Instellingen voor de Pong Clock: ESP8266 (Wemos D1 mini) en ESP32 (CYD) ----
 
 // Versie op het opstartscherm en in de Serial-log (max. 11 tekens)
-#define FW_NUMBER     "v15.76"               // staat ook achter de naam op de webpagina
+#define FW_NUMBER     "v15.77"               // staat ook achter de naam op de webpagina
 #if defined(ESP32)
 #define FW_VERSION    "CYD " FW_NUMBER
 #else
@@ -70,6 +70,8 @@
 // (links) of B (rechts), maar telt pas bij het loslaten.
 #define TOUCH_LONG_MS    800     // zo lang aanraken = Home Assistant-scherm openen
 #define TOUCH_TAP_MS     150     // zo lang meldt de klok knop A of B na een korte tik
+#define TOUCH_TAP_KEEP_MS 2000   // een tik die nog niemand las, blijft zo lang bewaard
+#define TOUCH_LONG_DIRECT_MS 3000  // in een menu en tijdens de timer: links zo lang vasthouden = Home Assistant
 // BOOT-knop (na het opstarten): helderheid, met een balk zoals bij "Licht" in het instellingenmenu
 #define HELDER_STEP_MS   250     // vasthouden: elke zoveel ms een stap lichter (0 tot 15 in 4 s)
 #define HELDER_SHOW_MS   1000    // na loslaten blijft de balk nog zo lang staan

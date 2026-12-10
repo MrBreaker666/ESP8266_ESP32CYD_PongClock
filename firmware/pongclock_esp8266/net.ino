@@ -119,11 +119,10 @@ void net_stop() {
 }
 
 void net_service() {
-  static bool busy = false;
   static unsigned long last = 0;
   timer_service();
-  if (busy || millis() - last < 10) return;
-  busy = true;
+  if (netBusy || millis() - last < 10) return;
+  netBusy = true;
   last = millis();
   net_reconnect();
   if (wifiSaved && WiFi.status() == WL_CONNECTED) {
@@ -145,7 +144,7 @@ void net_service() {
     plat_mdns_update();
     mqtt_service();
   }
-  busy = false;
+  netBusy = false;
 }
 
 // wachten terwijl netwerk en panelen doorlopen

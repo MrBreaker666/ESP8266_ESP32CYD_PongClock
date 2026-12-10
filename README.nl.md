@@ -93,7 +93,8 @@ Voor de CYD heb je ook de bibliotheken **TFT_eSPI** en **XPT2046_Touchscreen** n
 
 Op de CYD verschilt dit:
 - linkerhelft van het scherm kort aanraken = knop A, rechterhelft = knop B (telt bij het loslaten)
-- het scherm lang aanraken (0,8 s, waar dan ook) = Home Assistant-scherm (zie hieronder)
+- het scherm lang aanraken (0,8 s, waar dan ook, in elke modus) = Home Assistant-scherm (zie hieronder); in een menu
+  en tijdens de timer: de linkerhelft 3 seconden vasthouden
 - de BOOT-knop = helderheid: vasthouden en er verschijnt "Licht" met een balk, net als in het instellingenmenu. De
   helderheid loopt van laag naar hoog (daarna weer vanaf laag); laat los bij de stand die je wilt.
 - in het startscherm is de BOOT-knop A+B (fabrieksreset)

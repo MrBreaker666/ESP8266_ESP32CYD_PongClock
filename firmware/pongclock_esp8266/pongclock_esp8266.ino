@@ -66,6 +66,13 @@ Copyrighted and distributed under the terms of the Berkely license (copy freely,
 #include "settings.h"                    // Instellingen in EEPROM
 #include "backup.h"                       // Back-up van de instellingen
 #include "wordclock_nl.h"                // Nederlandse woordklok
+#if BOARD_CYD
+// CYD: elke delay() in de sketch kijkt tussendoor of het scherm lang wordt aangeraakt (Home Assistant-scherm),
+// zodat dat ook werkt tijdens de datum, animaties en andere stukken die even wachten (zie hadash.ino).
+void cyd_delay(uint32_t ms);
+#define delay(ms) cyd_delay(ms)
+#endif
+bool netBusy = false;                    // net_service() is bezig (webpagina, MQTT): dan geen Home Assistant-scherm openen
 // Tekstregels in flash in plaats van in het werkgeheugen (RAM): formaatteksten van snprintf en printf
 #define snprintf(b, n, f, ...) snprintf_P((b), (n), PSTR(f), ##__VA_ARGS__)
 #define printf(f, ...) printf_P(PSTR(f), ##__VA_ARGS__)

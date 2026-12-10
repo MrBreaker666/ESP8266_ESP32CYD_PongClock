@@ -253,42 +253,61 @@ struct TouchDirectGuard {                   // zolang deze bestaat: touch meteen
 };
 #define TOUCH_DIRECT() TouchDirectGuard touchDirectGuard
 
-// 0 = niet aangeraakt, 1 = knop A, 2 = knop B. Hooguit elke 10 ms echt uitlezen; de knoppen worden in
-// sommige lussen heel vaak gevraagd.
-byte touch_side() {
-  static unsigned long last = 0, t0 = 0, seen = 0, pulseEnd = 0;
+// Touch bijhouden. Wordt aangeroepen door de knoppen (reader = true) en ook gewoon tussendoor, vanuit
+// get_time() en tijdens elke delay() (reader = false, zie cyd_delay()), zodat lang aanraken overal werkt,
+// ook als de klok even niet naar de knoppen kijkt (datum, animaties). Hooguit elke 10 ms echt uitlezen.
+// Een korte tik blijft staan tot een knop hem leest (dan nog TOUCH_TAP_MS), maar hooguit TOUCH_TAP_KEEP_MS.
+static byte touch_update(bool reader) {
+  static unsigned long last = 0, t0 = 0, seen = 0, pulseEnd = 0, pulseAt = 0;
   static byte side = 0, downSide = 0, pulseSide = 0;
   static bool longDone = false, wasDirect = true;
   unsigned long now = millis();
-  if (now - last < 10) return side;
-  last = now;
-  byte raw = touch_read();
-  if (!touchLongOk || touchDirect || hdActive) {             // zoals vroeger: meteen doorgeven
-    wasDirect = true;
-    touchLongReq = false;
-    pulseSide = 0;
-    downSide = raw; longDone = true;                         // wie nog vasthoudt na een menu: niets doen
-    if (raw) seen = now;
-    side = raw;
-    return side;
-  }
-  if (wasDirect) { wasDirect = false; if (!raw && now - seen >= 60) downSide = 0; }
-  if (raw) seen = now;
-  bool down = raw || (downSide && now - seen < 60);          // de touch valt soms even weg
-  if (downSide) {
-    if (down) {
-      if (!longDone && now - t0 >= TOUCH_LONG_MS) { longDone = true; touchLongReq = true; }
+  bool direct = !touchLongOk || touchDirect || hdActive;
+  if (now - last >= 10) {
+    last = now;
+    byte raw = touch_read();
+    if (direct) {                                            // zoals vroeger: meteen doorgeven
+      wasDirect = true;
+      pulseSide = 0;
+      if (raw && raw != downSide) { t0 = now; longDone = false; }
+      // in een menu of de timer: links (knop A) TOUCH_LONG_DIRECT_MS vasthouden = Home Assistant
+      if (raw == 1 && touchLongOk && !hdActive && !longDone && now - t0 >= TOUCH_LONG_DIRECT_MS) {
+        longDone = true; touchLongReq = true;
+      }
+      if (!raw && now - seen >= 60) downSide = 0;
+      if (raw) { downSide = raw; seen = now; }
+      side = raw;
     } else {
-      if (!longDone) { pulseSide = downSide; pulseEnd = now + TOUCH_TAP_MS; }
-      downSide = 0;
+      if (wasDirect) {
+        wasDirect = false;
+        if (downSide) longDone = true;                       // wie nog vasthoudt na een menu: niets doen
+        touchLongReq = touchLongReq && longDone;
+      }
+      if (raw) seen = now;
+      bool down = raw || (downSide && now - seen < 60);      // de touch valt soms even weg
+      if (downSide) {
+        if (down) {
+          if (!longDone && now - t0 >= TOUCH_LONG_MS) { longDone = true; touchLongReq = true; }
+        } else {
+          if (!longDone) { pulseSide = downSide; pulseEnd = 0; pulseAt = now; }
+          downSide = 0;
+        }
+      } else if (raw) {
+        downSide = raw; t0 = now; longDone = false;
+      }
+      side = 0;
     }
-  } else if (raw) {
-    downSide = raw; t0 = now; longDone = false;
   }
-  if (pulseSide && (long)(pulseEnd - now) <= 0) pulseSide = 0;
-  side = pulseSide;
-  return side;
+  if (direct) return side;
+  if (pulseSide) {
+    if (reader && !pulseEnd) pulseEnd = now + TOUCH_TAP_MS;
+    if ((pulseEnd && (long)(pulseEnd - now) <= 0) || now - pulseAt > TOUCH_TAP_KEEP_MS) pulseSide = 0;
+  }
+  return pulseSide;
 }
+
+byte touch_side() { return touch_update(true); }
+static void touch_poll() { touch_update(false); }
 
 bool boot_button_pressed() { return digitalRead(PIN_BOOT_BTN) == LOW; }
 
