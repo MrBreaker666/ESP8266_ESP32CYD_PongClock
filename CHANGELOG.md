@@ -3,6 +3,14 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.77 (alleen CYD)
+
+- **Lang aanraken opent het Home Assistant-scherm nu altijd**, ook als de klok de datum laat zien, een animatie of spelletje draait, een melding toont of even wacht. Voorheen keek de klok alleen naar het scherm als een modus naar de knoppen vroeg; tijdens bijvoorbeeld de datum gebeurde dat niet. Nu kijkt elke `delay()` in de firmware tussendoor (elke 10 ms) of het scherm lang wordt aangeraakt. Hetzelfde geldt voor de BOOT-knop (helderheid).
+- **In het modusmenu, het instellingenmenu en tijdens de timer** werkt de touch nog direct (B vasthouden telt door, vasthouden stopt de timer). Daar open je het Home Assistant-scherm door de **linkerhelft 3 seconden** vast te houden. Let op: in het menu telt die aanraking eerst gewoon als knop A.
+- Een korte tik die de klok niet meteen las (bijvoorbeeld tijdens een animatie), blijft nu tot 2 seconden bewaard in plaats van te verdwijnen.
+- Niet tijdens het opstartscherm (dan is Home Assistant nog niet klaar), en niet midden in een verzoek van de webpagina of MQTT; dan opent het scherm meteen daarna.
+- **Niet getest op echte hardware.** Gecompileerd voor CYD en Wemos.
+
 ## Webflasher en automatische builds (beide, geen nieuwe firmwareversie)
 
 - **Flashen zonder Arduino IDE:** de webflasher op https://mrbreaker666.github.io/ESP8266_ESP32CYD_PongClock/ zet de firmware via USB vanuit Chrome of Edge op het bord. Hij herkent het bord zelf (ESP32 = CYD, ESP8266 = Wemos). Gebouwd met ESP Web Tools 10.5.2, dat mee op de site staat.

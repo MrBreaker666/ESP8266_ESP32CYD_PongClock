@@ -178,7 +178,9 @@ void hd_setup() {
   hd_load();
 }
 
-void hd_ready() { hdReady = true; touchLongOk = true; }
+static TaskHandle_t hdLoopTask = nullptr;  // de taak van setup()/loop(): alleen daar mag het scherm open
+
+void hd_ready() { hdReady = true; touchLongOk = true; hdLoopTask = xTaskGetCurrentTaskHandle(); }
 
 // fabrieksreset: alles van het Home Assistant-scherm wissen
 void hd_erase() {
@@ -1175,6 +1177,20 @@ static void hd_run() {
   Serial.println(F("hd: scherm dicht"));
 }
 
+// delay() in de sketch (zie pongclock_esp8266.ino): in stukjes van 10 ms wachten en tussendoor kijken
+// of het scherm lang wordt aangeraakt of de BOOT-knop is ingedrukt
+void cyd_delay(uint32_t ms) {
+  if (ms < 10 || !hdReady) { (delay)(ms); return; }
+  unsigned long start = millis();
+  while (true) {
+    unsigned long done = millis() - start;
+    if (done >= ms) break;
+    unsigned long left = ms - done;
+    (delay)(left > 10 ? 10 : left);
+    hd_service();
+  }
+}
+
 // ---------------------------------------------------------------- helderheid met de BOOT-knop
 
 // Net als "Licht" in het instellingenmenu: bovenin "Licht", daaronder een balk die meeloopt met de
@@ -1225,11 +1241,13 @@ static void helder_run() {
   helderActive = false;
 }
 
-// vanuit get_time(): lang aanraken opent het Home Assistant-scherm, de BOOT-knop toont de helderheid.
-// Niet in een menu of tijdens de timer (touchDirect): daar doen de knoppen al iets.
+// vanuit get_time() en elke delay(): lang aanraken opent het Home Assistant-scherm, de BOOT-knop toont de
+// helderheid (die niet in een menu of tijdens de timer: daar doet de BOOT-knop niets).
+// Niet midden in de webpagina of MQTT (netBusy), en alleen vanuit de hoofdlus (niet uit een andere taak).
 void hd_service() {
-  if (!hdReady || hdActive || helderActive) return;
-  touch_side();                                                // houdt lang aanraken bij, ook als niemand een knop vraagt
+  if (!hdReady || hdActive || helderActive || netBusy) return;
+  if (xTaskGetCurrentTaskHandle() != hdLoopTask) return;
+  touch_poll();                                                // houdt lang aanraken bij, ook als niemand een knop vraagt
   if (touchLongReq) { touchLongReq = false; hd_run(); return; }
   static bool bootWas = true;                                  // al ingedrukt bij het opstarten: eerst los
   bool boot = boot_button_pressed();
