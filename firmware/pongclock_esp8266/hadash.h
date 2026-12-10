@@ -5,7 +5,8 @@
 struct HdPage { const char *title; uint16_t first; uint8_t count; uint8_t keyFirst, keyCount; };
 
 // knop op een knoppenpagina: tik = svc/ent/data, lang indrukken = hsvc/hent/hdata (of nullptr)
-struct HdKey { const char *label, *svc, *ent, *data, *hsvc, *hent, *hdata; uint8_t row; };
+// pdata/hpdata: data van de standaard-regel van de pagina ("= dienst | entiteit | {data}"), komt voor data
+struct HdKey { const char *label, *svc, *ent, *data, *hsvc, *hent, *hdata, *pdata, *hpdata; uint8_t row; };
 
 struct HdEnt {
   char id[64];

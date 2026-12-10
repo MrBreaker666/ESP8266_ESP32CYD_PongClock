@@ -17,8 +17,8 @@
 
 #define HD_PAGES_MAX  10        // pagina's (dashboards)
 #define HD_ENT_MAX    24        // entiteiten per pagina
-#define HD_TEXT_MAX   12000     // tekst met alle pagina's
-#define HD_KEYS_MAX   96        // knoppen op knoppenpagina's, samen
+#define HD_TEXT_MAX   16000     // tekst met alle pagina's (bytes)
+#define HD_KEYS_MAX   200       // knoppen op knoppenpagina's, samen
 #define HD_KEY_ROWS   8         // rijen per knoppenpagina
 #define HD_KEY_COLS   6         // knoppen per rij (meer: volgende rij)
 #define HD_TILES      8         // tegels per scherm (2 x 4)
@@ -82,8 +82,9 @@ static byte hd_split(char *s, char **f, byte max) {
   return n;
 }
 
-// "> Label | domein.dienst | entiteit | {data} || domein.dienst | entiteit | {data}" (na || = lang indrukken)
-static void hd_parse_key(char *line, byte row) {
+// "> Label | domein.dienst | entiteit | {data} || domein.dienst | entiteit | {data}" (na || = lang indrukken).
+// Korte vorm "> Label | {data} || {data}": dienst, entiteit en data uit de standaard-regel van de pagina (d[]).
+static void hd_parse_key(char *line, byte row, char **d) {
   if (hdKeyCount >= HD_KEYS_MAX) return;
   char *hold = strstr(line, "||");
   if (hold) { *hold = 0; hold += 2; }
@@ -91,12 +92,21 @@ static void hd_parse_key(char *line, byte row) {
   hd_split(line, f, 4);
   if (hold) hd_split(hold, h, 3);
   if (f[0] && !strcmp(f[0], ".") && !f[1]) {                  // "> ." = lege plek (ruimte tussen knoppen)
-    hdKeys[hdKeyCount++] = { "", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, row };
+    hdKeys[hdKeyCount++] = { "", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, row };
     return;
   }
-  if (!f[1] || !strchr(f[1], '.')) return;                     // zonder dienst doet de knop niets
-  if (h[0] && !strchr(h[0], '.')) h[0] = nullptr;
-  hdKeys[hdKeyCount++] = { f[0] ? f[0] : "?", f[1], f[2], f[3], h[0], h[1], h[2], row };
+  HdKey k = { f[0] ? f[0] : "?", f[1], f[2], f[3], h[0], h[1], h[2], nullptr, nullptr, row };
+  if (f[1] && f[1][0] == '{') {                                // korte vorm
+    if (!d[0]) return;                                         // geen standaard-regel: de knop weet geen dienst
+    k.svc = d[0]; k.ent = d[1]; k.pdata = d[2]; k.data = f[1];
+  }
+  if (h[0] && h[0][0] == '{') {
+    if (d[0]) { k.hsvc = d[0]; k.hent = d[1]; k.hpdata = d[2]; k.hdata = h[0]; }
+    else k.hsvc = nullptr;
+  }
+  if (!k.svc || !strchr(k.svc, '.')) return;                   // zonder dienst doet de knop niets
+  if (k.hsvc && !strchr(k.hsvc, '.')) k.hsvc = nullptr;
+  hdKeys[hdKeyCount++] = k;
 }
 
 // "# Titel" begint een pagina, elke andere regel is een entiteit (bijv. light.woonkamer).
@@ -107,6 +117,7 @@ static void hd_parse_pages(const String &text) {
   hdPageCount = 0; hdIdCount = 0; hdKeyCount = 0;
   if (!hdBuf) return;
   int row = 0, rowN = 0;                                       // huidige rij knoppen en hoeveel erin
+  char *def[3] = { nullptr, nullptr, nullptr };                // standaard-regel van de pagina
   memcpy(hdBuf, text.c_str(), text.length() + 1);
   char *save = nullptr;
   for (char *line = strtok_r(hdBuf, "\r\n", &save); line; line = strtok_r(nullptr, "\r\n", &save)) {
@@ -120,6 +131,13 @@ static void hd_parse_pages(const String &text) {
       while (*line == ' ') line++;
       hdPages[hdPageCount++] = { *line ? line : "Pagina", hdIdCount, 0, hdKeyCount, 0 };
       row = 0; rowN = 0;
+      def[0] = def[1] = def[2] = nullptr;
+      continue;
+    }
+    if (*line == '=') {                                        // "= dienst | entiteit | {data}": standaard voor korte knoppen
+      def[0] = def[1] = def[2] = nullptr;
+      hd_split(line + 1, def, 3);
+      if (def[0] && !strchr(def[0], '.')) def[0] = nullptr;
       continue;
     }
     if (*line == '-' && !line[1]) { if (rowN) { row++; rowN = 0; } continue; }
@@ -128,7 +146,7 @@ static void hd_parse_pages(const String &text) {
       if (rowN >= HD_KEY_COLS) { row++; rowN = 0; }
       if (row >= HD_KEY_ROWS) continue;
       byte before = hdKeyCount;
-      hd_parse_key(line + 1, row);
+      hd_parse_key(line + 1, row, def);
       if (hdKeyCount > before) { rowN++; hdPages[hdPageCount - 1].keyCount++; }
       continue;
     }
@@ -196,13 +214,13 @@ const char *hd_token() { return hdToken; }
 bool hd_has_token() { return hdToken[0] != 0; }
 String hd_pages_text() { return hd_read_file(HD_PAGES_FILE); }
 int hd_page_count() { return hdPageCount; }
+int hd_key_count() { return hdKeyCount; }
 int hd_timeout() { return hdTimeout; }
 int hd_entity_count() { return hdIdCount; }
 bool hd_fs_ok() { return hdFs; }
 
 // pagina's opslaan (de webpagina stuurt ze los, als platte tekst: zie handle_hapages() in web.ino)
-bool hd_save_pages(const String &pages) {
-  String p = pages;
+bool hd_save_pages(String &p) {                                // past p aan (geen kopie: scheelt geheugen)
   p.replace("\r", "");
   if (p.length() > HD_TEXT_MAX) p.remove(HD_TEXT_MAX);
   bool ok = hd_write_file(HD_PAGES_FILE, p);
@@ -213,7 +231,7 @@ bool hd_save_pages(const String &pages) {
 }
 
 // opslaan vanaf de webpagina; token leeg = oude houden; pages nullptr = pagina's niet veranderen
-bool hd_save(const char *url, const char *token, bool clearToken, const String *pages, int timeoutS) {
+bool hd_save(const char *url, const char *token, bool clearToken, String *pages, int timeoutS) {
   hdTimeout = constrain(timeoutS, 0, HD_TIMEOUT_MAX_S);
   String u = url;
   u.trim();
@@ -865,21 +883,26 @@ static void hd_draw_keys() {
   for (byte i = 0; i < p.keyCount; i++) hd_draw_key(i, false);
 }
 
-// dienst aanroepen: "remote.send_command", entiteit (mag leeg), data als JSON-object (mag leeg)
-static int hd_call_service(const char *svc, const char *ent, const char *data) {
+static void hd_json_add(String &body, const char *data) {     // de inhoud van {...} achter de rest plakken
+  if (!data || !*data) return;
+  String d = data;
+  d.trim();
+  if (d.startsWith("{") && d.endsWith("}")) d = d.substring(1, d.length() - 1);
+  d.trim();
+  if (d.length()) { if (body.length() > 1) body += ","; body += d; }
+}
+
+// dienst aanroepen: "remote.send_command", entiteit (mag leeg), data als JSON-object (mag leeg; eerst die
+// van de standaard-regel, dan die van de knop: bij dezelfde naam telt die van de knop)
+static int hd_call_service(const char *svc, const char *ent, const char *pdata, const char *data) {
   char path[96];
   const char *dot = strchr(svc, '.');
   if (!dot) return -1;
   snprintf(path, sizeof(path), "/api/services/%.*s/%s", (int)(dot - svc), svc, dot + 1);
   String body = "{";
   if (ent && *ent) { body += "\"entity_id\":\""; body += ent; body += "\""; }
-  if (data && *data) {
-    String d = data;
-    d.trim();
-    if (d.startsWith("{") && d.endsWith("}")) d = d.substring(1, d.length() - 1);
-    d.trim();
-    if (d.length()) { if (body.length() > 1) body += ","; body += d; }
-  }
+  hd_json_add(body, pdata);
+  hd_json_add(body, data);
   body += "}";
   int code = hd_request(path, body.c_str(), nullptr, true);
   Serial.printf("hd: knop %s %s -> %d\n", path, body.c_str(), code);
@@ -889,7 +912,7 @@ static int hd_call_service(const char *svc, const char *ent, const char *data) {
 static void hd_key_press(byte i, bool longPress) {
   HdKey &k = hdKeys[hdPages[hdPage].keyFirst + i];
   hd_draw_key(i, true);                                        // even laten zien dat de tik er is
-  int code = (longPress && k.hsvc) ? hd_call_service(k.hsvc, k.hent, k.hdata) : hd_call_service(k.svc, k.ent, k.data);
+  int code = (longPress && k.hsvc) ? hd_call_service(k.hsvc, k.hent, k.hpdata, k.hdata) : hd_call_service(k.svc, k.ent, k.pdata, k.data);
   hd_draw_key(i, false);
   tft.fillRect(30, 0, HD_W - 30 - 84, HD_BAR, C_BAR);          // titelbalk: titel of foutmelding
   if (code == 200) hd_print(30, HD_BAR / 2 + 1, hdPages[hdPage].title, C_TEXT, C_BAR, 2, ML_DATUM, HD_W - 30 - 90);
