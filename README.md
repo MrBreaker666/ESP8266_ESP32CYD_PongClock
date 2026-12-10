@@ -71,6 +71,10 @@ A through-hole carrier board (72 x 60 mm, 2 layers) with level shifter, fuse and
 
 *Carrier board, front (left) and back (right).*
 
+## Flashing without the Arduino IDE
+
+**Web flasher: [https://mrbreaker666.github.io/ESP8266_ESP32CYD_PongClock/](https://mrbreaker666.github.io/ESP8266_ESP32CYD_PongClock/)** (Chrome or Edge on a computer, USB cable). It detects the board: an ESP32 gets the CYD build, an ESP8266 the Wemos build. Afterwards, update over WiFi with the files from the [latest release](https://github.com/MrBreaker666/ESP8266_ESP32CYD_PongClock/releases/latest): `pongclock_cyd.bin` (CYD) or `pongclock_wemos.bin` (Wemos). `pongclock_cyd_volledig.bin` is the complete CYD image for USB (offset 0x0). GitHub Actions rebuilds both on every change to `main`.
+
 ## Build and flash
 
 1. Install the **ESP8266 Arduino core 3.1.2** (board: *LOLIN(WEMOS) D1 R2 & mini*) and the libraries **WiFiManager 2.0.17** (tzapu) and **PubSubClient 2.8**.
@@ -116,6 +120,8 @@ firmware/pongclock_esp8266/   Arduino sketch (.ino files are concatenated: main 
 hardware/pcb/                 carrier board: generator script, preview, Gerbers
 hardware/cyd/                 TFT_eSPI User_Setup.h for the CYD
 tools/maak_bin.bat, .sh      build a .bin for the web update from the GitHub zip
+flasher/                      web flasher page (GitHub Pages)
+tools/bouw_flasher.sh         builds both boards + web flasher (used by the workflow)
 tools/panel_test/             stand-alone panel wiring test
 docs/images/                  screenshots rendered from the firmware
 CHANGELOG.md                  full history (Dutch)
