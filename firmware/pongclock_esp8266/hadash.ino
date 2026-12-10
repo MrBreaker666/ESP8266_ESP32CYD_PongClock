@@ -335,8 +335,16 @@ static const char *hd_test_error(int code) {
 int hd_test_full() {
   hdTestInfo = "";
   int code = hd_test();
+  if (code != 200 && code != 401 && code != HD_ERR_WIFI && code != HD_ERR_CONFIG) {
+    // kan een tijdelijke hapering zijn (Home Assistant herstart, proxy, WiFi): na even wachten nog een keer
+    (delay)(1500);
+    code = hd_test();
+  }
   if (code != 200) {
-    hdTestInfo = String("Home Assistant: ") + hd_test_error(code) + " (" + hdUrl + "/api/config: " + hdTestCodes[0];
+    hdTestInfo = String("Home Assistant: ") + hd_test_error(code);
+    if (code != 401 && code != HD_ERR_WIFI && code != HD_ERR_CONFIG)
+      hdTestInfo += " Dit kan ook tijdelijk zijn (bijv. Home Assistant start net op): probeer het zo nog eens.";
+    hdTestInfo += String(" (") + hdUrl + "/api/config: " + hdTestCodes[0];
     if (hdTestCodes[1]) hdTestInfo += String(", /api/: ") + hdTestCodes[1];
     hdTestInfo += ")";
     return code;
@@ -344,7 +352,7 @@ int hd_test_full() {
   hdTestInfo = "Verbinding en token in orde.";
   // entiteiten uit de lijst controleren (tegels en knoppen), hooguit HD_TEST_MAX stuks en HD_TEST_MS lang
   const char *seen[HD_TEST_MAX];
-  byte n = 0, missing = 0;
+  byte n = 0, missing = 0, failed = 0;
   String miss;
   unsigned long t0 = millis();
   uint16_t total = hdIdCount + hdKeyCount * 2;
@@ -358,6 +366,8 @@ int hd_test_full() {
     char path[96];
     snprintf(path, sizeof(path), "/api/states/%s", id);
     int c = hd_request(path, nullptr, nullptr, true);
+    if (c == 404) c = hd_request(path, nullptr, nullptr, true);   // 404 nog een keer bevestigen
+    if (c != 200 && c != 404) failed++;
     if (c == 404) {
       if (missing < 4) { if (missing) miss += ", "; miss += id; }
       missing++;
@@ -370,7 +380,9 @@ int hd_test_full() {
     hdTestInfo += "; niet gevonden in Home Assistant: " + miss;
     if (missing > 4) hdTestInfo += String(" (en ") + (missing - 4) + " meer)";
     hdTestInfo += ".";
-  } else hdTestInfo += ", alle gevonden.";
+  } else if (!failed) hdTestInfo += ", alle gevonden.";
+  else hdTestInfo += ", geen ontbrekende gevonden.";
+  if (failed) hdTestInfo += String(" ") + failed + " gaf" + (failed == 1 ? "" : "en") + " nu geen antwoord (tijdelijk?), probeer het zo nog eens.";
   hdLast = 200;
   return 200;
 }
