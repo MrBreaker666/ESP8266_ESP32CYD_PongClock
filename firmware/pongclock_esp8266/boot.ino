@@ -2,6 +2,7 @@
 // ESP8266: niet al vasthouden bij het inschakelen: D3 en D4 zijn opstartpinnen.
 // CYD: A = linkerhelft van het scherm, B = rechterhelft. A+B kan niet met resistieve touch (1 punt);
 // daarvoor telt de BOOT-knop op het bord als A+B (pas indrukken als het startscherm er staat).
+// Na het opstarten is de BOOT-knop voor de helderheid (helderheid_service() in hadash.ino).
 
 static void tiny_text(byte x, byte y, const char *t) {
   for (byte i = 0; t[i]; i++) ht1632_puttinychar(x + i * 4, y, t[i]);
@@ -9,7 +10,7 @@ static void tiny_text(byte x, byte y, const char *t) {
 
 static byte buttons_now() {
 #if BOARD_CYD
-  if (boot_button_pressed()) return BOOT_SETUP | BOOT_WIFI;
+  if (!touchLongOk && boot_button_pressed()) return BOOT_SETUP | BOOT_WIFI;   // daarna is BOOT voor de helderheid
 #endif
   return (buttonA.isPressed() ? BOOT_SETUP : 0) | (buttonB.isPressed() ? BOOT_WIFI : 0);
 }

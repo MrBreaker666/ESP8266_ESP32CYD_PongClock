@@ -3,6 +3,16 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.72 (alleen CYD)
+
+- **Home Assistant-scherm openen met lang aanraken:** houd je vinger 0,8 seconde op het scherm (waar dan ook) en het Home Assistant-scherm gaat open. Terug naar de klok: linksboven op "< Klok" tikken (de BOOT-knop werkt daar ook nog).
+- Zodat een lange aanraking niet ook knop A of B is, telt een korte tik nu pas bij het **loslaten**. In het modusmenu, het instellingenmenu en tijdens de timer werkt de touch zoals vroeger (meteen, en vasthouden telt door), en opent lang aanraken daar niets.
+- **BOOT-knop = helderheid:** houd de BOOT-knop ingedrukt en er verschijnt "Licht" met een balk, net als bij Licht in het instellingenmenu. De helderheid loopt dan vanzelf van laag naar hoog (0 tot 15 in 4 seconden, daarna weer vanaf 0) en de balk loopt mee. Laat los bij de helderheid die je wilt: die blijft staan en wordt opgeslagen (ook zichtbaar in de webpagina en Home Assistant). Een seconde later staat de klok er weer.
+- In het startscherm blijft de BOOT-knop A+B (fabrieksreset).
+- Tijdens de timer stop je met de touch (vasthouden), niet meer met de BOOT-knop; in de menu's doet de BOOT-knop niets.
+- Tijden aan te passen in `config.h`: `TOUCH_LONG_MS`, `TOUCH_TAP_MS`, `HELDER_STEP_MS`, `HELDER_SHOW_MS`.
+- **Niet getest op echte hardware.** Gecompileerd voor CYD en Wemos.
+
 ## Nieuw in v15.71 (alleen CYD)
 
 - Home Assistant-scherm: een tegel kan een eigen naam krijgen. Zet in de lijst met pagina's (webpagina, Systeem > Home Assistant-scherm) de naam achter een `|`, bijvoorbeeld `light.tas_keuken_keuken_licht | Keuken`. Zonder `|` blijft het de naam uit Home Assistant, dus bestaande lijsten werken zoals voorheen.

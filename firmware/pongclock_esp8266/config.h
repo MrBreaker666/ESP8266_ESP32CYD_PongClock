@@ -1,7 +1,7 @@
 // ---- Instellingen voor de Pong Clock: ESP8266 (Wemos D1 mini) en ESP32 (CYD) ----
 
 // Versie op het opstartscherm en in de Serial-log (max. 11 tekens)
-#define FW_NUMBER     "v15.71"               // staat ook achter de naam op de webpagina
+#define FW_NUMBER     "v15.72"               // staat ook achter de naam op de webpagina
 #if defined(ESP32)
 #define FW_VERSION    "CYD " FW_NUMBER
 #else
@@ -35,7 +35,7 @@
 #define TOUCH_SCLK  25
 #define TOUCH_MISO  39
 #define TOUCH_MOSI  32
-#define PIN_BOOT_BTN 0      // BOOT-knop op het bord: telt in het startscherm als A+B (fabrieksreset)
+#define PIN_BOOT_BTN 0      // BOOT-knop op het bord: in het startscherm A+B (fabrieksreset), daarna helderheid
 #define PIN_RGB_R   4       // RGB-LED achterop (actief laag), wordt uitgezet
 #define PIN_RGB_G   16
 #define PIN_RGB_B   17
@@ -66,7 +66,15 @@
 // Opstart-LED-test (alle LED's even aan). Op het TFT-scherm geen probleem voor de voeding.
 #define LED_TEST_ON_BOOT 1
 
-// Home Assistant-scherm (BOOT-knop kort indrukken): bedienen van Home Assistant via de REST API.
+// Lang aanraken van het scherm (waar dan ook) opent het Home Assistant-scherm. Een korte tik blijft knop A
+// (links) of B (rechts), maar telt pas bij het loslaten.
+#define TOUCH_LONG_MS    800     // zo lang aanraken = Home Assistant-scherm openen
+#define TOUCH_TAP_MS     150     // zo lang meldt de klok knop A of B na een korte tik
+// BOOT-knop (na het opstarten): helderheid, met een balk zoals bij "Licht" in het instellingenmenu
+#define HELDER_STEP_MS   250     // vasthouden: elke zoveel ms een stap lichter (0 tot 15 in 4 s)
+#define HELDER_SHOW_MS   1000    // na loslaten blijft de balk nog zo lang staan
+
+// Home Assistant-scherm (lang aanraken): bedienen van Home Assistant via de REST API.
 // Aanraakpunt -> schermpixel: ruwe XPT2046-waarden van de randen. AANNAME: gangbare CYD-waarden.
 // Tik je er telkens naast, pas deze dan aan (de seriele log toont "hd: tik x,y (ruw ...)").
 #define HD_TOUCH_X_MIN   200

@@ -230,22 +230,63 @@ void ht1632_setup()
   pinMode(PIN_BOOT_BTN, INPUT_PULLUP);
 }
 
-// Touch: 0 = niet aangeraakt, 1 = linkerhelft (knop A), 2 = rechterhelft (knop B).
-// Hooguit elke 10 ms echt uitlezen; de knoppen worden in sommige lussen heel vaak gevraagd.
+// Touch ruw uitlezen: 0 = niet aangeraakt, 1 = linkerhelft (knop A), 2 = rechterhelft (knop B).
+static byte touch_read() {
+  if (!touchPanel.touched()) return 0;
+  TS_Point p = touchPanel.getPoint();
+  if (p.z < TOUCH_MIN_Z) return 0;
+  bool left = p.x < TOUCH_SPLIT_X;
+  if (TOUCH_SWAP_LR) left = !left;
+  return left ? 1 : 2;
+}
+
+// Lang aanraken (TOUCH_LONG_MS, waar dan ook op het scherm) opent het Home Assistant-scherm.
+// Zodat een lange aanraking niet ook als knop A of B telt, meldt touch_side() een korte tik pas bij het
+// loslaten (TOUCH_TAP_MS lang). In het instellingenmenu en het modusmenu (TouchDirect, zie
+// pongclock_esp8266.ino) werkt de touch zoals vroeger: meteen, en vasthouden telt door.
+static bool touchLongOk = false;            // na het opstarten aan (hd_ready())
+static byte touchDirect = 0;                // > 0: in een menu, geen lang aanraken
+static bool touchLongReq = false;           // lang aangeraakt: hd_service() opent het Home Assistant-scherm
+struct TouchDirectGuard {                   // zolang deze bestaat: touch meteen doorgeven (menu's, timer)
+  TouchDirectGuard() { touchDirect++; }
+  ~TouchDirectGuard() { touchDirect--; }
+};
+#define TOUCH_DIRECT() TouchDirectGuard touchDirectGuard
+
+// 0 = niet aangeraakt, 1 = knop A, 2 = knop B. Hooguit elke 10 ms echt uitlezen; de knoppen worden in
+// sommige lussen heel vaak gevraagd.
 byte touch_side() {
-  static unsigned long last = 0;
-  static byte side = 0;
-  if (millis() - last < 10) return side;
-  last = millis();
-  side = 0;
-  if (touchPanel.touched()) {
-    TS_Point p = touchPanel.getPoint();
-    if (p.z >= TOUCH_MIN_Z) {
-      bool left = p.x < TOUCH_SPLIT_X;
-      if (TOUCH_SWAP_LR) left = !left;
-      side = left ? 1 : 2;
-    }
+  static unsigned long last = 0, t0 = 0, seen = 0, pulseEnd = 0;
+  static byte side = 0, downSide = 0, pulseSide = 0;
+  static bool longDone = false, wasDirect = true;
+  unsigned long now = millis();
+  if (now - last < 10) return side;
+  last = now;
+  byte raw = touch_read();
+  if (!touchLongOk || touchDirect || hdActive) {             // zoals vroeger: meteen doorgeven
+    wasDirect = true;
+    touchLongReq = false;
+    pulseSide = 0;
+    downSide = raw; longDone = true;                         // wie nog vasthoudt na een menu: niets doen
+    if (raw) seen = now;
+    side = raw;
+    return side;
   }
+  if (wasDirect) { wasDirect = false; if (!raw && now - seen >= 60) downSide = 0; }
+  if (raw) seen = now;
+  bool down = raw || (downSide && now - seen < 60);          // de touch valt soms even weg
+  if (downSide) {
+    if (down) {
+      if (!longDone && now - t0 >= TOUCH_LONG_MS) { longDone = true; touchLongReq = true; }
+    } else {
+      if (!longDone) { pulseSide = downSide; pulseEnd = now + TOUCH_TAP_MS; }
+      downSide = 0;
+    }
+  } else if (raw) {
+    downSide = raw; t0 = now; longDone = false;
+  }
+  if (pulseSide && (long)(pulseEnd - now) <= 0) pulseSide = 0;
+  side = pulseSide;
   return side;
 }
 
