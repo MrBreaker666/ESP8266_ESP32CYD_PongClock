@@ -3,6 +3,16 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.80 (alleen CYD)
+
+- **Duidelijkere verbindingstest** bij "Opslaan en verbinding testen". De oude test vroeg alleen `/api/` op en vertaalde een 404 als "entiteit niet gevonden", terwijl er helemaal geen entiteit getest werd: de 404 kwam van het adres zelf.
+  - Eerst verbinding en token: `/api/config` (en anders `/api/`). 401 = token klopt niet, 404 = op dit adres antwoordt geen Home Assistant (adres, poort of reverse proxy), een negatief getal = niet bereikbaar.
+  - Als dat goed is, controleert de klok tot 12 entiteiten uit de lijst (tegels en knoppen, hooguit 8 seconden) en noemt de eerste 4 die Home Assistant niet kent, bijvoorbeeld "Verbinding en token in orde. 9 entiteiten gecontroleerd; niet gevonden in Home Assistant: switch.oude_lamp."
+  - Tijdelijke haperingen tellen niet meer als fout: mislukt de verbinding (anders dan een fout token), dan wacht de klok 1,5 seconde en probeert het nog een keer. Een entiteit die 404 geeft, wordt nog een keer gevraagd voordat hij als "niet gevonden" wordt gemeld. Lukt het dan nog niet, dan zegt de melding dat het ook tijdelijk kan zijn.
+  - De melding is groen als alles klopt en rood als er iets mis is.
+- Het Home Assistant-scherm op de klok gebruikt dezelfde verbindingstest (alleen verbinding en token).
+- **Niet getest op echte hardware.**
+
 ## Nieuw in v15.79 (alleen CYD)
 
 - **Fix: met een lege lijst met pagina's deed "Opslaan en verbinding testen" niets** (sinds v15.76). Een lege lijst gaat nu gewoon met het formulier mee: adres, token en time-out worden opgeslagen, de lijst wordt leeggemaakt en de verbinding wordt getest. Komt er bij `/hapages` toch geen tekst aan, dan geldt dat als een lege lijst in plaats van een fout.
