@@ -2,7 +2,10 @@
 // functie-declaraties bovenaan de sketch zet: daar moeten deze typen al bekend zijn.
 #pragma once
 #if BOARD_CYD
-struct HdPage { const char *title; uint16_t first; uint8_t count; };
+struct HdPage { const char *title; uint16_t first; uint8_t count; uint8_t keyFirst, keyCount; };
+
+// knop op een knoppenpagina: tik = svc/ent/data, lang indrukken = hsvc/hent/hdata (of nullptr)
+struct HdKey { const char *label, *svc, *ent, *data, *hsvc, *hent, *hdata; uint8_t row; };
 
 struct HdEnt {
   char id[64];

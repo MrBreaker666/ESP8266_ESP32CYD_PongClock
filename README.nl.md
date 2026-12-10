@@ -120,6 +120,27 @@ Instellen op de webpagina van de klok, **Systeem > Home Assistant-scherm**:
    en klik op **Opslaan en verbinding testen**. Je kunt de lijst ook zelf typen: `# Titel` en daaronder een entiteit per regel.
    Een eigen naam op een tegel: zet die achter een `|`, bijvoorbeeld `light.tas_keuken_keuken_licht | Keuken`.
 
+**Knoppenpagina** (bijvoorbeeld een afstandsbediening): een regel die met `>` begint is een knop met een eigen actie in
+Home Assistant, een regel met alleen `-` begint een nieuwe rij (hooguit 6 knoppen per rij en 8 rijen per pagina):
+
+```
+# TV
+> [op] | remote.send_command | remote.tv | {"command":"DPAD_UP"}
+-
+> [links] | remote.send_command | remote.tv | {"command":"DPAD_LEFT"}
+> [ok] | remote.send_command | remote.tv | {"command":"DPAD_CENTER"} || remote.send_command | remote.tv | {"command":"DPAD_CENTER","hold_secs":0.5}
+> [rechts] | remote.send_command | remote.tv | {"command":"DPAD_RIGHT"}
+-
+> Netflix | remote.turn_on | remote.tv | {"activity":"https://www.netflix.com/title"}
+```
+
+Per knop: label, dienst, entiteit (mag leeg) en data als JSON (mag weg). Na `||` volgt wat lang indrukken doet (een klein
+driehoekje rechtsonder op de knop). Als label kan ook een symbool: `[op]` `[neer]` `[links]` `[rechts]` `[ok]` `[play]`
+`[vorige]` `[volgende]` `[aan]`. **Dashboards ophalen** maakt zo'n pagina zelf van knoppen met een actie (call-service of
+perform-action) in je dashboards.
+
+![Knoppenpagina op de CYD (nagebootst)](docs/images/ha-knoppen.png)
+
 Camerabeeld en video kan het scherm niet tonen; van een camera of deurbel zie je alleen de toestand. Alles in deze versie is gecompileerd
 maar nog niet op echte hardware getest; zie de [CHANGELOG](CHANGELOG.md) bij v15.70.
 

@@ -3,6 +3,16 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.74 (alleen CYD)
+
+- **Knoppenpagina op het Home Assistant-scherm**, bijvoorbeeld voor een afstandsbediening: een pagina met rijen knoppen, waarbij elke knop een eigen actie (dienst) in Home Assistant aanroept, en desgewenst een andere actie bij lang indrukken.
+- Instellen in dezelfde lijst met pagina's (webpagina, Systeem > Home Assistant-scherm), een regel per knop: `> Label | domein.dienst | entiteit | {data}`, eventueel gevolgd door `|| domein.dienst | entiteit | {data}` voor lang indrukken. Een regel met alleen `-` begint een nieuwe rij. Hooguit 6 knoppen per rij, 8 rijen per pagina en 96 knoppen in totaal.
+- Symbolen als label: `[op]` `[neer]` `[links]` `[rechts]` `[ok]` `[play]` `[vorige]` `[volgende]` `[aan]`. Andere labels zijn tekst; past die niet, dan wordt ze kleiner. Iconen uit Home Assistant (mdi) kan de klok niet tonen.
+- **Dashboards ophalen** neemt knoppen met een actie (`call-service` of `perform-action`) uit rasters en horizontale stapels zelf over als knoppenpagina, met een passend label (bijv. DPAD_UP wordt `[op]`, VolumeUp `Vol+`, mdi:netflix `Netflix`).
+- Een fout van Home Assistant bij een knop staat in rood in de titelbalk.
+- Op een knoppenpagina staan alleen de knoppen; entiteiten op dezelfde pagina worden niet getoond. De lijst mag nu 12000 tekens lang zijn (was 6000).
+- **Niet getest op echte hardware of een echte Home Assistant.** Gecompileerd voor CYD en Wemos; het ophalen is getest met een nagebootste Home Assistant en het schermontwerp op de pc nagebootst.
+
 ## Nieuw in v15.73 (alleen CYD)
 
 - **Time-out voor het Home Assistant-scherm:** raak je het scherm niet aan, dan gaat het na een instelbare tijd vanzelf terug naar de klok. Standaard 10 seconden (was vast 2 minuten). In te stellen op de webpagina onder **Systeem > Home Assistant-scherm > Time-out** (in seconden, tot 3600). **0 = uit**: het scherm blijft open tot je op "< Klok" tikt of de BOOT-knop indrukt.
