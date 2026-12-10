@@ -354,10 +354,12 @@ static void handle_root() {
     long c = web.arg("ha").toInt();
     char n[48];
     snprintf(n, sizeof(n), "Opgeslagen: %d pagina's, %d knoppen. ", hd_page_count(), hd_key_count());
-    out(c == 200 ? F("<p class='m toast'>") : F("<p class='m f toast'>"));
+    bool missing = hd_test_info().indexOf("niet gevonden") >= 0;
+    out(c == 200 && !missing ? F("<p class='m toast'>") : F("<p class='m f toast'>"));
     out(n);
-    if (c == 200) out(F("Verbinding met Home Assistant gelukt.</p>"));
-    else { out(F("Maar Home Assistant: ")); out(hd_error_text(c)); out(F(". Controleer adres en token.</p>")); }
+    if (hd_test_info().length()) out_esc(hd_test_info().c_str());
+    else out(c == 200 ? F("Verbinding met Home Assistant gelukt.") : F("Home Assistant niet bereikbaar."));
+    out(F("</p>"));
   }
 #endif
   if (web.hasArg("fout")) {
@@ -1200,7 +1202,7 @@ static void post_hadash() {
   bool withPages = web.hasArg("hp");
   if (withPages) pages = web.arg("hp");
   hd_save(web.arg("hu").c_str(), web.arg("ht").c_str(), web.hasArg("hw"), withPages ? &pages : nullptr, to);
-  int code = hd_test();
+  int code = hd_test_full();
   char loc[32];
   snprintf(loc, sizeof(loc), "/?ha=%d#hadash", code);
   web.sendHeader(F("Location"), loc);

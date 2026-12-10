@@ -21,6 +21,8 @@
 #define HD_KEYS_MAX   200       // knoppen op knoppenpagina's, samen
 #define HD_KEY_ROWS   8         // rijen per knoppenpagina
 #define HD_KEY_COLS   6         // knoppen per rij (meer: volgende rij)
+#define HD_TEST_MAX   12        // test vanaf de webpagina: zoveel entiteiten controleren
+#define HD_TEST_MS    8000UL    // ... maar niet langer dan dit
 #define HD_TILES      8         // tegels per scherm (2 x 4)
 #define HD_URL_MAX    96
 #define HD_TOKEN_MAX  300
@@ -296,7 +298,82 @@ static int hd_request(const char *path, const char *body, String *resp, bool for
 }
 
 // test vanaf de webpagina: GET /api/ (geeft {"message":"API running."})
-int hd_test() { return hd_request("/api/", nullptr, nullptr, true); }
+// verbinding en token testen: /api/config (en anders /api/) moet 200 geven; 401 = token fout
+static int hdTestCodes[2];                 // antwoord op /api/config en /api/ (voor de melding)
+int hd_test() {
+  int code = hd_request("/api/config", nullptr, nullptr, true);
+  hdTestCodes[0] = code; hdTestCodes[1] = 0;
+  if (code != 200 && code > 0 && code != 401) {
+    int c2 = hd_request("/api/", nullptr, nullptr, true);
+    hdTestCodes[1] = c2;
+    if (c2 == 200) code = 200;
+  }
+  Serial.printf("hd: test %s -> /api/config %d, /api/ %d\n", hdUrl, hdTestCodes[0], hdTestCodes[1]);
+  return hdLast = code;
+}
+
+// test vanaf de webpagina: eerst verbinding en token, daarna of (een deel van) de entiteiten uit de lijst
+// bestaan. De uitleg staat daarna in hd_test_info() (voor de melding op de webpagina).
+static String hdTestInfo;
+const String &hd_test_info() { return hdTestInfo; }
+
+static const char *hd_test_error(int code) {
+  switch (code) {
+    case 401: return "het token klopt niet (401). Maak in Home Assistant een nieuw langlevend toegangstoken.";
+    case 403: return "geen toegang (403).";
+    case 404: return "op dit adres antwoordt geen Home Assistant (404). Controleer adres en poort; bij een reverse proxy zonder extra pad.";
+    case HD_ERR_WIFI: return "de klok heeft geen WiFi.";
+    case HD_ERR_CONFIG: return "adres of token ontbreekt.";
+    default: break;
+  }
+  static char b[64];
+  if (code < 0) snprintf(b, sizeof(b), "niet bereikbaar (fout %d). Klopt het adres (http/https, poort)?", code);
+  else snprintf(b, sizeof(b), "onverwacht antwoord (%d).", code);
+  return b;
+}
+
+int hd_test_full() {
+  hdTestInfo = "";
+  int code = hd_test();
+  if (code != 200) {
+    hdTestInfo = String("Home Assistant: ") + hd_test_error(code) + " (" + hdUrl + "/api/config: " + hdTestCodes[0];
+    if (hdTestCodes[1]) hdTestInfo += String(", /api/: ") + hdTestCodes[1];
+    hdTestInfo += ")";
+    return code;
+  }
+  hdTestInfo = "Verbinding en token in orde.";
+  // entiteiten uit de lijst controleren (tegels en knoppen), hooguit HD_TEST_MAX stuks en HD_TEST_MS lang
+  const char *seen[HD_TEST_MAX];
+  byte n = 0, missing = 0;
+  String miss;
+  unsigned long t0 = millis();
+  uint16_t total = hdIdCount + hdKeyCount * 2;
+  for (uint16_t i = 0; i < total && n < HD_TEST_MAX && millis() - t0 < HD_TEST_MS; i++) {
+    const char *id = i < hdIdCount ? hdIds[i] : ((i - hdIdCount) % 2 ? hdKeys[(i - hdIdCount) / 2].hent : hdKeys[(i - hdIdCount) / 2].ent);
+    if (!id || !*id || !strchr(id, '.')) continue;
+    bool dup = false;
+    for (byte k = 0; k < n; k++) if (!strcmp(seen[k], id)) { dup = true; break; }
+    if (dup) continue;
+    seen[n++] = id;
+    char path[96];
+    snprintf(path, sizeof(path), "/api/states/%s", id);
+    int c = hd_request(path, nullptr, nullptr, true);
+    if (c == 404) {
+      if (missing < 4) { if (missing) miss += ", "; miss += id; }
+      missing++;
+    }
+  }
+  char m[64];
+  snprintf(m, sizeof(m), " %d entiteit%s gecontroleerd", n, n == 1 ? "" : "en");
+  hdTestInfo += m;
+  if (missing) {
+    hdTestInfo += "; niet gevonden in Home Assistant: " + miss;
+    if (missing > 4) hdTestInfo += String(" (en ") + (missing - 4) + " meer)";
+    hdTestInfo += ".";
+  } else hdTestInfo += ", alle gevonden.";
+  hdLast = 200;
+  return 200;
+}
 
 static const char *hd_error_text(int code) {
   switch (code) {
