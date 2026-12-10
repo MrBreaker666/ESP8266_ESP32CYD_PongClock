@@ -92,9 +92,11 @@ Download het bestand voor jouw bord van de **[laatste release](https://github.co
 
 | Bestand | Bord | Waarvoor |
 |---|---|---|
-| `pongclock_cyd.bin` | CYD | **update via WiFi** |
-| `pongclock_wemos.bin` | Wemos D1 mini | **update via WiFi**, en ook via USB (vanaf adres 0x0) |
-| `pongclock_cyd_volledig.bin` | CYD | alleen voor USB: bootloader, partitietabel en firmware in een bestand (vanaf adres 0x0). **Niet** voor de update via WiFi. |
+| `pongclock_cyd_vX.bin` | CYD | **update via WiFi** |
+| `pongclock_wemos_vX.bin` | Wemos D1 mini | **update via WiFi**, en ook via USB (vanaf adres 0x0) |
+| `pongclock_cyd_volledig_vX.bin` | CYD | alleen voor USB: bootloader, partitietabel en firmware in een bestand (vanaf adres 0x0). **Niet** voor de update via WiFi. |
+
+`vX` is het versienummer, bijvoorbeeld `pongclock_cyd_v15.76.bin`.
 
 De webflasher en de release bevatten altijd de nieuwste versie: bij elke wijziging op `main` bouwt GitHub de firmware voor beide borden zelf ([workflow](.github/workflows/firmware.yml)). Elke versie heeft een eigen release (bijv. `v15.76`); oudere versies vind je onder [Releases](https://github.com/MrBreaker666/ESP8266_ESP32CYD_PongClock/releases).
 
@@ -106,7 +108,7 @@ De webflasher en de release bevatten altijd de nieuwste versie: bij elke wijzigi
 2. Open `firmware/pongclock_esp8266/pongclock_esp8266.ino` (de mapnaam moet gelijk blijven aan de sketchnaam) en upload via USB. **Haal na de eerste USB-flash eenmaal de stroom eraf** voordat je updates via de webpagina gebruikt.
 3. Een eigen .bin voor de update via WiFi: *Sketch > Export Compiled Binary*, of sleep de zip van GitHub op [`tools/maak_bin.bat`](tools/maak_bin.bat) (Linux: [`tools/maak_bin.sh`](tools/maak_bin.sh), zie [tools/README.md](tools/README.md)).
 
-Optioneel: `-DWM_NODEBUG` in de compileropties laat de debugteksten van WiFiManager weg (ruim 10 kB minder flash). Zonder USB-aansluiting op de Wemos kan het ook via TX/RX met een 3,3 V USB-seriële adapter: houd D3 (GPIO0) aan GND tijdens het opstarten en gebruik `esptool.py --baud 115200 write_flash 0x0 pongclock_wemos.bin`.
+Optioneel: `-DWM_NODEBUG` in de compileropties laat de debugteksten van WiFiManager weg (ruim 10 kB minder flash). Zonder USB-aansluiting op de Wemos kan het ook via TX/RX met een 3,3 V USB-seriële adapter: houd D3 (GPIO0) aan GND tijdens het opstarten en gebruik `esptool.py --baud 115200 write_flash 0x0 pongclock_wemos_vX.bin`.
 
 ## CYD-versie (ESP32-2432S028R)
 
