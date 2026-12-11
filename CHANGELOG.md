@@ -3,6 +3,11 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.81 (beide)
+
+- **Fix: in de lava-modus begon het lava-patroon soms opnieuw.** Elke keer dat de lava-modus opnieuw startte, koos hij een nieuwe willekeurige beginstand en wiste hij eerst het scherm. Dat gebeurde bijvoorbeeld als de random-modus (elke minuut wisselen) weer lava koos, of na de datum, een melding of een wijziging via de webpagina. Nu loopt het patroon altijd door waar het was; alleen de tijd wordt bijgewerkt. Alleen na het aanzetten van de klok is de beginstand willekeurig.
+- Bij het opnieuw starten wordt het scherm niet meer eerst leeggemaakt, dus ook geen korte zwarte flits.
+
 ## Nieuw in v15.80 (alleen CYD)
 
 - **Duidelijkere verbindingstest** bij "Opslaan en verbinding testen". De oude test vroeg alleen `/api/` op en vertaalde een 404 als "entiteit niet gevonden", terwijl er helemaal geen entiteit getest werd: de 404 kwam van het adres zelf.

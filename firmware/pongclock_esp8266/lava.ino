@@ -7,6 +7,8 @@
 #define LV_BALLS        4
 
 static uint16_t lvTime[48], lvHalo[48], lvShown[48];
+static unsigned long lvT = 0;            // stand van de lava; blijft bewaard als lava() opnieuw start
+static bool lvStarted = false;
 
 static void lv_build_time() {
   get_time();
@@ -68,14 +70,17 @@ static void lv_flush(const uint16_t *img) {
 }
 
 void lava() {
-  cls();
+  // De lava loopt altijd door: ook als de modus opnieuw start (bijv. random kiest weer lava, of na
+  // de datum of een melding) gaat het patroon verder waar het was. Alleen de eerste keer een
+  // willekeurige beginstand. Geen cls(): alle punten worden direct overschreven, dus geen zwarte flits.
   set_next_date();
-  memset(lvShown, 0, sizeof(lvShown));
   lv_build_time();
   static uint16_t img[48];
-  unsigned long t = random(0, 40000), last = millis();    // elke keer een andere beginstand
+  if (!lvStarted) { lvT = random(0, 40000); lvStarted = true; }
+  unsigned long t = lvT, last = millis();
   byte mins = rtc[1];
   lv_frame(t, img);
+  for (byte x = 0; x < 48; x++) lvShown[x] = ~img[x];     // alles opnieuw tekenen (scherm is onbekend)
   lv_flush(img);
 
   while (run_mode()) {
@@ -83,11 +88,11 @@ void lava() {
     if (buttonA.uniquePress()) { switch_mode(); return; }
     if (buttonB.uniquePress()) { display_date(); fade_down(); return; }
     bool dirty = false;
-    if (check_show_date()) { memset(lvShown, 0, sizeof(lvShown)); lv_build_time(); dirty = true; }
+    if (check_show_date()) { memset(lvShown, 0, sizeof(lvShown)); lv_build_time(); dirty = true; }   // datum laat een leeg scherm achter
     if (mins != rtc[1]) { mins = rtc[1]; lv_build_time(); dirty = true; }
     unsigned long now = millis();
     bool moves = !(ex.iconStill == ICON_MOVE_NEVER || (ex.iconStill != ICON_MOVE_ALWAYS && sleep_quiet()));
-    if (moves && now - last >= LV_FRAME_MS) { t += now - last; last = now; dirty = true; }
+    if (moves && now - last >= LV_FRAME_MS) { t += now - last; lvT = t; last = now; dirty = true; }
     else if (!moves) last = now;
     if (dirty) { lv_frame(t, img); lv_flush(img); }
     delay(2);
