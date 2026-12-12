@@ -309,7 +309,10 @@ static int hd_request(const char *path, const char *body, String *resp, bool for
   if (code > 0) {
     int size = hdHttp.getSize();
     if (resp && code == 200 && size < 12000) *resp = hdHttp.getString();   // size -1 = onbekend (chunked)
-    else if (size != 0) hdHttp.getString();                                  // antwoord leeglezen, voor keep-alive
+    else if (size != 0) {                                                    // antwoord leeglezen, voor keep-alive
+      String r = hdHttp.getString();
+      if (code == 400) Serial.printf("hd: Home Assistant zegt: %.200s\n", r.c_str());   // waarom ongeldig
+    }
     hdFailAt = 0;
   } else {
     hdFailAt = millis() | 1;
@@ -1006,7 +1009,7 @@ static void hd_json_add(String &body, const char *data) {     // de inhoud van {
 
 // dienst aanroepen: "remote.send_command", entiteit (mag leeg), data als JSON-object (mag leeg; eerst die
 // van de standaard-regel, dan die van de knop: bij dezelfde naam telt die van de knop)
-static int hd_call_service(const char *svc, const char *ent, const char *pdata, const char *data) {
+static int hd_call_service(const char *svc, const char *ent, const char *pdata, const char *data, const char *over = nullptr) {
   char path[96];
   const char *dot = strchr(svc, '.');
   if (!dot) return -1;
@@ -1015,16 +1018,91 @@ static int hd_call_service(const char *svc, const char *ent, const char *pdata, 
   if (ent && *ent) { body += "\"entity_id\":\""; body += ent; body += "\""; }
   hd_json_add(body, pdata);
   hd_json_add(body, data);
+  hd_json_add(body, over);                                     // telt het laatst (dezelfde sleutel: deze wint)
   body += "}";
   int code = hd_request(path, body.c_str(), nullptr, true);
   Serial.printf("hd: knop %s %s -> %d\n", path, body.c_str(), code);
   return code;
 }
 
+// Keuzelijst (select/input_select.select_option) gaf 400: meestal bestaat de optie niet precies zo. Home
+// Assistant toont in de app vaak een vertaalde naam, maar de dienst wil de echte waarde uit "options".
+// Opties ophalen: verschilt alleen hoofdletters of spaties, dan nog een keer met de echte waarde; anders de
+// opties op het scherm zetten, zodat je ziet wat je in de lijst moet zetten.
+static int hd_option_retry(const char *svc, const char *ent, const char *pdata, const char *data, int code, String &list) {
+  if (code != 400 || !ent || !*ent || !svc || !strstr(svc, ".select_option")) return code;
+  char want[48] = "";
+  if (!(data && js_str(data, "option", want, sizeof(want))) && !(pdata && js_str(pdata, "option", want, sizeof(want)))) return code;
+  char path[96];
+  snprintf(path, sizeof(path), "/api/states/%s", ent);
+  String r;
+  if (hd_request(path, nullptr, &r, true) != 200) return code;
+  const char *p = strstr(r.c_str(), "\"options\":[");
+  if (!p) return code;
+  p += 11;
+  char opt[48], hit[48] = "";
+  String w = want; w.trim();
+  while (*p && *p != ']') {                                    // ["a","b",...]
+    while (*p == ' ' || *p == ',') p++;
+    if (*p != '"') break;
+    size_t k = 0;
+    for (p++; *p && *p != '"'; p++) {
+      if (*p == '\\' && p[1]) p++;
+      if (k + 1 < sizeof(opt)) opt[k++] = *p;
+    }
+    opt[k] = 0;
+    if (*p == '"') p++;
+    if (list.length()) list += ", ";
+    list += opt;
+    if (!hit[0] && w.equalsIgnoreCase(opt)) strlcpy(hit, opt, sizeof(hit));
+  }
+  Serial.printf("hd: optie \"%s\", mogelijk: %s\n", want, list.c_str());
+  if (!hit[0] || !strcmp(hit, want)) return code;
+  String over = "{\"option\":\"";
+  for (const char *c = hit; *c; c++) { if (*c == '"' || *c == '\\') over += '\\'; over += *c; }
+  over += "\"}";
+  list = "";
+  return hd_call_service(svc, ent, pdata, data, over.c_str());
+}
+
+// melding over de knoppen heen, tot een tik of 8 s; daarna de knoppen weer
+static void hd_key_popup(const char *title, const String &text) {
+  tft.fillRect(0, HD_BAR, HD_W, HD_H - HD_BAR, C_BG);
+  hd_print(HD_W / 2, HD_BAR + 14, title, C_BAD, C_BG, 2, TC_DATUM, HD_W - 8);
+  char a[400];
+  hd_ascii(text.c_str(), a, sizeof(a));
+  int y = HD_BAR + 44, len = strlen(a), pos = 0;
+  const int per = (HD_W - 8) / 6;                              // tekens per regel (grootte 1)
+  while (pos < len && y < HD_H - 10) {                         // afbreken bij een spatie
+    int n = len - pos;
+    if (n > per) { n = per; while (n > 10 && a[pos + n] != ' ') n--; if (a[pos + n] != ' ') n = per; }
+    char line[60];
+    memcpy(line, a + pos, n); line[n] = 0;
+    hd_print(4, y, line, C_TEXT, C_BG, 1, TL_DATUM, HD_W - 8);
+    pos += n;
+    while (a[pos] == ' ') pos++;
+    y += 12;
+  }
+  while (touchPanel.touched()) { get_time(); delay(10); }
+  for (unsigned long t0 = millis(); millis() - t0 < 8000 && !touchPanel.touched(); ) { get_time(); delay(10); }
+  for (unsigned long up = millis(); millis() - up < 100; ) { if (touchPanel.touched()) up = millis(); delay(5); }
+  hd_draw_keys();
+}
+
 static void hd_key_press(byte i, bool longPress) {
   HdKey &k = hdKeys[hdPages[hdPage].keyFirst + i];
   hd_draw_key(i, true);                                        // even laten zien dat de tik er is
-  int code = (longPress && k.hsvc) ? hd_call_service(k.hsvc, k.hent, k.hpdata, k.hdata) : hd_call_service(k.svc, k.ent, k.pdata, k.data);
+  bool hold = longPress && k.hsvc;
+  const char *svc = hold ? k.hsvc : k.svc, *ent = hold ? k.hent : k.ent;
+  const char *pdata = hold ? k.hpdata : k.pdata, *data = hold ? k.hdata : k.data;
+  int code = hd_call_service(svc, ent, pdata, data);
+  String opts;
+  code = hd_option_retry(svc, ent, pdata, data, code, opts);
+  if (code == 400 && opts.length()) {
+    hd_key_popup("Optie bestaat niet", String("Home Assistant kent deze optie niet voor ") + ent +
+                 ". Zet in de lijst een van deze waarden achter \"option\": " + opts);
+    return;
+  }
   hd_draw_key(i, false);
   tft.fillRect(30, 0, HD_W - 30 - 84, HD_BAR, C_BAR);          // titelbalk: titel of foutmelding
   if (code == 200) hd_print(30, HD_BAR / 2 + 1, hdPages[hdPage].title, C_TEXT, C_BAR, 2, ML_DATUM, HD_W - 30 - 90);
