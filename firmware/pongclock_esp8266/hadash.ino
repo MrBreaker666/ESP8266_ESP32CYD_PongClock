@@ -24,6 +24,8 @@
 #define HD_TEST_MAX   12        // test vanaf de webpagina: zoveel entiteiten controleren
 #define HD_TEST_MS    8000UL    // ... maar niet langer dan dit
 #define HD_TILES      8         // tegels per scherm (2 x 4)
+#define HD_ROWS_MAX   160       // rijen van gemengde pagina's, samen
+#define HD_MIX_ROWS   4         // rijen per scherm op een gemengde pagina
 #define HD_URL_MAX    96
 #define HD_TOKEN_MAX  300
 
@@ -43,6 +45,10 @@ static const char *hdIds[HD_PAGES_MAX * HD_ENT_MAX];
 static const char *hdNames[HD_PAGES_MAX * HD_ENT_MAX];   // eigen naam (na |) of nullptr
 static uint16_t hdIdCount = 0;
 static HdKey hdKeys[HD_KEYS_MAX];
+static HdRow hdRows[HD_ROWS_MAX];
+static uint8_t hdRowCount = 0;
+static bool hd_mixed(const HdPage &p) { return p.count && p.keyCount; }   // tegels en knoppen op één pagina
+static bool hd_keys_only(const HdPage &p) { return p.keyCount && !p.count; }
 static byte hdKeyCount = 0;
 
 // ---------------------------------------------------------------- opslag
@@ -114,10 +120,12 @@ static void hd_parse_key(char *line, byte row, char **d) {
 
 // "# Titel" begint een pagina, elke andere regel is een entiteit (bijv. light.woonkamer).
 // Een regel die met > begint is een knop (knoppenpagina), een regel met alleen - begint een nieuwe rij knoppen.
+// Staan er tegels en knoppen op één pagina, dan is het een gemengde pagina: rijen (hdRows) in de volgorde van de
+// lijst, tegels twee naast elkaar, knoppen op eigen rijen, HD_MIX_ROWS rijen per scherm.
 static void hd_parse_pages(const String &text) {
   free(hdBuf);
   hdBuf = (char *)malloc(text.length() + 1);
-  hdPageCount = 0; hdIdCount = 0; hdKeyCount = 0;
+  hdPageCount = 0; hdIdCount = 0; hdKeyCount = 0; hdRowCount = 0;
   if (!hdBuf) return;
   int row = 0, rowN = 0;                                       // huidige rij knoppen en hoeveel erin
   char *def[3] = { nullptr, nullptr, nullptr };                // standaard-regel van de pagina
@@ -132,7 +140,7 @@ static void hd_parse_pages(const String &text) {
       if (hdPageCount >= HD_PAGES_MAX) break;
       line++;
       while (*line == ' ') line++;
-      hdPages[hdPageCount++] = { *line ? line : "Pagina", hdIdCount, 0, hdKeyCount, 0 };
+      hdPages[hdPageCount++] = { *line ? line : "Pagina", hdIdCount, 0, hdKeyCount, 0, hdRowCount, 0 };
       row = 0; rowN = 0;
       def[0] = def[1] = def[2] = nullptr;
       continue;
@@ -145,12 +153,16 @@ static void hd_parse_pages(const String &text) {
     }
     if (*line == '-' && !line[1]) { if (rowN) { row++; rowN = 0; } continue; }
     if (*line == '>') {
-      if (!hdPageCount) hdPages[hdPageCount++] = { "Knoppen", hdIdCount, 0, hdKeyCount, 0 };
+      if (!hdPageCount) hdPages[hdPageCount++] = { "Knoppen", hdIdCount, 0, hdKeyCount, 0, hdRowCount, 0 };
       if (rowN >= HD_KEY_COLS) { row++; rowN = 0; }
-      if (row >= HD_KEY_ROWS) continue;
+      if (row >= 60) continue;                                 // knoppenpagina: alleen de eerste HD_KEY_ROWS rijen
       byte before = hdKeyCount;
       hd_parse_key(line + 1, row, def);
-      if (hdKeyCount > before) { rowN++; hdPages[hdPageCount - 1].keyCount++; }
+      if (hdKeyCount > before) {
+        HdPage &kp = hdPages[hdPageCount - 1];
+        if (!rowN && hdRowCount < HD_ROWS_MAX) { hdRows[hdRowCount++] = { 1, (uint8_t)row, 0 }; kp.rowCount++; }   // nieuwe knoppenrij
+        rowN++; kp.keyCount++;
+      }
       continue;
     }
     // "light.keuken | Keuken": na | staat een eigen naam voor de tegel; anders de naam uit Home Assistant
@@ -165,12 +177,16 @@ static void hd_parse_pages(const String &text) {
     char *sp = strpbrk(line, " \t");             // van de rest alleen het eerste woord: de entiteit
     if (sp) *sp = 0;
     if (!strchr(line, '.') || strlen(line) > 63) continue;
-    if (!hdPageCount) hdPages[hdPageCount++] = { "Home Assistant", hdIdCount, 0, hdKeyCount, 0 };
+    if (!hdPageCount) hdPages[hdPageCount++] = { "Home Assistant", hdIdCount, 0, hdKeyCount, 0, hdRowCount, 0 };
     HdPage &p = hdPages[hdPageCount - 1];
     if (p.count >= HD_ENT_MAX || hdIdCount >= HD_PAGES_MAX * HD_ENT_MAX) continue;
     hdNames[hdIdCount] = own;
     hdIds[hdIdCount++] = line;
     p.count++;
+    if (rowN) { row++; rowN = 0; }                             // knoppen hierna: op een nieuwe rij
+    // rijen voor een gemengde pagina: twee tegels naast elkaar, tot er knoppen tussen komen
+    if (p.rowCount && hdRows[hdRowCount - 1].kind == 0 && hdRows[hdRowCount - 1].n < 2) hdRows[hdRowCount - 1].n++;
+    else if (hdRowCount < HD_ROWS_MAX) { hdRows[hdRowCount++] = { 0, (uint8_t)(p.count - 1), 1 }; p.rowCount++; }
   }
   // lege pagina's weglaten
   byte k = 0;
@@ -741,10 +757,20 @@ static char hdCode[9];           // alarmcode die getypt wordt
 static unsigned long hdFlash = 0; // tegel even oplichten na tikken
 static int hdFlashTile = -1;
 
+static uint8_t hdTilePos[HD_TILES];  // gemengde pagina: plek van tegel i (schermrij * 2 + kolom)
+
 static void tile_rect(byte i, int &x, int &y, int &w, int &h) {
+  byte pos = hd_mixed(hdPages[hdPage]) ? hdTilePos[i] : i;
   w = 154; h = 47;
-  x = 4 + (i % 2) * 158;
-  y = HD_BAR + 4 + (i / 2) * 51;
+  x = 4 + (pos % 2) * 158;
+  y = HD_BAR + 4 + (pos / 2) * 51;
+}
+
+// aantal schermen van de gekozen pagina (tegels: 8 per scherm, gemengd: HD_MIX_ROWS rijen per scherm)
+static int hd_screens() {
+  HdPage &p = hdPages[hdPage];
+  if (hd_mixed(p)) return (p.rowCount + HD_MIX_ROWS - 1) / HD_MIX_ROWS;
+  return (p.count + HD_TILES - 1) / HD_TILES;
 }
 
 static void hd_draw_tile(byte i, bool force) {
@@ -773,6 +799,19 @@ static void hd_draw_tile(byte i, bool force) {
 static void hd_load_tiles() {
   HdPage &p = hdPages[hdPage];
   hdEntN = 0;
+  if (hd_mixed(p)) {                                           // de tegels in de rijen van dit scherm
+    for (byte sr = 0; sr < HD_MIX_ROWS; sr++) {
+      int r = hdScroll * HD_MIX_ROWS + sr;
+      if (r >= p.rowCount) break;
+      HdRow &row = hdRows[p.rowFirst + r];
+      if (row.kind) continue;
+      for (byte j = 0; j < row.n && hdEntN < HD_TILES; j++) {
+        hdTilePos[hdEntN] = sr * 2 + j;
+        hd_ent_set(hdEntN++, hdIds[p.first + row.a + j], hdNames[p.first + row.a + j]);
+      }
+    }
+    return;
+  }
   for (byte i = 0; i < HD_TILES; i++) {
     int k = hdScroll * HD_TILES + i;
     if (k >= p.count) break;
@@ -808,14 +847,17 @@ static void hd_draw_menu() {
   }
 }
 
+static void hd_draw_key(byte i, bool lit);
+
 static void hd_draw_page() {
   HdPage &p = hdPages[hdPage];
-  int screens = (p.count + HD_TILES - 1) / HD_TILES;
+  int screens = hd_screens();
   char right[12] = "";
   if (screens > 1) snprintf(right, sizeof(right), "%d/%d >", hdScroll + 1, screens);
   tft.fillScreen(C_BG);
   hd_bar("<", p.title, screens > 1 ? right : nullptr);
   for (byte i = 0; i < hdEntN; i++) hd_draw_tile(i, true);
+  if (hd_mixed(p)) for (byte i = 0; i < p.keyCount; i++) hd_draw_key(i, false);   // knoppen van dit scherm
 }
 
 // ---- detailscherm: knoppen per soort entiteit
@@ -910,7 +952,7 @@ static int hd_key_rows() {
   HdPage &p = hdPages[hdPage];
   int rows = 1;
   for (byte i = 0; i < p.keyCount; i++) rows = max(rows, hdKeys[p.keyFirst + i].row + 1);
-  return rows;
+  return min(rows, HD_KEY_ROWS);
 }
 
 static void key_rect(byte i, int &x, int &y, int &w, int &h) {
@@ -918,6 +960,20 @@ static void key_rect(byte i, int &x, int &y, int &w, int &h) {
   byte row = hdKeys[p.keyFirst + i].row, n = 0, pos = 0;
   for (byte k = 0; k < p.keyCount; k++)
     if (hdKeys[p.keyFirst + k].row == row) { if (k < i) pos++; n++; }
+  if (hd_mixed(p)) {                                           // gemengde pagina: rij van dit scherm, hoogte als een tegel
+    int sr = -1;
+    for (byte s = 0; s < HD_MIX_ROWS; s++) {
+      int r = hdScroll * HD_MIX_ROWS + s;
+      if (r < p.rowCount && hdRows[p.rowFirst + r].kind == 1 && hdRows[p.rowFirst + r].a == row) { sr = s; break; }
+    }
+    if (sr < 0) { x = y = -100; w = h = 0; return; }           // staat op een ander scherm
+    w = (HD_W - 8 - (n - 1) * 4) / n;
+    h = 47;
+    x = 4 + pos * (w + 4);
+    y = HD_BAR + 4 + sr * 51;
+    return;
+  }
+  if (row >= HD_KEY_ROWS) { x = y = -100; w = h = 0; return; } // past niet op de knoppenpagina
   int rows = hd_key_rows();
   int rh = (HD_H - HD_BAR - 4) / rows;
   int gap = rh >= 40 ? 10 : 4;                                 // grote knoppen: meer ruimte, minder misgetikt
@@ -967,6 +1023,7 @@ static void hd_draw_key(byte i, bool lit) {
   if (!k.svc) return;                                          // lege plek
   int x, y, w, h;
   key_rect(i, x, y, w, h);
+  if (w <= 0) return;                                          // niet op dit scherm
   uint16_t bg = lit ? C_TEXT : C_BTN, fg = lit ? C_BG : C_TEXT;
   tft.fillRoundRect(x, y, w, h, 6, bg);
   int s = min(w, h) / 3;
@@ -982,9 +1039,9 @@ static void hd_draw_key(byte i, bool lit) {
 // knoppenpagina's die direct na elkaar in de lijst staan horen bij elkaar: rechtsboven "1/2 >" bladert
 static void hd_key_chain(byte &first, byte &n) {
   first = hdPage;
-  while (first > 0 && hdPages[first - 1].keyCount) first--;
+  while (first > 0 && hd_keys_only(hdPages[first - 1])) first--;
   n = 0;
-  while (first + n < hdPageCount && hdPages[first + n].keyCount) n++;
+  while (first + n < hdPageCount && hd_keys_only(hdPages[first + n])) n++;
 }
 
 static void hd_draw_keys() {
@@ -1065,6 +1122,8 @@ static int hd_option_retry(const char *svc, const char *ent, const char *pdata, 
   return hd_call_service(svc, ent, pdata, data, over.c_str());
 }
 
+static void hd_draw();
+
 // melding over de knoppen heen, tot een tik of 8 s; daarna de knoppen weer
 static void hd_key_popup(const char *title, const String &text) {
   tft.fillRect(0, HD_BAR, HD_W, HD_H - HD_BAR, C_BG);
@@ -1086,7 +1145,7 @@ static void hd_key_popup(const char *title, const String &text) {
   while (touchPanel.touched()) { get_time(); delay(10); }
   for (unsigned long t0 = millis(); millis() - t0 < 8000 && !touchPanel.touched(); ) { get_time(); delay(10); }
   for (unsigned long up = millis(); millis() - up < 100; ) { if (touchPanel.touched()) up = millis(); delay(5); }
-  hd_draw_keys();
+  hd_draw();
 }
 
 static void hd_key_press(byte i, bool longPress) {
@@ -1111,7 +1170,7 @@ static void hd_key_press(byte i, bool longPress) {
 
 static void hd_draw() {
   if (hdScreen == HD_MENU) hd_draw_menu();
-  else if (hdScreen == HD_PAGE && hdPages[hdPage].keyCount) hd_draw_keys();
+  else if (hdScreen == HD_PAGE && hd_keys_only(hdPages[hdPage])) hd_draw_keys();
   else if (hdScreen == HD_PAGE) hd_draw_page();
   else hd_draw_detail();
 }
@@ -1245,7 +1304,7 @@ static bool hd_handle_touch(byte ev, int x, int y) {
       int bx = 4 + (i % 2) * 158, by = HD_BAR + 4 + (i / 2) * 41;
       if (in_rect(x, y, bx, by, 154, 37)) {
         hdPage = i; hdScroll = 0; hdScreen = HD_PAGE;
-        if (hdPages[i].keyCount) hdEntN = 0;                   // knoppenpagina: geen toestanden ophalen
+        if (hd_keys_only(hdPages[i])) hdEntN = 0;              // knoppenpagina: geen toestanden ophalen
         else hd_load_tiles();
         hd_draw();
         return true;
@@ -1257,24 +1316,24 @@ static bool hd_handle_touch(byte ev, int x, int y) {
     if (y < HD_BAR) {
       if (ev != 1) return true;
       if (x < 80) { hdScreen = HD_MENU; hdEntN = 0; hd_draw(); }
-      else if (x > 230 && hdPages[hdPage].keyCount) {           // volgende knoppenpagina
+      else if (x > 230 && hd_keys_only(hdPages[hdPage])) {      // volgende knoppenpagina
         byte first, n;
         hd_key_chain(first, n);
         if (n > 1) { hdPage = first + (hdPage - first + 1) % n; hd_draw(); }
       }
       else if (x > 230) {
-        int screens = (hdPages[hdPage].count + HD_TILES - 1) / HD_TILES;
+        int screens = hd_screens();
         if (screens > 1) { hdScroll = (hdScroll + 1) % screens; hd_load_tiles(); hd_draw(); }
       }
       return true;
     }
-    if (hdPages[hdPage].keyCount) {                            // knoppenpagina
+    if (hdPages[hdPage].keyCount) {                            // knoppen (knoppenpagina of gemengde pagina)
       for (byte i = 0; i < hdPages[hdPage].keyCount; i++) {
         int kx, ky, kw, kh;
         key_rect(i, kx, ky, kw, kh);
         if (hdKeys[hdPages[hdPage].keyFirst + i].svc && in_rect(x, y, kx, ky, kw, kh)) { hd_key_press(i, ev == 2); return true; }
       }
-      return true;
+      if (hd_keys_only(hdPages[hdPage])) return true;
     }
     for (byte i = 0; i < hdEntN; i++) {
       int tx, ty, tw, th;

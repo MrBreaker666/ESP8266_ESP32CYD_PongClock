@@ -3,6 +3,17 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.86 (alleen CYD)
+
+- **Tegels en knoppen samen op één pagina.** Stond er onder een `#`-titel ook maar één knop (`> ...`), dan werd de hele pagina een knoppenpagina en verdwenen de tegels (entiteiten) van die pagina. Nu wordt het een gemengde pagina:
+  - alles in de volgorde van de lijst;
+  - tegels twee naast elkaar; komt er een knop tussen, dan begint daarna een nieuwe rij;
+  - elke groep knoppen staat op een eigen rij met de hoogte van een tegel (hooguit 6 per rij, `-` begint een nieuwe rij);
+  - 4 rijen per scherm; zijn het er meer, dan blader je rechtsboven (`1/2 >`).
+- Tegels werken zoals op een gewone pagina (tikken, lang indrukken, toestand bijwerken), knoppen zoals op een knoppenpagina (ook lang indrukken met `||`).
+- Pagina's met alleen knoppen of alleen tegels werken als voorheen. Bladeren tussen knoppenpagina's die na elkaar staan geldt alleen voor pagina's met alleen knoppen.
+- **Niet getest op echte hardware.**
+
 ## Nieuw in v15.85 (alleen CYD)
 
 - **Keuzelijst-knoppen (`select.select_option`) en "ongeldige opdracht (400)".** De klok stuurt de opdracht goed door (`{"entity_id":"select...","option":"Circulatie"}`), maar Home Assistant weigert hem met 400 als de optie niet precies zo in de lijst `options` van de entiteit staat. De app van Home Assistant toont vaak een vertaalde naam (bijv. "Circulatie"), terwijl de dienst de echte waarde wil (vaak Engels of in kleine letters).
