@@ -146,9 +146,21 @@ de stap van Home Assistant, en **Min**/**Max**.
 Instellen op de webpagina van de klok, **Systeem > Home Assistant-scherm**:
 1. Adres van Home Assistant, bijvoorbeeld `http://192.168.1.10:8123`.
 2. Token: in Home Assistant linksonder op je naam > *Beveiliging* > *Langlevende toegangstokens* > *Token aanmaken*.
-3. Klik op **Dashboards ophalen uit Home Assistant**. De lijst vult zich met je dashboards en hun entiteiten; haal weg wat je niet wilt
-   en klik op **Opslaan en verbinding testen**. Je kunt de lijst ook zelf typen: `# Titel` en daaronder een entiteit per regel.
-   Een eigen naam op een tegel: zet die achter een `|`, bijvoorbeeld `light.tas_keuken_keuken_licht | Keuken`.
+3. Klik op **Dashboards ophalen uit Home Assistant**. De klok haalt alles op wat Home Assistant laat zien (vanaf v15.88):
+   al je dashboards, ook het Overzicht en dashboards die verborgen zijn in de zijbalk, met elk tabblad als eigen pagina, en
+   daarnaast **Alles uit Home Assistant**: al je entiteiten per ruimte (zoals het automatische Overzicht), en wat geen ruimte
+   heeft per soort. Daaronder verschijnt een keuzelijst:
+   - een vinkje per dashboard (alles van dat dashboard aan of uit) en per pagina;
+   - klik op een pagina om de inhoud te zien en per tegel of knoppenrij een vinkje weg te halen;
+   - de titel van een pagina kun je daar meteen aanpassen (het knopje in het menu van de klok is klein: kort is beter);
+   - onderaan staat hoeveel pagina's, tegels, knoppen en tekens je kiest, met een waarschuwing als het te veel is
+     (hooguit 10 pagina's, 24 tegels per pagina, 200 knoppen en 16000 tekens; een pagina met meer dan 24 tegels wordt in delen gesplitst).
+
+   Klik daarna op **Lijst maken (vervangen)** of **Toevoegen aan de lijst**: de tekst in het vak *Pagina's* wordt gemaakt. Die kun je
+   daarna nog met de hand aanpassen. Klik dan op **Opslaan en verbinding testen**. Je kunt de lijst ook helemaal zelf typen:
+   `# Titel` en daaronder een entiteit per regel. Een eigen naam op een tegel: zet die achter een `|`, bijvoorbeeld
+   `light.tas_keuken_keuken_licht | Keuken`. Dashboards met eigen kaarten (custom cards) worden ook doorzocht: elke entiteit die erin
+   staat, komt in de lijst. Werkt je token niet als beheerder, dan kan Home Assistant de ruimtes niet geven; dan staat *Alles* per soort.
 
 **Knoppenpagina** (bijvoorbeeld een afstandsbediening): een regel die met `>` begint is een knop met een eigen actie in
 Home Assistant, een regel met alleen `-` begint een nieuwe rij (hooguit 6 knoppen per rij en 8 rijen per pagina):
@@ -204,6 +216,50 @@ Assistant bij Ontwikkelhulpmiddelen > Statussen onder `options` staat. De app to
 optie niet, dan zet de klok de mogelijke waarden op het scherm.
 
 ![Knoppenpagina op de CYD (nagebootst)](docs/images/ha-knoppen.png)
+
+#### Welke soorten entiteiten werken? (v15.88)
+
+Elke entiteit komt op een tegel met naam en toestand. **Tik** doet wat in de kolom *Tik* staat. Een tegel met een driehoekje
+rechtsonder heeft een eigen scherm. **Vasthouden** (0,8 s) op een tegel zonder eigen scherm opent het *infoscherm*: toestand,
+sinds wanneer, de entiteit, en een knop met de actie van een tik (als die er is). Een tik op een tegel zonder actie (een sensor of
+een soort die de klok niet kent) opent ook het infoscherm.
+
+| Soort | Tegel toont | Tik | Eigen scherm | Hoe ver |
+|---|---|---|---|---|
+| `light` | Aan/Uit, helderheid in % | aan/uit | vasthouden: aan/uit, -/+, 25/50/100% | gedeeltelijk: geen kleur of kleurtemperatuur |
+| `switch`, `input_boolean` | Aan/Uit | aan/uit | - | volledig |
+| `fan` | Aan/Uit | aan/uit | - | gedeeltelijk: geen snelheid, draaien of richting |
+| `humidifier` | Aan/Uit | aan/uit | - | gedeeltelijk: geen doelvochtigheid of stand |
+| `siren` | Aan/Uit | aan/uit | - | volledig (geen toon of volume) |
+| `automation` (nieuw) | Aan/Uit | aan/uit zetten | - | volledig (niet los starten) |
+| `remote` (nieuw) | Aan/Uit | aan/uit | - | volledig samen met een knoppenpagina (commando's) |
+| `group` (nieuw) | Aan/Uit | aan/uit (als de groep aan/uit kan) | - | gedeeltelijk |
+| `climate` | nu > ingesteld | eigen scherm | temperatuur -/+ 0,5, aan, uit | gedeeltelijk: geen stand (verwarmen/koelen), preset of ventilator |
+| `water_heater` (nieuw) | nu > ingesteld | eigen scherm | als `climate` | gedeeltelijk: geen stand |
+| `cover` | stand + % | eigen scherm | open, stop, dicht | gedeeltelijk: geen positie of lamellen instellen |
+| `valve` (nieuw) | stand + % | eigen scherm | open, stop, dicht | gedeeltelijk: geen positie |
+| `number`, `input_number` | getal + eenheid | eigen scherm | -/+ stap, Min, Max | volledig |
+| `counter` (nieuw) | getal | eigen scherm | -1, Reset, +1 | volledig |
+| `select`, `input_select` | gekozen optie | volgende optie (nieuw) | - | gedeeltelijk: geen keuzelijst; een vaste optie kan met een knop (`select.select_option`) |
+| `scene`, `script` | "Tik = start" | starten | - | volledig (script zonder eigen velden) |
+| `button`, `input_button` | "Tik = start" | indrukken | - | volledig |
+| `media_player` | toestand of titel | eigen scherm | vorige, play/pauze, volgende, volume -/+, aan/uit | gedeeltelijk: geen bron, volumeschuif of hoesje |
+| `alarm_control_panel` | toestand | eigen scherm | code intikken, Afwezig, Thuis, Uit | gedeeltelijk: geen Nacht of Vakantie |
+| `lock` | Op slot/Open | eigen scherm | op slot, openen | gedeeltelijk: geen "deur openen" (`lock.open`) |
+| `vacuum` | toestand | starten of terug naar station | - | gedeeltelijk: geen pauze of zuigkracht |
+| `lawn_mower` (nieuw) | toestand | maaien of terug naar station | - | gedeeltelijk: geen pauze |
+| `timer` (nieuw) | Loopt/Pauze/Rust | starten of pauze | - | gedeeltelijk: resterende tijd staat er niet |
+| `sensor` | waarde + eenheid, datum/tijd | infoscherm | - | alleen tonen |
+| `binary_sensor` | Open/Dicht, Beweging/Rustig, ... | infoscherm | - | alleen tonen |
+| `weather` | weer + temperatuur | infoscherm | - | alleen tonen |
+| `update` (nieuw tekst) | Update!/Actueel | infoscherm | - | alleen tonen (installeren kan niet) |
+| `event` | tijd van de laatste keer | infoscherm | - | alleen tonen |
+| `person`, `device_tracker`, `sun`, `camera`, `image`, `calendar`, `todo`, `input_text`, `input_datetime`, `text`, `date`, `time`, `datetime`, `schedule`, `air_quality`, overige | toestand | infoscherm | - | alleen tonen (geen toetsenbord, geen beeld) |
+
+Wat (nog) niet kan: kleur van een lamp kiezen, bron of volumeschuif van een mediaspeler, een keuzelijst met alle opties, de
+snelheid van een ventilator, de stand van een thermostaat, een positie van een gordijn, tekst typen, en camerabeeld.
+Veel daarvan kan wel met een **knop** op een knoppenpagina (`> Label | dienst | entiteit | {data}`), bijvoorbeeld
+`> Rood | light.turn_on | light.bank | {"rgb_color":[255,0,0]}` of `> Snel | fan.set_percentage | fan.plafond | {"percentage":100}`.
 
 Camerabeeld en video kan het scherm niet tonen; van een camera of deurbel zie je alleen de toestand. Alles in deze versie is gecompileerd
 maar nog niet op echte hardware getest; zie de [CHANGELOG](CHANGELOG.md) bij v15.70.
