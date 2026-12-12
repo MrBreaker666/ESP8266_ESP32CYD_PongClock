@@ -212,6 +212,8 @@ static void mqtt_discovery() {
     if (n < (int)sizeof(x)) snprintf(x + n, sizeof(x) - n, "]");
     mqtt_announce_ram("select", tObj[g], nm, x);
   }
+  snprintf(x, sizeof(x), "\"command_topic\":\"%s/touch_cal/set\",\"icon\":\"mdi:target\",\"entity_category\":\"config\"", mqttId);
+  mqtt_announce("button", "aanraken_kalibreren", "Aanraken kalibreren", x);
 #endif
 }
 
@@ -485,6 +487,9 @@ static void mqtt_message(char *topic, byte *payload, unsigned int len) {
       if (!strcmp(v, WX_SOURCE_NAMES[i])) apply_wx_source(i);
   }
 #if BOARD_CYD
+  else if (!strcmp(what, "touch_cal/set")) {
+    if (millis() - mqttConnectedAt > MQTT_RESTART_GUARD_MS) touch_cal_request();   // niet door een bewaard bericht
+  }
   else if (!strncmp(what, "touch", 5) && what[5] >= '0' && what[5] < '0' + TOUCH_GESTURES && !strcmp(what + 6, "/set")) {
     for (int i = 0; i < TACT_COUNT; i++)
       if (!strcmp(v, TOUCH_ACT_NAMES[i])) apply_touch_act(what[5] - '0', i);
@@ -558,6 +563,7 @@ static void mqtt_connect() {
     for (unsigned i = 0; i < sizeof(subs) / sizeof(subs[0]); i++) mqtt.subscribe(mqtt_topic(subs[i]));
 #if BOARD_CYD
     for (int g = 0; g < TOUCH_GESTURES; g++) { char t[12]; snprintf(t, sizeof(t), "touch%d/set", g); mqtt.subscribe(mqtt_topic(t)); }
+    mqtt.subscribe(mqtt_topic("touch_cal/set"));
 #endif
     mqtt.subscribe("homeassistant/status");
     memset(kvSub, 0, sizeof(kvSub));

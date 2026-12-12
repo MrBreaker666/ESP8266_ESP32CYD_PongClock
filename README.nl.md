@@ -120,6 +120,8 @@ Op de CYD verschilt dit:
   vasthouden (0,8 s, waar dan ook, ook tijdens de timer) = Home Assistant-scherm (zie hieronder). Per gebaar is de
   actie in te stellen onder Klok > Weergave > Aanraken en in Home Assistant (`select.<klok>_aanraken_...`). In een
   menu blijft links A en rechts B, en opent links 3 seconden vasthouden het Home Assistant-scherm.
+- touch kalibreren: Klok > Weergave > Aanraken > **Scherm kalibreren** (of de knop in Home Assistant), dan op de klok
+  de 4 kruisjes aantikken. Geldt voor het Home Assistant-scherm en de grens tussen links en rechts.
 - de BOOT-knop = helderheid: vasthouden en er verschijnt "Licht" met een balk, net als in het instellingenmenu. De
   helderheid loopt van laag naar hoog (daarna weer vanaf laag); laat los bij de stand die je wilt.
 - in het startscherm is de BOOT-knop A+B (fabrieksreset)

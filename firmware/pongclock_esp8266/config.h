@@ -1,7 +1,7 @@
 // ---- Instellingen voor de Pong Clock: ESP8266 (Wemos D1 mini) en ESP32 (CYD) ----
 
 // Versie op het opstartscherm en in de Serial-log (max. 11 tekens)
-#define FW_NUMBER     "v15.83"               // staat ook achter de naam op de webpagina
+#define FW_NUMBER     "v15.84"               // staat ook achter de naam op de webpagina
 #if defined(ESP32)
 #define FW_VERSION    "CYD " FW_NUMBER
 #else
@@ -46,7 +46,7 @@
 #define DISPLAY_ROTATION 1
 
 // Touch: links = knop A, rechts = knop B. De grens is een ruwe XPT2046-waarde (ongeveer 200..3800).
-// Zijn A en B omgedraaid, zet TOUCH_SWAP_LR op 1. Te gevoelig of reageert niet: TOUCH_MIN_Z aanpassen.
+// Zijn A en B omgedraaid, zet TOUCH_SWAP_LR op 1 (of kalibreer: dan is de grens het midden van het scherm). Te gevoelig of reageert niet: TOUCH_MIN_Z aanpassen.
 #define TOUCH_SPLIT_X  2000
 #define TOUCH_SWAP_LR  0
 #define TOUCH_MIN_Z    400
@@ -80,7 +80,8 @@
 
 // Home Assistant-scherm (lang aanraken): bedienen van Home Assistant via de REST API.
 // Aanraakpunt -> schermpixel: ruwe XPT2046-waarden van de randen. AANNAME: gangbare CYD-waarden.
-// Tik je er telkens naast, pas deze dan aan (de seriele log toont "hd: tik x,y (ruw ...)").
+// Tik je er telkens naast: kalibreer het scherm (webpagina, Klok > Weergave > Aanraken). Deze waarden gelden
+// alleen zolang er niet gekalibreerd is.
 #define HD_TOUCH_X_MIN   200
 #define HD_TOUCH_X_MAX   3700
 #define HD_TOUCH_Y_MIN   240
