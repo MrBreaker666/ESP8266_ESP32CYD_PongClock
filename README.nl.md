@@ -164,6 +164,23 @@ Home Assistant, een regel met alleen `-` begint een nieuwe rij (hooguit 6 knoppe
 
 Per knop: label, dienst, entiteit (mag leeg) en data als JSON (mag weg).
 
+**Tegels en knoppen samen** (vanaf v15.86): zet je entiteiten en knoppen onder dezelfde `#`-titel, dan staat alles op
+één pagina, in de volgorde van de lijst. Tegels staan twee naast elkaar, elke groep knoppen krijgt een eigen rij (met
+de hoogte van een tegel), en er passen 4 rijen op een scherm. Is het meer, dan blader je rechtsboven (`1/2 >`).
+Bijvoorbeeld:
+
+```
+# Luchtreiniger
+fan.luchtreiniger | Luchtreiniger
+select.luchtreiniger_functie | Functie
+> Fan | select.select_option | select.luchtreiniger_functie | {"option":"fan"}
+> Circulatie | select.select_option | select.luchtreiniger_functie | {"option":"circulation"}
+> Verwarming | select.select_option | select.luchtreiniger_functie | {"option":"heating"}
+number.luchtreiniger_temperatuur | Temperatuur
+```
+
+geeft: rij 1 de tegels Luchtreiniger en Functie, rij 2 de drie knoppen, rij 3 de tegel Temperatuur.
+
 **Korter:** een regel `= dienst | entiteit | {data}` geldt voor de knoppen eronder (tot de volgende `=` of `#`). Een knop is
 dan alleen `> Label | {data}` (en eventueel `|| {data}` voor lang indrukken); de data van de knop komt achter die van de
 standaard. Bijvoorbeeld:

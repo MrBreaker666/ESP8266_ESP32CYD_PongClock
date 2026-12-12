@@ -1160,7 +1160,9 @@ static void web_hd_fold() {
         "<b>&gt; Label | {data}</b> (en <b>|| {data}</b>), en komt de data van de knop bij die van de standaard. "
         "Een regel met alleen <b>-</b> begint een nieuwe rij (hooguit 6 knoppen per rij, 8 rijen). Symbolen als label: [op] [neer] [links] [rechts] "
         "[ok] [play] [vorige] [volgende] [aan]. Voorbeeld: <b>&gt; [op] | remote.send_command | remote.tv | {\"command\":\"DPAD_UP\"}</b>. "
-        "Dashboards ophalen neemt knoppen met een actie (call-service) zelf over.<br>"
+        "Dashboards ophalen neemt knoppen met een actie (call-service) zelf over. "
+        "<b>Tegels en knoppen samen</b> op een pagina kan ook: alles komt in de volgorde van de lijst, tegels twee naast elkaar, "
+        "elke groep knoppen op een eigen rij, 4 rijen per scherm (meer: rechtsboven bladeren).<br>"
         "Hooguit 10 pagina's met elk 24 entiteiten. Werkt met: light, switch, input_boolean, fan, "
         "climate, cover, scene, script, button, alarm_control_panel, lock, media_player, vacuum (bedienen) en sensor, "
         "binary_sensor, weather, camera, person (alleen tonen). Camerabeeld kan het scherm niet laten zien.</small>"));

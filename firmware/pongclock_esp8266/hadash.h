@@ -2,7 +2,10 @@
 // functie-declaraties bovenaan de sketch zet: daar moeten deze typen al bekend zijn.
 #pragma once
 #if BOARD_CYD
-struct HdPage { const char *title; uint16_t first; uint8_t count; uint8_t keyFirst, keyCount; };
+struct HdPage { const char *title; uint16_t first; uint8_t count; uint8_t keyFirst, keyCount; uint8_t rowFirst, rowCount; };
+// rij op een gemengde pagina (tegels en knoppen samen), in de volgorde van de lijst:
+// kind 0 = tegels (a = eerste entiteit van de pagina, n = 1 of 2), kind 1 = knoppen (a = knoppenrij, HdKey.row)
+struct HdRow { uint8_t kind, a, n; };
 
 // knop op een knoppenpagina: tik = svc/ent/data, lang indrukken = hsvc/hent/hdata (of nullptr)
 // pdata/hpdata: data van de standaard-regel van de pagina ("= dienst | entiteit | {data}"), komt voor data
