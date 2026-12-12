@@ -3,6 +3,16 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.84 (alleen CYD)
+
+- **Touch kalibreren.** Op de webpagina onder Klok > Weergave > Aanraken staat de knop **Scherm kalibreren** (en in Home Assistant de knop "Aanraken kalibreren"). Op de klok verschijnen dan na elkaar 4 kruisjes in de hoeken: tik er precies op. Daarna staat er "OK" en is de kalibratie opgeslagen (in het geheugen van de klok, LittleFS).
+- De kalibratie geldt voor de knoppen van het Home Assistant-scherm en voor de grens tussen links (knop A) en rechts (knop B): dat is dan precies het midden van het scherm. Ook een omgedraaid scherm (links/rechts of boven/onder) wordt zo vanzelf goed.
+- Klopt de meting niet (bijvoorbeeld naast een kruisje getikt), dan staat er "Mislukt" en blijft de oude instelling. 30 seconden niets aanraken = stoppen zonder iets te veranderen.
+- Met **Standaard** gaat de kalibratie terug naar de vaste waarden uit `config.h`. Op de webpagina zie je of het scherm gekalibreerd is.
+- Werkt ook als de touch helemaal niet goed reageert: je start het via de webpagina. Bewust niet met de BOOT-knop bij het opstarten, want die is daar de fabrieksreset. Een fabrieksreset wist de kalibratie niet.
+- Webpagina, timer: de tekst onder de timer zegt op de CYD nu "dubbele tik = stoppen" in plaats van "1,5 s vasthouden".
+- **Niet getest op echte hardware.**
+
 ## Nieuw in v15.83 (alleen CYD)
 
 - **Aanraakfuncties instelbaar**, op de webpagina (Klok > Weergave, onder "Aanraken") en in Home Assistant. Er zijn vier gebaren: **tik links**, **tik rechts**, **dubbele tik** en **vasthouden** (0,8 s). Per gebaar kies je een actie: Niets, Knop A, Knop B, Home Assistant-scherm of Timer stoppen. Zo kun je bijvoorbeeld knop A en B omwisselen.

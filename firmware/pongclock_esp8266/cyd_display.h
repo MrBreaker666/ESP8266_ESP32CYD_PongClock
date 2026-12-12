@@ -230,11 +230,22 @@ void ht1632_setup()
   pinMode(PIN_BOOT_BTN, INPUT_PULLUP);
 }
 
+// Kalibratie van de touch (v15.84): de ruwe XPT2046-waarde bij de linker- en rechterrand (tcX0, tcX1) en de
+// boven- en onderrand (tcY0, tcY1) van het scherm. Zonder kalibratie de waarden uit config.h. Gemeten met het
+// kalibratiescherm (tc_run() in hadash.ino, te starten via de webpagina of Home Assistant), bewaard in LittleFS.
+static int16_t tcX0 = TOUCH_SWAP_LR ? HD_TOUCH_X_MAX : HD_TOUCH_X_MIN, tcX1 = TOUCH_SWAP_LR ? HD_TOUCH_X_MIN : HD_TOUCH_X_MAX;
+static int16_t tcY0 = HD_TOUCH_FLIP_Y ? HD_TOUCH_Y_MAX : HD_TOUCH_Y_MIN, tcY1 = HD_TOUCH_FLIP_Y ? HD_TOUCH_Y_MIN : HD_TOUCH_Y_MAX;
+static bool tcCal = false;                  // gekalibreerd (anders links/rechts met TOUCH_SPLIT_X, zoals vroeger)
+static bool touchCalReq = false;            // hd_service() opent het kalibratiescherm
+static int tc_x(int raw) { return constrain((long)(raw - tcX0) * 320 / (tcX1 - tcX0), 0, 319); }   // schermpixel
+static int tc_y(int raw) { return constrain((long)(raw - tcY0) * 240 / (tcY1 - tcY0), 0, 239); }
+
 // Touch ruw uitlezen: 0 = niet aangeraakt, 1 = linkerhelft (knop A), 2 = rechterhelft (knop B).
 static byte touch_read() {
   if (!touchPanel.touched()) return 0;
   TS_Point p = touchPanel.getPoint();
   if (p.z < TOUCH_MIN_Z) return 0;
+  if (tcCal) return tc_x(p.x) < 160 ? 1 : 2;
   bool left = p.x < TOUCH_SPLIT_X;
   if (TOUCH_SWAP_LR) left = !left;
   return left ? 1 : 2;

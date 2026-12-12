@@ -433,6 +433,11 @@ static void handle_root() {
   out(F("<small>Standaard: tik links = knop A, tik rechts = knop B, dubbele tik = timer stoppen, vasthouden (0,8 s) = "
         "Home Assistant-scherm. Heeft de dubbele tik een actie, dan telt een enkele tik pas na 0,35 s. In een menu "
         "blijft links knop A en rechts knop B; daar opent links 3 s vasthouden het Home Assistant-scherm.</small>"));
+  out(F("<div class='r'><span>Kalibratie</span><span>"));
+  out(touch_calibrated() ? F("gekalibreerd") : F("standaard"));
+  out(F("</span></div><button class='g' form='ftcal'>Scherm kalibreren</button> <button class='g' form='ftstd'>Standaard</button>"
+        "<small>Op de klok verschijnen 4 kruisjes in de hoeken: tik er precies op. Gebruikt voor het Home Assistant-scherm "
+        "en de grens tussen links en rechts.</small>"));
 #endif
   check_field(F("Random (wisselt automatisch van modus)"), F("random"), random_mode);
   {
@@ -465,6 +470,10 @@ static void handle_root() {
   out(F("<button class='g' form='fdatum'>Toon datum</button> <button class='g' form='fny'>Test nieuwjaar</button></form>"));
   out(F("<form id='fdatum' method='post' action='/datum'><input type='hidden' name='t' value='")); out(webToken); out(F("'></form>"));
   out(F("<form id='fny' method='post' action='/nieuwjaartest'><input type='hidden' name='t' value='")); out(webToken); out(F("'></form>"));
+#if BOARD_CYD
+  out(F("<form id='ftcal' method='post' action='/aanraakcal'><input type='hidden' name='actie' value='start'><input type='hidden' name='t' value='")); out(webToken); out(F("'></form>"));
+  out(F("<form id='ftstd' method='post' action='/aanraakcal'><input type='hidden' name='actie' value='standaard'><input type='hidden' name='t' value='")); out(webToken); out(F("'></form>"));
+#endif
   card_end();
 
   card(F("wekker"), F("Timer"));
@@ -476,7 +485,11 @@ static void handle_root() {
   out(F("<div class='r'><span>Minuten : seconden</span><span class='mm'><input type='number' name='min' min='0' max='180' value='5' aria-label='minuten'>:"
         "<input type='number' name='sec' min='0' max='59' value='0' aria-label='seconden'></span></div>"
         "<button name='actie' value='start'>Start</button> <button class='g' name='actie' value='stop'>Stop</button>"
+#if BOARD_CYD
+        "<small>Op de klok: dubbele tik = stoppen (in te stellen bij Aanraken).</small></form>"));
+#else
         "<small>Op de klok: knop 1,5 s vasthouden = stoppen.</small></form>"));
+#endif
   card_end();
 
   char from[6], to[6];
@@ -892,6 +905,15 @@ static void post_datum() {
   done("klok");
 }
 
+#if BOARD_CYD
+static void post_aanraakcal() {
+  if (!web_guard(true)) return;
+  if (web.arg("actie") == "standaard") touch_cal_reset();
+  else touch_cal_request();
+  done("klok");
+}
+#endif
+
 static void post_nytest() {
   if (!web_guard(true)) return;
   request_ny_test();
@@ -1261,6 +1283,9 @@ void web_begin() {
     web.on("/licht", HTTP_POST, post_licht);
     web.on("/datum", HTTP_POST, post_datum);
     web.on("/nieuwjaartest", HTTP_POST, post_nytest);
+#if BOARD_CYD
+    web.on("/aanraakcal", HTTP_POST, post_aanraakcal);
+#endif
     web.on("/wekker", HTTP_POST, post_wekker);
     web.on("/backup", HTTP_GET, handle_backup);
     web.on("/herstel", HTTP_POST, post_herstel, upload_restore);

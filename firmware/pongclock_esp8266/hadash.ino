@@ -28,6 +28,7 @@
 #define HD_TOKEN_MAX  300
 
 static const char HD_CONN_FILE[] = "/hd_conn.txt";
+static const char TC_FILE[] = "/touch_cal.txt";           // kalibratie van de touch: "x0 x1 y0 y1"
 static const char HD_PAGES_FILE[] = "/hd_pages.txt";
 
 static bool hdFs = false;                  // LittleFS gestart
@@ -192,10 +193,32 @@ static void hd_load() {
   Serial.printf("hd: %s, %d pagina's, %d entiteiten\n", hdUrl[0] ? hdUrl : "(geen adres)", hdPageCount, hdIdCount);
 }
 
+// kalibratie van de touch laden (bij het opstarten)
+static void tc_load() {
+  int a, b, c, d;
+  String s = hd_read_file(TC_FILE);
+  if (sscanf(s.c_str(), "%d %d %d %d", &a, &b, &c, &d) == 4 && abs(b - a) >= 1000 && abs(d - c) >= 1000) {
+    tcX0 = a; tcX1 = b; tcY0 = c; tcY1 = d; tcCal = true;
+    Serial.printf("touch: kalibratie x %d..%d, y %d..%d\n", a, b, c, d);
+  }
+}
+
 void hd_setup() {
   hdFs = LittleFS.begin(true);               // de eerste keer wordt de partitie geformatteerd
   if (!hdFs) Serial.println(F("hd: LittleFS start niet (partitie Minimal SPIFFS gekozen?)"));
   hd_load();
+  tc_load();
+}
+
+// webpagina en Home Assistant: kalibratiescherm openen (in de hoofdlus) of terug naar de standaardwaarden
+void touch_cal_request() { touchCalReq = true; }
+bool touch_calibrated() { return tcCal; }
+void touch_cal_reset() {
+  if (hdFs) LittleFS.remove(TC_FILE);
+  tcX0 = TOUCH_SWAP_LR ? HD_TOUCH_X_MAX : HD_TOUCH_X_MIN; tcX1 = TOUCH_SWAP_LR ? HD_TOUCH_X_MIN : HD_TOUCH_X_MAX;
+  tcY0 = HD_TOUCH_FLIP_Y ? HD_TOUCH_Y_MAX : HD_TOUCH_Y_MIN; tcY1 = HD_TOUCH_FLIP_Y ? HD_TOUCH_Y_MIN : HD_TOUCH_Y_MAX;
+  tcCal = false;
+  Serial.println(F("touch: kalibratie terug naar standaard"));
 }
 
 static TaskHandle_t hdLoopTask = nullptr;  // de taak van setup()/loop(): alleen daar mag het scherm open
@@ -1114,10 +1137,7 @@ static byte hd_touch(int &tx, int &ty) {
   if (touchPanel.touched()) {
     TS_Point p = touchPanel.getPoint();
     if (p.z >= TOUCH_MIN_Z) {
-      int x = constrain((long)(p.x - HD_TOUCH_X_MIN) * HD_W / (HD_TOUCH_X_MAX - HD_TOUCH_X_MIN), 0, HD_W - 1);
-      int y = constrain((long)(p.y - HD_TOUCH_Y_MIN) * HD_H / (HD_TOUCH_Y_MAX - HD_TOUCH_Y_MIN), 0, HD_H - 1);
-      if (TOUCH_SWAP_LR) x = HD_W - 1 - x;
-      if (HD_TOUCH_FLIP_Y) y = HD_H - 1 - y;
+      int x = tc_x(p.x), y = tc_y(p.y);                     // met de kalibratie (cyd_display.h)
       seen = millis();
       if (!down) {
         down = true; longDone = false; t0 = seen; sx = x; sy = y;
@@ -1289,6 +1309,98 @@ static void hd_run() {
   Serial.println(F("hd: scherm dicht"));
 }
 
+// ---------------------------------------------------------------- kalibratie van de touch
+
+// Kalibratiescherm: vier kruisjes (linksboven, rechtsboven, rechtsonder, linksonder), elk aantikken. Uit de ruwe
+// waarden volgen de randen van het scherm (ook als links/rechts of boven/onder omgedraaid zijn). 30 s niets
+// aanraken = stoppen zonder iets te veranderen. Klopt de meting niet, dan blijft de oude kalibratie staan.
+#define TC_M 20                                                // kruisjes zo ver van de rand
+static void tc_cross(int x, int y, uint16_t c) {
+  tft.drawFastHLine(x - 10, y, 21, c);
+  tft.drawFastVLine(x, y - 10, 21, c);
+  tft.drawCircle(x, y, 4, c);
+}
+
+static void tc_message(const char *a, const char *b, uint16_t fg) {
+  tft.fillScreen(C_BG);
+  hd_print(HD_W / 2, HD_H / 2 - 12, a, fg, C_BG, 2, MC_DATUM, HD_W);
+  if (b) hd_print(HD_W / 2, HD_H / 2 + 14, b, C_TEXT, C_BG, 1, MC_DATUM, HD_W);
+}
+
+// wachten tot de vinger los is (true) of tot de time-out (false)
+static bool tc_wait_up(unsigned long &last) {
+  for (unsigned long up = millis(); millis() - up < 150; ) {
+    if (touchPanel.touched()) up = millis();
+    get_time();
+    (delay)(5);
+    if (millis() - last > 30000UL) return false;
+  }
+  return true;
+}
+
+static void tc_run() {
+  Serial.println(F("touch: kalibreren"));
+  hdActive = true;                                             // touch niet naar de klok, geen lang aanraken
+  cyd_backlight();
+  static const int px[4] = { TC_M, HD_W - 1 - TC_M, HD_W - 1 - TC_M, TC_M };
+  static const int py[4] = { TC_M, TC_M, HD_H - 1 - TC_M, HD_H - 1 - TC_M };
+  long rx[4], ry[4];
+  unsigned long last = millis();
+  bool ok = true;
+  for (byte i = 0; i < 4 && ok; i++) {
+    tft.fillScreen(C_BG);
+    hd_print(HD_W / 2, HD_H / 2 - 10, "Kalibreren", C_TEXT, C_BG, 2, MC_DATUM, HD_W);
+    char t[40];
+    snprintf(t, sizeof(t), "Tik precies op het kruisje (%d/4)", i + 1);
+    hd_print(HD_W / 2, HD_H / 2 + 14, t, C_TEXT, C_BG, 1, MC_DATUM, HD_W);
+    tc_cross(px[i], py[i], 0xFFE0);
+    if (!tc_wait_up(last)) { ok = false; break; }
+    long sx = 0, sy = 0;
+    int n = 0;
+    while (n < 16) {                                           // 16 metingen terwijl de vinger erop staat
+      get_time();
+      if (millis() - last > 30000UL) { ok = false; break; }
+      if (touchPanel.touched()) {
+        TS_Point p = touchPanel.getPoint();
+        if (p.z >= TOUCH_MIN_Z) { sx += p.x; sy += p.y; n++; last = millis(); }
+      } else if (n) { n = 0; sx = sy = 0; }                    // te kort: opnieuw
+      (delay)(10);
+    }
+    if (!ok) break;
+    rx[i] = sx / n; ry[i] = sy / n;
+    Serial.printf("touch: punt %d (%d,%d) ruw %ld,%ld\n", i + 1, px[i], py[i], rx[i], ry[i]);
+    tc_cross(px[i], py[i], 0x07E0);
+    if (!tc_wait_up(last)) ok = false;
+  }
+  const char *res = nullptr;
+  if (!ok) res = "Gestopt";
+  else {
+    // ruwe waarde links (x = TC_M) en rechts, boven en onder: gemiddelde van twee punten
+    long xl = (rx[0] + rx[3]) / 2, xr = (rx[1] + rx[2]) / 2, yt = (ry[0] + ry[1]) / 2, yb = (ry[2] + ry[3]) / 2;
+    // x moet vooral met links/rechts veranderen en y met boven/onder (anders zijn de assen verwisseld of mis getikt)
+    if (labs(xr - xl) < 1500 || labs(yb - yt) < 1000 || labs(xr - xl) < 4 * labs((rx[0] + rx[1]) - (rx[2] + rx[3])) / 2 ||
+        labs(yb - yt) < 4 * labs((ry[0] + ry[3]) - (ry[1] + ry[2])) / 2) res = "Mislukt";
+    else {
+      float kx = (float)(xr - xl) / (HD_W - 1 - 2 * TC_M), ky = (float)(yb - yt) / (HD_H - 1 - 2 * TC_M);
+      int x0 = lroundf(xl - kx * TC_M), x1 = lroundf(xl + kx * (HD_W - TC_M)), y0 = lroundf(yt - ky * TC_M), y1 = lroundf(yt + ky * (HD_H - TC_M));
+      char s[40];
+      snprintf(s, sizeof(s), "%d %d %d %d\n", x0, x1, y0, y1);
+      if (!hd_write_file(TC_FILE, s)) res = "Opslaan mislukt";
+      else { tcX0 = x0; tcX1 = x1; tcY0 = y0; tcY1 = y1; tcCal = true; Serial.printf("touch: kalibratie %s", s); }
+    }
+  }
+  if (res) tc_message(res, "De oude instelling blijft.", 0xF800);
+  else tc_message("OK", "Kalibratie opgeslagen.", 0x07E0);
+  unsigned long shown = millis();
+  while (millis() - shown < 1500) { get_time(); (delay)(10); }
+  while (touchPanel.touched()) { get_time(); (delay)(10); }
+  hdActive = false;
+  cyd_backlight();
+  cyd_redraw_all();
+  for (byte d = 0; d < NUM_DISPLAYS; d++)                      // het beeld van de klok terug
+    for (byte i = 0; i < 96; i++) ht1632_senddata(d, i, ht1632_shadowram[96 * d + i] & 0x0F);
+}
+
 // delay() in de sketch (zie pongclock_esp8266.ino): in stukjes van 10 ms wachten en tussendoor kijken
 // of het scherm lang wordt aangeraakt of de BOOT-knop is ingedrukt
 void cyd_delay(uint32_t ms) {
@@ -1365,6 +1477,7 @@ void hd_service() {
     touchStopReq = false;
     if (timer_busy()) { touchStopShow = timerOn; request_timer(0); }
   }
+  if (touchCalReq) { touchCalReq = false; touchLongReq = false; tc_run(); return; }
   if (touchLongReq) { touchLongReq = false; hd_run(); return; }
   static bool bootWas = true;                                  // al ingedrukt bij het opstarten: eerst los
   bool boot = boot_button_pressed();
