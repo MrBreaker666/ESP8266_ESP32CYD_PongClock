@@ -135,9 +135,11 @@ De verschillen zitten in `platform.h`, `cyd_display.h` en `config.h`.
 ### Home Assistant bedienen vanaf de CYD (v15.70)
 
 Houd je vinger even (0,8 s) op het scherm: het wisselt van de klok naar een aanraakscherm met je Home Assistant-dashboards
-(lampen, schakelaars, thermostaat, gordijnen, scènes, alarm, media, sensoren en weer). Linksboven op **< Klok** tikken
+(lampen, schakelaars, thermostaat, gordijnen, scènes, alarm, media, getallen, sensoren en weer). Linksboven op **< Klok** tikken
 (of de BOOT-knop) = terug naar de klok. Raak je het scherm een tijd niet aan, dan gaat het vanzelf terug: standaard na
 10 seconden, in te stellen bij **Time-out** (0 = nooit vanzelf terug). Tot v15.71 opende de BOOT-knop dit scherm.
+Een getal (`number` of `input_number`, bijv. een ingestelde temperatuur) stel je in door op de tegel te tikken: `-`/`+` met
+de stap van Home Assistant, en **Min**/**Max**.
 
 ![Home Assistant-scherm op de CYD](docs/images/ha-scherm.png)
 

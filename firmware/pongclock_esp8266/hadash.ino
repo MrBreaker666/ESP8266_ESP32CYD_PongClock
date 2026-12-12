@@ -500,7 +500,7 @@ static void hd_ent_set(byte i, const char *id, const char *own) {
   memset(&e, 0, sizeof(e));
   strlcpy(e.id, id, sizeof(e.id));
   if (own) { strlcpy(e.name, own, sizeof(e.name)); e.ownName = true; }
-  e.bri = e.pos = e.temp = e.ctemp = e.vol = NAN;
+  e.bri = e.pos = e.temp = e.ctemp = e.vol = e.nmin = e.nmax = e.nstep = NAN;
 }
 
 static void hd_fetch(byte i) {
@@ -527,6 +527,9 @@ static void hd_fetch(byte i) {
   e.temp = js_num(s, "temperature");
   e.ctemp = js_num(s, "current_temperature");
   e.vol = js_num(s, "volume_level");
+  e.nmin = js_num(s, "min");
+  e.nmax = js_num(s, "max");
+  e.nstep = js_num(s, "step");
 }
 
 // domein van een entiteit, bijv. "light"
@@ -792,7 +795,7 @@ static void hd_draw_tile(byte i, bool force) {
   hd_print(x + 6, y + 34, st, fs, bg, 2, ML_DATUM, w - 10);
   // kleine markering: tegel met een eigen scherm
   if (hd_dom(e, "cover") || hd_dom(e, "climate") || hd_dom(e, "media_player") || hd_dom(e, "alarm_control_panel") ||
-      hd_dom(e, "lock") || hd_dom(e, "light"))
+      hd_dom(e, "lock") || hd_dom(e, "light") || hd_dom(e, "number") || hd_dom(e, "input_number"))
     tft.fillTriangle(x + w - 10, y + hh - 3, x + w - 3, y + hh - 3, x + w - 3, y + hh - 10, fs);
 }
 
@@ -871,6 +874,21 @@ static void btn_add(int x, int y, int w, int h, char act, const char *label, boo
   hd_button(x, y, w, h, label, on ? C_ON : C_BTN, on ? C_BG : C_TEXT);
 }
 
+static bool hd_number(const HdEnt &e) { return hd_dom(e, "number") || hd_dom(e, "input_number"); }
+
+// getallen voor een number-entiteit: stap (standaard 1), aantal decimalen dat bij de stap hoort, tekst
+static float hd_num_step(const HdEnt &e) { return (isnan(e.nstep) || e.nstep <= 0) ? 1 : e.nstep; }
+static int hd_num_dec(const HdEnt &e) {
+  float s = hd_num_step(e);
+  int d = 0;
+  while (d < 3 && fabsf(s - roundf(s)) > 0.0001f) { s *= 10; d++; }
+  return d;
+}
+static void hd_num_text(float v, int dec, char *b, size_t n, bool comma) {
+  snprintf(b, n, "%.*f", dec, v);
+  if (comma) for (char *c = b; *c; c++) if (*c == '.') *c = ',';
+}
+
 static void hd_draw_detail_info() {
   HdEnt &e = hdEnt[hdSel];
   char st[44], line[48];
@@ -884,6 +902,21 @@ static void hd_draw_detail_info() {
     hd_print(160, HD_BAR + 46, line, C_ON, C_BG, 4, MC_DATUM, 310);
     snprintf(line, sizeof(line), "%s%s%s", hd_tr(e.state), e.extra[0] ? " / " : "", e.extra[0] ? hd_tr(e.extra) : "");
     hd_print(160, HD_BAR + 78, line, C_DIM, C_BG, 2, MC_DATUM, 310);
+    return;
+  }
+  if (hd_number(e)) {                                          // getal: waarde groot, grenzen eronder
+    char v[16], lo[16], hi[16];
+    int dec = hd_num_dec(e);
+    if (e.at && e.state[0] && (isdigit((uint8_t)e.state[0]) || e.state[0] == '-')) hd_num_text(atof(e.state), dec, v, sizeof(v), false);
+    else strlcpy(v, e.at ? hd_tr(e.state) : "...", sizeof(v));
+    snprintf(line, sizeof(line), "%s%s%s", v, e.unit[0] ? " " : "", e.unit);
+    hd_print(160, HD_BAR + 36, line, C_ON, C_BG, 4, MC_DATUM, 310);
+    if (!isnan(e.nmin) && !isnan(e.nmax)) {
+      hd_num_text(e.nmin, dec, lo, sizeof(lo), false);
+      hd_num_text(e.nmax, dec, hi, sizeof(hi), false);
+      snprintf(line, sizeof(line), "%s - %s%s%s", lo, hi, e.unit[0] ? " " : "", e.unit);
+      hd_print(160, HD_BAR + 74, line, C_DIM, C_BG, 2, MC_DATUM, 310);
+    }
     return;
   }
   if (alarm) {
@@ -925,6 +958,18 @@ static void hd_draw_detail() {
     btn_add(162, Y1, 150, H, '+', "+ 0,5");
     btn_add(8, Y2, 150, H, 'F', "Uit");
     btn_add(162, Y2, 150, H, 'N', "Aan");
+  } else if (hd_number(e)) {
+    static char minus[16], plus[16];                           // labels blijven bestaan (hdBtn bewaart de pointer)
+    char st[12];
+    hd_num_text(hd_num_step(e), hd_num_dec(e), st, sizeof(st), true);
+    snprintf(minus, sizeof(minus), "- %s", st);
+    snprintf(plus, sizeof(plus), "+ %s", st);
+    btn_add(8, Y1, 150, H, '-', minus);
+    btn_add(162, Y1, 150, H, '+', plus);
+    if (!isnan(e.nmin) && !isnan(e.nmax)) {
+      btn_add(8, Y2, 150, H, 'm', "Min");
+      btn_add(162, Y2, 150, H, 'M', "Max");
+    }
   } else if (hd_dom(e, "media_player")) {
     btn_add(8, Y1, 96, H, '<', "|<");
     btn_add(112, Y1, 96, H, 'P', "> ||");
@@ -1198,7 +1243,7 @@ static void hd_tile_tap(byte i, bool longPress) {
   HdEnt &e = hdEnt[i];
   char d[24];
   hd_dom_name(e, d, sizeof(d));
-  bool detail = hd_dom(e, "cover") || hd_dom(e, "climate") || hd_dom(e, "media_player") ||
+  bool detail = hd_dom(e, "cover") || hd_dom(e, "climate") || hd_dom(e, "media_player") || hd_number(e) ||
                 hd_dom(e, "alarm_control_panel") || hd_dom(e, "lock") || (longPress && hd_dom(e, "light"));
   if (detail) {
     hdSel = i; hdCode[0] = 0; hdScreen = HD_DETAIL;
@@ -1241,6 +1286,25 @@ static void hd_detail_action(char act) {
       hd_draw_detail_info();
       hd_call(e, "climate", "set_temperature", x);
     } else hd_call(e, "climate", act == 'F' ? "turn_off" : "turn_on");
+  } else if (hd_number(e)) {
+    float step = hd_num_step(e), v = atof(e.state);
+    if (!(isdigit((uint8_t)e.state[0]) || e.state[0] == '-')) v = isnan(e.nmin) ? 0 : e.nmin;
+    if (act == 'm') v = e.nmin;
+    else if (act == 'M') v = e.nmax;
+    else {
+      v += act == '+' ? step : -step;
+      float base = isnan(e.nmin) ? 0 : e.nmin;                 // op de stappen van Home Assistant houden
+      v = base + roundf((v - base) / step) * step;
+    }
+    if (!isnan(e.nmin) && v < e.nmin) v = e.nmin;
+    if (!isnan(e.nmax) && v > e.nmax) v = e.nmax;
+    char d[16], val[16];
+    hd_num_text(v, hd_num_dec(e), val, sizeof(val), false);
+    snprintf(x, sizeof(x), "\"value\":%s", val);
+    strlcpy(e.state, val, sizeof(e.state));                    // meteen tonen
+    hd_draw_detail_info();
+    hd_dom_name(e, d, sizeof(d));
+    hd_call(e, d, "set_value", x);
   } else if (hd_dom(e, "media_player")) {
     const char *s = act == '<' ? "media_previous_track" : act == '>' ? "media_next_track" : act == 'P' ? "media_play_pause" :
                     act == '-' ? "volume_down" : act == '+' ? "volume_up" : "toggle";

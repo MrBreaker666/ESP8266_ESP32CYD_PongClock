@@ -3,6 +3,14 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.87 (alleen CYD)
+
+- **Getallen instellen op het Home Assistant-scherm** (`number` en `input_number`, bijvoorbeeld de temperatuur van een luchtreiniger of kachel). Tik op de tegel: net als bij een thermostaat opent een scherm met de waarde groot in beeld, daaronder de grenzen, en de knoppen `- stap` / `+ stap` en **Min** / **Max**.
+  - Stap, minimum en maximum komen uit Home Assistant (`step`, `min`, `max`); zonder stap is het 1. De waarde blijft binnen de grenzen en op de stappen van Home Assistant.
+  - Bediend met `number.set_value` (of `input_number.set_value`). De nieuwe waarde staat meteen op het scherm; daarna haalt de klok hem weer op.
+  - Op de tegel staat rechtsonder het driehoekje dat er een eigen scherm achter zit.
+- **Niet getest op echte hardware.**
+
 ## Nieuw in v15.86 (alleen CYD)
 
 - **Tegels en knoppen samen op één pagina.** Stond er onder een `#`-titel ook maar één knop (`> ...`), dan werd de hele pagina een knoppenpagina en verdwenen de tegels (entiteiten) van die pagina. Nu wordt het een gemengde pagina:

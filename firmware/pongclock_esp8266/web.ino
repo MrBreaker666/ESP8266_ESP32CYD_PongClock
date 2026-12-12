@@ -1164,7 +1164,7 @@ static void web_hd_fold() {
         "<b>Tegels en knoppen samen</b> op een pagina kan ook: alles komt in de volgorde van de lijst, tegels twee naast elkaar, "
         "elke groep knoppen op een eigen rij, 4 rijen per scherm (meer: rechtsboven bladeren).<br>"
         "Hooguit 10 pagina's met elk 24 entiteiten. Werkt met: light, switch, input_boolean, fan, "
-        "climate, cover, scene, script, button, alarm_control_panel, lock, media_player, vacuum (bedienen) en sensor, "
+        "climate, cover, scene, script, button, alarm_control_panel, lock, media_player, vacuum, number, input_number (bedienen) en sensor, "
         "binary_sensor, weather, camera, person (alleen tonen). Camerabeeld kan het scherm niet laten zien.</small>"));
   out(F("<p id='hav' class='m' style='margin:.5em 0'></p>"));
   form_end(F("Opslaan en verbinding testen"));
