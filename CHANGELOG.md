@@ -3,6 +3,15 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.85 (alleen CYD)
+
+- **Keuzelijst-knoppen (`select.select_option`) en "ongeldige opdracht (400)".** De klok stuurt de opdracht goed door (`{"entity_id":"select...","option":"Circulatie"}`), maar Home Assistant weigert hem met 400 als de optie niet precies zo in de lijst `options` van de entiteit staat. De app van Home Assistant toont vaak een vertaalde naam (bijv. "Circulatie"), terwijl de dienst de echte waarde wil (vaak Engels of in kleine letters).
+  - Krijgt een knop met `select_option` (ook `input_select`) een 400, dan haalt de klok de opties van de entiteit op. Verschilt alleen hoofdletters of spaties, dan probeert hij het meteen nog een keer met de juiste schrijfwijze.
+  - Bestaat de optie echt niet, dan staat er op het scherm "Optie bestaat niet" met alle mogelijke waarden, zodat je ziet wat je in de lijst moet zetten. Tik of wacht 8 seconden om terug te gaan.
+  - De seriële log toont bij een 400 ook de uitleg van Home Assistant.
+- Werkt met de lange vorm (`> Label | select.select_option | select.x | {"option":"..."}`) en de korte vorm (`= select.select_option | select.x` en `> Label | {"option":"..."}`).
+- **Niet getest op echte hardware.**
+
 ## Nieuw in v15.84 (alleen CYD)
 
 - **Touch kalibreren.** Op de webpagina onder Klok > Weergave > Aanraken staat de knop **Scherm kalibreren** (en in Home Assistant de knop "Aanraken kalibreren"). Op de klok verschijnen dan na elkaar 4 kruisjes in de hoeken: tik er precies op. Daarna staat er "OK" en is de kalibratie opgeslagen (in het geheugen van de klok, LittleFS).

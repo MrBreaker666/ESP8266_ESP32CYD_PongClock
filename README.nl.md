@@ -180,6 +180,9 @@ driehoekje rechtsonder op de knop). Als label kan ook een symbool: `[op]` `[neer
 meer ruimte ertussen. Staan er meer knoppenpagina's direct na elkaar in de lijst, dan blader je rechtsboven (`1/2 >`).
 **Dashboards ophalen** maakt zo'n pagina zelf van knoppen met een actie (call-service of
 perform-action) in je dashboards.
+Een keuzelijst (`select.select_option`, `{"option":"..."}`) wil de echte waarde van de optie, zoals die in Home
+Assistant bij Ontwikkelhulpmiddelen > Statussen onder `options` staat. De app toont soms een vertaalde naam. Klopt de
+optie niet, dan zet de klok de mogelijke waarden op het scherm.
 
 ![Knoppenpagina op de CYD (nagebootst)](docs/images/ha-knoppen.png)
 
