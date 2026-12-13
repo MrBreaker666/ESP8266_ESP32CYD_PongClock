@@ -503,6 +503,8 @@ static void hd_ent_set(byte i, const char *id, const char *own) {
   e.bri = e.pos = e.temp = e.ctemp = e.vol = e.nmin = e.nmax = e.nstep = NAN;
 }
 
+static time_t hd_iso_time(const char *s);
+
 static void hd_fetch(byte i) {
   HdEnt &e = hdEnt[i];
   char path[96];
@@ -530,6 +532,8 @@ static void hd_fetch(byte i) {
   e.nmin = js_num(s, "min");
   e.nmax = js_num(s, "max");
   e.nstep = js_num(s, "step");
+  char t[40];
+  e.changed = js_str(s, "last_changed", t, sizeof(t)) ? hd_iso_time(t) : 0;
 }
 
 // domein van een entiteit, bijv. "light"
@@ -542,7 +546,32 @@ static bool hd_is_on(const HdEnt &e) {
   const char *s = e.state;
   return !strcmp(s, "on") || !strcmp(s, "open") || !strcmp(s, "opening") || !strcmp(s, "playing") ||
          !strcmp(s, "heat") || !strcmp(s, "cool") || !strcmp(s, "heat_cool") || !strcmp(s, "auto") ||
-         !strcmp(s, "unlocked") || !strcmp(s, "home") || !strncmp(s, "armed", 5) || !strcmp(s, "triggered");
+         !strcmp(s, "unlocked") || !strcmp(s, "home") || !strncmp(s, "armed", 5) || !strcmp(s, "triggered") ||
+         !strcmp(s, "cleaning") || !strcmp(s, "mowing") || !strcmp(s, "active");
+}
+
+// soorten met een eigen detailscherm (driehoekje rechtsonder op de tegel)
+static bool hd_climate(const HdEnt &e) { return hd_dom(e, "climate") || hd_dom(e, "water_heater"); }
+static bool hd_cover(const HdEnt &e) { return hd_dom(e, "cover") || hd_dom(e, "valve"); }
+static bool hd_number(const HdEnt &e) { return hd_dom(e, "number") || hd_dom(e, "input_number"); }
+static bool hd_has_detail(const HdEnt &e) {
+  return hd_cover(e) || hd_climate(e) || hd_number(e) || hd_dom(e, "media_player") || hd_dom(e, "alarm_control_panel") ||
+         hd_dom(e, "lock") || hd_dom(e, "light") || hd_dom(e, "counter");
+}
+
+// wat een tik op de tegel doet; svc = nullptr: niets te bedienen (dan opent een tik het infoscherm)
+static HdTap hd_tap(const HdEnt &e) {
+  static const char *const TOGGLE[] = { "light", "switch", "input_boolean", "fan", "humidifier", "siren", "automation", "remote" };
+  for (const char *d : TOGGLE) if (hd_dom(e, d)) return { nullptr, "toggle", "Aan/uit" };
+  const char *s = e.state;
+  if (hd_dom(e, "scene") || hd_dom(e, "script")) return { nullptr, "turn_on", "Start" };
+  if (hd_dom(e, "button") || hd_dom(e, "input_button")) return { nullptr, "press", "Indrukken" };
+  if (hd_dom(e, "vacuum")) return !strcmp(s, "cleaning") ? HdTap{ nullptr, "return_to_base", "Terug" } : HdTap{ nullptr, "start", "Start" };
+  if (hd_dom(e, "lawn_mower")) return !strcmp(s, "mowing") ? HdTap{ nullptr, "dock", "Terug" } : HdTap{ nullptr, "start_mowing", "Maaien" };
+  if (hd_dom(e, "select") || hd_dom(e, "input_select")) return { nullptr, "select_next", "Volgende" };
+  if (hd_dom(e, "timer")) return !strcmp(s, "active") ? HdTap{ nullptr, "pause", "Pauze" } : HdTap{ nullptr, "start", "Start" };
+  if (hd_dom(e, "group") && (!strcmp(s, "on") || !strcmp(s, "off"))) return { "homeassistant", "toggle", "Aan/uit" };
+  return { nullptr, nullptr, nullptr };
 }
 
 // ---------------------------------------------------------------- tekst
@@ -590,7 +619,8 @@ static const char *hd_tr(const char *s) {
     {"rainy", "Regen"}, {"pouring", "Hoosbui"}, {"snowy", "Sneeuw"}, {"snowy-rainy", "Natte sneeuw"},
     {"fog", "Mist"}, {"windy", "Wind"}, {"windy-variant", "Wind"}, {"lightning", "Onweer"},
     {"lightning-rainy", "Onweer"}, {"hail", "Hagel"}, {"exceptional", "Bijzonder"},
-    {"cleaning", "Zuigt"}, {"docked", "In station"}, {"returning", "Gaat terug"},
+    {"cleaning", "Zuigt"}, {"docked", "In station"}, {"returning", "Gaat terug"}, {"mowing", "Maait"},
+    {"error", "Fout"}, {"active", "Loopt"}, {"above_horizon", "Zon op"}, {"below_horizon", "Zon onder"},
   };
   for (auto &t : T) if (!strcmp(s, t[0])) return t[1];
   return s;
@@ -639,7 +669,11 @@ static void hd_state_text(const HdEnt &e, char *b, size_t n) {
     strlcpy(b, !strcmp(s, "on") ? "Loopt" : "Tik = start", n);
     return;
   }
-  if (hd_dom(e, "climate")) {
+  if (hd_dom(e, "update") && (!strcmp(s, "on") || !strcmp(s, "off"))) {
+    strlcpy(b, s[1] == 'n' ? "Update!" : "Actueel", n);
+    return;
+  }
+  if (hd_climate(e)) {
     char cur[12] = "", set[12] = "";
     if (!isnan(e.ctemp)) snprintf(cur, sizeof(cur), "%.1f", e.ctemp);
     if (!isnan(e.temp)) snprintf(set, sizeof(set), " > %.1f", e.temp);
@@ -656,7 +690,7 @@ static void hd_state_text(const HdEnt &e, char *b, size_t n) {
     snprintf(b, n, "Aan %d%%", (int)(e.bri * 100 / 255 + 0.5f));
     return;
   }
-  if (hd_dom(e, "cover") && !isnan(e.pos) && strcmp(s, "unavailable")) {
+  if (hd_cover(e) && !isnan(e.pos) && strcmp(s, "unavailable")) {
     snprintf(b, n, "%s %d%%", hd_tr(s), (int)e.pos);
     return;
   }
@@ -672,7 +706,7 @@ static void hd_state_text(const HdEnt &e, char *b, size_t n) {
     snprintf(b, n, "%s %s", num, e.unit);
     return;
   }
-  if (!strcmp(e.devclass, "timestamp")) {                      // 2026-12-09T18:00:00+00:00 -> 09-12 19:00 (eigen tijd)
+  if (!strcmp(e.devclass, "timestamp") || (strlen(s) >= 16 && s[4] == '-' && s[10] == 'T')) {   // ook event.*                      // 2026-12-09T18:00:00+00:00 -> 09-12 19:00 (eigen tijd)
     time_t t = hd_iso_time(s);
     if (t) {
       struct tm lt;
@@ -794,8 +828,7 @@ static void hd_draw_tile(byte i, bool force) {
   hd_print(x + 6, y + 13, e.name[0] ? e.name : e.id, fg, bg, 2, ML_DATUM, w - 10);
   hd_print(x + 6, y + 34, st, fs, bg, 2, ML_DATUM, w - 10);
   // kleine markering: tegel met een eigen scherm
-  if (hd_dom(e, "cover") || hd_dom(e, "climate") || hd_dom(e, "media_player") || hd_dom(e, "alarm_control_panel") ||
-      hd_dom(e, "lock") || hd_dom(e, "light") || hd_dom(e, "number") || hd_dom(e, "input_number"))
+  if (hd_has_detail(e))
     tft.fillTriangle(x + w - 10, y + hh - 3, x + w - 3, y + hh - 3, x + w - 3, y + hh - 10, fs);
 }
 
@@ -874,8 +907,6 @@ static void btn_add(int x, int y, int w, int h, char act, const char *label, boo
   hd_button(x, y, w, h, label, on ? C_ON : C_BTN, on ? C_BG : C_TEXT);
 }
 
-static bool hd_number(const HdEnt &e) { return hd_dom(e, "number") || hd_dom(e, "input_number"); }
-
 // getallen voor een number-entiteit: stap (standaard 1), aantal decimalen dat bij de stap hoort, tekst
 static float hd_num_step(const HdEnt &e) { return (isnan(e.nstep) || e.nstep <= 0) ? 1 : e.nstep; }
 static int hd_num_dec(const HdEnt &e) {
@@ -895,7 +926,7 @@ static void hd_draw_detail_info() {
   bool alarm = hd_dom(e, "alarm_control_panel");
   tft.fillRect(0, HD_BAR, HD_W, alarm ? 52 : 88, C_BG);       // alleen het deel boven de knoppen
   hd_state_text(e, st, sizeof(st));
-  if (hd_dom(e, "climate")) {
+  if (hd_climate(e)) {
     snprintf(line, sizeof(line), "Nu %s", isnan(e.ctemp) ? "-" : String(e.ctemp, 1).c_str());
     hd_print(160, HD_BAR + 16, line, C_TEXT, C_BG, 2, MC_DATUM, 310);
     snprintf(line, sizeof(line), "%s", isnan(e.temp) ? "-" : String(e.temp, 1).c_str());
@@ -933,7 +964,15 @@ static void hd_draw_detail_info() {
   if (hd_dom(e, "media_player") && !isnan(e.vol)) {
     snprintf(line, sizeof(line), "Volume %d%%", (int)(e.vol * 100 + 0.5f));
     hd_print(160, HD_BAR + 56, line, C_DIM, C_BG, 2, MC_DATUM, 310);
+    return;
   }
+  if (e.changed) {                                             // infoscherm: sinds wanneer, en de entiteit zelf
+    struct tm lt;
+    localtime_r(&e.changed, &lt);
+    snprintf(line, sizeof(line), "sinds %02d-%02d %02d:%02d", lt.tm_mday, lt.tm_mon + 1, lt.tm_hour, lt.tm_min);
+    hd_print(160, HD_BAR + 56, line, C_DIM, C_BG, 2, MC_DATUM, 310);
+  }
+  hd_print(160, HD_BAR + 78, e.id, C_DIM, C_BG, 1, MC_DATUM, 310);
 }
 
 static void hd_draw_detail() {
@@ -949,11 +988,11 @@ static void hd_draw_detail() {
     btn_add(8, Y2, 96, H, '1', "25%");
     btn_add(112, Y2, 96, H, '2', "50%");
     btn_add(216, Y2, 96, H, '3', "100%");
-  } else if (hd_dom(e, "cover")) {
+  } else if (hd_cover(e)) {
     btn_add(8, Y1, 96, H, 'O', "Open");
     btn_add(112, Y1, 96, H, 'S', "Stop");
     btn_add(216, Y1, 96, H, 'C', "Dicht");
-  } else if (hd_dom(e, "climate")) {
+  } else if (hd_climate(e)) {
     btn_add(8, Y1, 150, H, '-', "- 0,5");
     btn_add(162, Y1, 150, H, '+', "+ 0,5");
     btn_add(8, Y2, 150, H, 'F', "Uit");
@@ -987,6 +1026,13 @@ static void hd_draw_detail() {
     btn_add(186, 84, 128, 48, 'A', "Afwezig");
     btn_add(186, 136, 128, 48, 'H', "Thuis");
     btn_add(186, 188, 128, 48, 'D', "Uit");
+  } else if (hd_dom(e, "counter")) {
+    btn_add(8, Y1, 96, H, '-', "- 1");
+    btn_add(112, Y1, 96, H, 'R', "Reset");
+    btn_add(216, Y1, 96, H, '+', "+ 1");
+  } else {                                                     // infoscherm, met de actie van een tik (als die er is)
+    HdTap t = hd_tap(e);
+    if (t.svc) btn_add(60, Y1 + 20, 200, H, 'T', t.label);
   }
   hd_draw_detail_info();
 }
@@ -1243,8 +1289,10 @@ static void hd_tile_tap(byte i, bool longPress) {
   HdEnt &e = hdEnt[i];
   char d[24];
   hd_dom_name(e, d, sizeof(d));
-  bool detail = hd_dom(e, "cover") || hd_dom(e, "climate") || hd_dom(e, "media_player") || hd_number(e) ||
-                hd_dom(e, "alarm_control_panel") || hd_dom(e, "lock") || (longPress && hd_dom(e, "light"));
+  HdTap t = hd_tap(e);
+  // eigen scherm; lamp alleen bij lang indrukken. Lang indrukken op een andere tegel, of een tik op een tegel
+  // zonder actie (sensor, onbekende soort): infoscherm met toestand, sinds wanneer en de entiteit.
+  bool detail = (hd_has_detail(e) && !hd_dom(e, "light")) || longPress || !t.svc;
   if (detail) {
     hdSel = i; hdCode[0] = 0; hdScreen = HD_DETAIL;
     hd_draw();
@@ -1252,12 +1300,7 @@ static void hd_tile_tap(byte i, bool longPress) {
   }
   hdFlashTile = i; hdFlash = millis();
   hd_draw_tile(i, false);
-  if (hd_dom(e, "light") || hd_dom(e, "switch") || hd_dom(e, "input_boolean") || hd_dom(e, "fan") ||
-      hd_dom(e, "humidifier") || hd_dom(e, "siren"))
-    hd_call(e, d, "toggle");
-  else if (hd_dom(e, "scene") || hd_dom(e, "script")) hd_call(e, d, "turn_on");
-  else if (hd_dom(e, "button") || hd_dom(e, "input_button")) hd_call(e, d, "press");
-  else if (hd_dom(e, "vacuum")) hd_call(e, d, !strcmp(e.state, "cleaning") ? "return_to_base" : "start");
+  hd_call(e, t.dom ? t.dom : d, t.svc);
   e.at = millis() - HD_POLL_MS + 300;      // zo meteen opnieuw ophalen
 }
 
@@ -1277,15 +1320,19 @@ static void hd_detail_action(char act) {
     }
   } else if (hd_dom(e, "cover")) {
     hd_call(e, "cover", act == 'O' ? "open_cover" : act == 'C' ? "close_cover" : "stop_cover");
-  } else if (hd_dom(e, "climate")) {
+  } else if (hd_dom(e, "valve")) {
+    hd_call(e, "valve", act == 'O' ? "open_valve" : act == 'C' ? "close_valve" : "stop_valve");
+  } else if (hd_climate(e)) {
+    char dn[16];
+    hd_dom_name(e, dn, sizeof(dn));
     if (act == '-' || act == '+') {
       float t = isnan(e.temp) ? 20 : e.temp;
       t += act == '+' ? 0.5f : -0.5f;
       snprintf(x, sizeof(x), "\"temperature\":%.1f", t);
       e.temp = t;                          // meteen tonen
       hd_draw_detail_info();
-      hd_call(e, "climate", "set_temperature", x);
-    } else hd_call(e, "climate", act == 'F' ? "turn_off" : "turn_on");
+      hd_call(e, dn, "set_temperature", x);
+    } else hd_call(e, dn, act == 'F' ? "turn_off" : "turn_on");
   } else if (hd_number(e)) {
     float step = hd_num_step(e), v = atof(e.state);
     if (!(isdigit((uint8_t)e.state[0]) || e.state[0] == '-')) v = isnan(e.nmin) ? 0 : e.nmin;
@@ -1311,6 +1358,13 @@ static void hd_detail_action(char act) {
     hd_call(e, "media_player", s);
   } else if (hd_dom(e, "lock")) {
     hd_call(e, "lock", act == 'L' ? "lock" : "unlock");
+  } else if (hd_dom(e, "counter")) {
+    hd_call(e, "counter", act == '-' ? "decrement" : act == '+' ? "increment" : "reset");
+  } else if (act == 'T') {                                     // infoscherm: de actie van een tik
+    HdTap t = hd_tap(e);
+    char d[24];
+    hd_dom_name(e, d, sizeof(d));
+    if (t.svc) hd_call(e, t.dom ? t.dom : d, t.svc);
   } else if (hd_dom(e, "alarm_control_panel")) {
     size_t n = strlen(hdCode);
     if (act >= '0' && act <= '9') { if (n < 8) { hdCode[n] = act; hdCode[n + 1] = 0; } }
