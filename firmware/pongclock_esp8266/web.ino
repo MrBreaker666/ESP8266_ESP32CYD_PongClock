@@ -218,14 +218,17 @@ static void handle_time() {
   time_t t = tv.tv_sec;
   struct tm lt;
   localtime_r(&t, &lt);
-  char last[40], next[40], wt[32], rt[80];
-  static char j[440];
+  char last[40], next[40], wt[32], rt[80], hk[40] = "";
+  static char j[490];
+#if BOARD_CYD
+  hw_last_text(hk, sizeof(hk));
+#endif
   rtc_text(rt, sizeof(rt));
   int wn = wifi_level(wt, sizeof(wt));
   ntp_texts(last, next, sizeof(last));
-  snprintf(j, sizeof(j), "{\"v\":%d,\"l\":[%d,%d,%d,%d,%d,%d],\"ms\":%d,\"a\":%d,\"n\":%d,\"h\":%d,\"nl\":\"%s\",\"nv\":\"%s\",\"wn\":%d,\"wt\":\"%s\",\"rt\":\"%s\"}",
+  snprintf(j, sizeof(j), "{\"v\":%d,\"l\":[%d,%d,%d,%d,%d,%d],\"ms\":%d,\"a\":%d,\"n\":%d,\"h\":%d,\"nl\":\"%s\",\"nv\":\"%s\",\"wn\":%d,\"wt\":\"%s\",\"rt\":\"%s\",\"hk\":\"%s\"}",
            time_valid() ? 1 : 0, lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday, lt.tm_hour, lt.tm_min, lt.tm_sec,
-           (int)(tv.tv_usec / 1000), ampm ? 1 : 0, ntp_fresh() ? 1 : 0, ha_state(), last, next, wn, wt, rt);
+           (int)(tv.tv_usec / 1000), ampm ? 1 : 0, ntp_fresh() ? 1 : 0, ha_state(), last, next, wn, wt, rt, hk);
   web.sendHeader(F("Cache-Control"), F("no-store"));
   web.send(200, "application/json", j);
 }
@@ -342,7 +345,7 @@ static void page_script() {
         "var e=performance.now(),rtt=e-s,l=j.l,n=Date.UTC(l[0],l[1]-1,l[2],l[3],l[4],l[5])+j.ms+rtt/2;clearTimeout(q);cur=null;fail=0;last=e;H.classList.remove('off');"
         "am=j.a;if(!j.v){base=null;$('t').textContent='--:--:--';$('dt').textContent='tijd nog niet bekend'}"
         "else if(base===null||rtt<best+150||e-bt>150000||Math.abs(base+e-at-n)>1500){best=rtt;bt=e;base=n;at=e}"
-        "chip('c0',1);chip('c1',j.n?1:2);chip('c2',j.h);$('nl').textContent=j.nl;$('nv').textContent=j.nv;$('ns').textContent=j.n?'actueel':'niet ontvangen';$('rt').textContent=j.rt;draw();"
+        "chip('c0',1);chip('c1',j.n?1:2);chip('c2',j.h);$('nl').textContent=j.nl;$('nv').textContent=j.nv;$('ns').textContent=j.n?'actueel':'niet ontvangen';$('rt').textContent=j.rt;if($('hk'))$('hk').textContent=j.hk;draw();"
         "$('wg').className='sg n'+j.wn;$('wt').textContent=j.wt;"
         "plan(ok++?60000:3000)"
         "}).catch(function(){clearTimeout(q);if(cur!==c)return;cur=null;if(++fail>1){H.classList.add('off');chip('c0',2);chip('c1',0);chip('c2',0);$('wg').className='sg n0';$('wt').textContent='onbekend'}"
@@ -376,12 +379,13 @@ static void handle_root() {
   }
 #endif
   if (web.hasArg("fout")) {
-    long f = parse_int(web.arg("fout").c_str(), 1, 5, 0);
+    long f = parse_int(web.arg("fout").c_str(), 1, 6, 0);
     out(F("<p class='m f toast'>Niet opgeslagen: "));
     out(f == 1 ? F("controleer de datum en tijd.") : f == 2 ? F("begin- en eindtijd moeten geldig en verschillend zijn.") :
         f == 3 ? F("een speciale dag heeft een ongeldige datum of geen tekst.") :
         f == 4 ? F("het wachtwoord moet 8 tot 63 tekens zijn en twee keer gelijk.") :
-        f == 5 ? F("kies een timertijd van 1 seconde tot 180 minuten.") : F("ongeldige invoer."));
+        f == 5 ? F("kies een timertijd van 1 seconde tot 180 minuten.") :
+        f == 6 ? F("de opslag werkt niet (Partition Scheme: Minimal SPIFFS?).") : F("ongeldige invoer."));
     out(F("</p>"));
   }
 
@@ -672,6 +676,7 @@ static void handle_root() {
 
 #if BOARD_CYD
   web_hd_fold();
+  web_hw_fold();
 #endif
 
   fold(F("waarden"), F("MQTT-modus: waarden"), "");
@@ -1348,6 +1353,49 @@ static void handle_hapages() {
   web.send(ok ? 200 : 500, F("text/plain"), ok ? F("ok") : F("opslaan mislukt"));
 }
 
+// ---- Hardwareknoppen op een MCP23017 (hwkeys.ino)
+static void web_hw_fold() {
+  const char *st = hw_status();
+  char info[32];
+  if (!st[0]) strlcpy(info, "geen MCP23017", sizeof(info));
+  else snprintf(info, sizeof(info), "MCP23017 op %s", st);
+  fold(F("hwknop"), F("Hardwareknoppen"), info);
+  out(F("<small>Voor een afstandsbediening met echte knoppen: een MCP23017 op de I2C-bus van de RTC (connector CN1: "
+        "GPIO27 = SDA, GPIO22 = SCL, adres 0x20-0x27). Elke knop tussen een pin en GND. "
+        "Pinnen: <b>GPA0</b> omhoog, <b>GPA1</b> omlaag, <b>GPA2</b> links, <b>GPA3</b> rechts, <b>GPA4</b> ok, <b>GPA5</b> terug, "
+        "<b>GPA6</b> vol+, <b>GPB6</b> vol-, <b>GPB0-GPB5</b> f1-f6 (anders: HW_KEY_PINS in config.h). Zonder MCP23017 werkt de klok gewoon zoals altijd.<br>"
+        "<b>Zonder regel in de lijst</b>: op de klok is links knop A, rechts knop B en ok opent het Home Assistant-scherm. "
+        "In dat scherm verplaatsen de pijltjes een geel kader, ok drukt in (vasthouden = lang indrukken) en terug gaat een scherm terug "
+        "(in het menu: terug naar de klok). Op een knoppenpagina met [op] [neer] [links] [rechts] [ok] drukken de pijltjes en ok die "
+        "knoppen meteen in (afstandsbediening), vol+ en vol- de knoppen Vol+ en Vol-.</small>"));
+  out(F("<div class='r'><span>Laatst ingedrukt</span><span id='hk'>"));
+  {
+    char t[40];
+    hw_last_text(t, sizeof(t));
+    out_esc(t);
+  }
+  out(F("</span></div>"));
+  form_open(F("hwkeys"));
+  out(F("<label class='r v'><span>Acties (een regel per knop: naam | domein.dienst | entiteit | {data})</span>"
+        "<textarea name='hk' rows='8' maxlength='3000' spellcheck='false' autocomplete='off' "
+        "style='width:100%;box-sizing:border-box;font-family:monospace;font-size:.85em' "
+        "placeholder='= remote.send_command | remote.tv&#10;vol+ | {\"command\":\"VOLUME_UP\"}&#10;vol- | {\"command\":\"VOLUME_DOWN\"}&#10;f1 | light.toggle | light.woonkamer'>"));
+  out_esc(hw_text().c_str());
+  out(F("</textarea></label><small>Namen: omhoog, omlaag, links, rechts, ok, terug, vol+, vol-, f1 tot f6. Een knop met een regel doet "
+        "altijd die actie in Home Assistant, ook op de klok (dus ook pijltjes en terug, als je die een regel geeft). "
+        "Zelfde vorm als op een knoppenpagina: met <b>|| domein.dienst | entiteit | {data}</b> voor lang indrukken, en een standaard-regel "
+        "<b>= domein.dienst | entiteit | {data}</b> voor de korte vorm <b>vol+ | {data}</b>. Vasthouden herhaalt bij pijltjes en volume "
+        "(behalve als de knop een actie voor lang indrukken heeft). Regels met # zijn commentaar.</small>"));
+  form_end(F("Opslaan"));
+  fold_end();
+}
+
+static void post_hwkeys() {
+  if (!web_guard(true)) return;
+  String t = web.arg("hk");
+  done("hwknop", hw_save(t) ? 0 : 6);
+}
+
 // het opgeslagen token, voor de knop "Dashboards ophalen" (alleen na inloggen)
 static void handle_hatoken() {
   if (!web_guard(false)) return;
@@ -1392,6 +1440,7 @@ void web_begin() {
     web.on("/hadash", HTTP_POST, post_hadash);
     web.on("/hatoken", HTTP_GET, handle_hatoken);
     web.on("/hapages", HTTP_POST, handle_hapages);
+    web.on("/hwkeys", HTTP_POST, post_hwkeys);
 #endif
   }
   web.begin();

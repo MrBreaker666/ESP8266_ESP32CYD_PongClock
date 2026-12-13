@@ -53,6 +53,10 @@ static const char *const TOUCH_ACT_NAMES[TACT_COUNT] = {
 static const char *const TOUCH_GESTURE_NAMES[TOUCH_GESTURES] = {
   "Tik links", "Tik rechts", "Dubbele tik", "Vasthouden" };
 static const uint8_t TOUCH_ACT_DEFAULT[TOUCH_GESTURES] = { TACT_A, TACT_B, TACT_TIMER_STOP, TACT_HA };
+// Hardwareknoppen op een MCP23017 (v15.92, zie hwkeys.ino). Namen zoals in de lijst op de webpagina.
+enum { HW_UP, HW_DOWN, HW_LEFT, HW_RIGHT, HW_OK, HW_BACK, HW_VOLUP, HW_VOLDOWN, HW_F1, HW_F2, HW_F3, HW_F4, HW_F5, HW_F6, HW_KEYS };
+static const char *const HW_KEY_NAMES[HW_KEYS] = {
+  "omhoog", "omlaag", "links", "rechts", "ok", "terug", "vol+", "vol-", "f1", "f2", "f3", "f4", "f5", "f6" };
 #else
 #define LIJST_JS ""
 #endif

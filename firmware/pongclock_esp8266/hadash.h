@@ -30,6 +30,9 @@ struct HdEnt {
 
 struct HdBtn { int16_t x, y, w, h; char act; const char *label; };
 
+// plek op het scherm waar je met de hardware-pijltjes naartoe kunt (zie hd_targets())
+struct HdRect { int16_t x, y, w, h; };
+
 // wat een tik op een tegel doet (dienst in Home Assistant), zie hd_tap()
 struct HdTap { const char *dom, *svc, *label; };
 #endif

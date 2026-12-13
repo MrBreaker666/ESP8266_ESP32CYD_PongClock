@@ -3,6 +3,16 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.92 (alleen CYD)
+
+- **Hardwareknoppen via een MCP23017**, voor een handzame afstandsbediening: omhoog, omlaag, links, rechts, ok, terug, vol+, vol- en f1 tot f6 (14 knoppen). De MCP23017 zit op de I2C-bus van de DS3231 (GPIO27 = SDA, GPIO22 = SCL), adres 0x20-0x27 wordt vanzelf gevonden. Knoppen tussen pin en GND, geen interrupt-pin nodig (de klok leest de chip elke 10 ms uit en ontdendert). Pinnen: GPA0-GPA5 pijltjes/ok/terug, GPA6 vol+, GPB6 vol-, GPB0-GPB5 f1-f6 (`HW_KEY_PINS` in `config.h`).
+- **Zonder MCP23017 werkt de klok precies zoals eerst** (kale CYD): de klok zoekt de chip één keer bij het opstarten (en opnieuw als je de webpagina opent), zonder foutmelding of vertraging.
+- **Op de klok:** links = knop A, rechts = knop B (ook in de menu's), ok = Home Assistant-scherm openen.
+- **In het Home Assistant-scherm:** de pijltjes verplaatsen een geel kader over de knoppen en tegels, ok drukt in (vasthouden = lang indrukken, bijv. helderheid van een lamp), terug gaat een scherm terug (in het menu: terug naar de klok). Onderaan nog een keer omlaag = volgend scherm. Aanraken werkt gewoon door; het kader verdwijnt dan tot het volgende pijltje.
+- **Afstandsbediening:** staat op een knoppenpagina `[op]` `[neer]` `[links]` `[rechts]` `[ok]`, dan drukken de pijltjes en ok die knoppen meteen in (de TV bedienen zonder kader), en vol+ / vol- de knoppen `Vol+` / `Vol-`. Vasthouden herhaalt bij pijltjes en volume.
+- **Eigen actie per knop:** webpagina, **Systeem > Hardwareknoppen**: een regel per knop, zoals `vol+ | media_player.volume_up | media_player.tv`, in dezelfde vorm als een knoppenpagina (standaard-regel `= ...`, korte vorm `vol+ | {data}`, `||` voor lang indrukken). Zo'n knop doet die actie altijd, ook op de klok. Op die pagina staat ook live welke knop het laatst is ingedrukt, om de bedrading te testen.
+- **Niet getest op echte hardware.**
+
 ## Nieuw in v15.91 (beide)
 
 - **De webpagina laat zien of de RTC echt de tijd bijhoudt.** Onder **Tijd > Synchronisatie** stond bij RTC alleen "aanwezig" (de klokchip DS3231 antwoordt). Nu staat daar de tijd die de RTC zelf telt, met het **verschil in seconden** met de tijd van de klok, bijvoorbeeld `13-12-2026 17:45:02 (verschil +0 s)`. De regel loopt mee met de pagina (elke minuut ververst).

@@ -100,6 +100,7 @@ static_assert(NUM_DISPLAY_MODES == 16, "web.ino: live-JS randomlus (i<=16) aanpa
 // CYD: geen fysieke knoppen meer. Aanraken van de linkerhelft van het scherm = knop A,
 // de rechterhelft = knop B (zie touch_side()).
 byte touch_side();
+byte hw_side();                         // hardwareknoppen (hwkeys.ino): links = A, rechts = B
 bool boot_button_pressed();
 static void ht1632_sendcmd(byte d, byte command);     // staan in cyd_display.h
 static void ht1632_senddata(byte d, byte address, byte data);
@@ -109,7 +110,7 @@ class Button {
 public:
   Button(byte s) : side(s), last(false), t(0) {}
   void begin() {}
-  bool isPressed() { return touch_side() == side; }
+  bool isPressed() { return touch_side() == side || hw_side() == side; }
   bool uniquePress() {
     bool now = isPressed();
     if (now && !last && millis() - t > 40) { last = true; t = millis(); Serial.print(F("KNOP ")); Serial.println(side == 1 ? 'A' : 'B'); return true; }

@@ -15,6 +15,17 @@
 #include <WiFiClientSecure.h>
 #include <LittleFS.h>
 
+// hardwareknoppen (hwkeys.ino)
+void hw_setup();
+void hw_service();
+void hw_flush();
+bool hw_any_down();
+void hw_erase();
+int hd_hw_poll();
+void hd_hw_open();
+void hd_hw_touched();
+void hd_focus_redraw();
+
 #define HD_PAGES_MAX  10        // pagina's (dashboards)
 #define HD_ENT_MAX    24        // entiteiten per pagina
 #define HD_TEXT_MAX   16000     // tekst met alle pagina's (bytes)
@@ -93,29 +104,36 @@ static byte hd_split(char *s, char **f, byte max) {
 
 // "> Label | domein.dienst | entiteit | {data} || domein.dienst | entiteit | {data}" (na || = lang indrukken).
 // Korte vorm "> Label | {data} || {data}": dienst, entiteit en data uit de standaard-regel van de pagina (d[]).
-static void hd_parse_key(char *line, byte row, char **d) {
-  if (hdKeyCount >= HD_KEYS_MAX) return;
+// Ook voor de hardwareknoppen (hwkeys.ino): daar staat de naam van de knop op de plek van het label.
+// Geeft 0 (knop doet niets), 1 (knop) of 2 (lege plek "> .").
+static byte hd_key_make(char *line, byte row, char **d, HdKey &k) {
   char *hold = strstr(line, "||");
   if (hold) { *hold = 0; hold += 2; }
   char *f[4] = { nullptr, nullptr, nullptr, nullptr }, *h[3] = { nullptr, nullptr, nullptr };
   hd_split(line, f, 4);
   if (hold) hd_split(hold, h, 3);
   if (f[0] && !strcmp(f[0], ".") && !f[1]) {                  // "> ." = lege plek (ruimte tussen knoppen)
-    hdKeys[hdKeyCount++] = { "", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, row };
-    return;
+    k = { "", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, row };
+    return 2;
   }
-  HdKey k = { f[0] ? f[0] : "?", f[1], f[2], f[3], h[0], h[1], h[2], nullptr, nullptr, row };
+  k = { f[0] ? f[0] : "?", f[1], f[2], f[3], h[0], h[1], h[2], nullptr, nullptr, row };
   if (f[1] && f[1][0] == '{') {                                // korte vorm
-    if (!d[0]) return;                                         // geen standaard-regel: de knop weet geen dienst
+    if (!d[0]) return 0;                                       // geen standaard-regel: de knop weet geen dienst
     k.svc = d[0]; k.ent = d[1]; k.pdata = d[2]; k.data = f[1];
   }
   if (h[0] && h[0][0] == '{') {
     if (d[0]) { k.hsvc = d[0]; k.hent = d[1]; k.hpdata = d[2]; k.hdata = h[0]; }
     else k.hsvc = nullptr;
   }
-  if (!k.svc || !strchr(k.svc, '.')) return;                   // zonder dienst doet de knop niets
+  if (!k.svc || !strchr(k.svc, '.')) return 0;                 // zonder dienst doet de knop niets
   if (k.hsvc && !strchr(k.hsvc, '.')) k.hsvc = nullptr;
-  hdKeys[hdKeyCount++] = k;
+  return 1;
+}
+
+static void hd_parse_key(char *line, byte row, char **d) {
+  if (hdKeyCount >= HD_KEYS_MAX) return;
+  HdKey k;
+  if (hd_key_make(line, row, d, k)) hdKeys[hdKeyCount++] = k;
 }
 
 // "# Titel" begint een pagina, elke andere regel is een entiteit (bijv. light.woonkamer).
@@ -239,7 +257,7 @@ void touch_cal_reset() {
 
 static TaskHandle_t hdLoopTask = nullptr;  // de taak van setup()/loop(): alleen daar mag het scherm open
 
-void hd_ready() { hdReady = true; touchLongOk = true; hdLoopTask = xTaskGetCurrentTaskHandle(); }
+void hd_ready() { hdReady = true; touchLongOk = true; hdLoopTask = xTaskGetCurrentTaskHandle(); hw_setup(); }
 
 // fabrieksreset: alles van het Home Assistant-scherm wissen
 void hd_erase() {
@@ -247,6 +265,7 @@ void hd_erase() {
   if (!hdFs) return;
   LittleFS.remove(HD_CONN_FILE);
   LittleFS.remove(HD_PAGES_FILE);
+  hw_erase();
 }
 
 // voor de webpagina
@@ -794,6 +813,7 @@ static byte hdSel = 0;           // tegel van het detailscherm
 static char hdCode[9];           // alarmcode die getypt wordt
 static unsigned long hdFlash = 0; // tegel even oplichten na tikken
 static int hdFlashTile = -1;
+static uint32_t hdDrawGen = 0;   // telt elke keer dat het scherm helemaal opnieuw getekend wordt (kader hardwareknoppen)
 
 static uint8_t hdTilePos[HD_TILES];  // gemengde pagina: plek van tegel i (schermrij * 2 + kolom)
 
@@ -861,6 +881,7 @@ static void hd_draw_menu() {
   hd_clock_text(t, sizeof(t));
   snprintf(right, sizeof(right), "%s", t);
   tft.fillScreen(C_BG);
+  hdDrawGen++;
   hd_bar("< Klok", "Thuis", right);
   if (!hdUrl[0] || !hdToken[0] || !hdPageCount) {
     hd_print(160, 70, "Nog niet ingesteld.", C_TEXT, C_BG, 2, MC_DATUM, 310);
@@ -892,6 +913,7 @@ static void hd_draw_page() {
   char right[12] = "";
   if (screens > 1) snprintf(right, sizeof(right), "%d/%d >", hdScroll + 1, screens);
   tft.fillScreen(C_BG);
+  hdDrawGen++;
   hd_bar("<", p.title, screens > 1 ? right : nullptr);
   for (byte i = 0; i < hdEntN; i++) hd_draw_tile(i, true);
   if (hd_mixed(p)) for (byte i = 0; i < p.keyCount; i++) hd_draw_key(i, false);   // knoppen van dit scherm
@@ -1014,6 +1036,7 @@ static void hd_draw_detail_info() {
 static void hd_draw_detail() {
   HdEnt &e = hdEnt[hdSel];
   tft.fillScreen(C_BG);
+  hdDrawGen++;
   hd_bar("<", e.name[0] ? e.name : e.id, nullptr);
   hdBtnN = 0;
   hdDetailPos = hd_cover_pos(e);
@@ -1183,6 +1206,7 @@ static void hd_draw_keys() {
   char right[12];
   snprintf(right, sizeof(right), "%d/%d >", hdPage - first + 1, n);
   tft.fillScreen(C_BG);
+  hdDrawGen++;
   hd_bar("<", p.title, n > 1 ? right : nullptr);
   for (byte i = 0; i < p.keyCount; i++) hd_draw_key(i, false);
 }
@@ -1274,9 +1298,10 @@ static void hd_key_popup(const char *title, const String &text) {
     while (a[pos] == ' ') pos++;
     y += 12;
   }
-  while (touchPanel.touched()) { get_time(); delay(10); }
-  for (unsigned long t0 = millis(); millis() - t0 < 8000 && !touchPanel.touched(); ) { get_time(); delay(10); }
-  for (unsigned long up = millis(); millis() - up < 100; ) { if (touchPanel.touched()) up = millis(); delay(5); }
+  while (touchPanel.touched() || hw_any_down()) { get_time(); delay(10); }
+  for (unsigned long t0 = millis(); millis() - t0 < 8000 && !touchPanel.touched() && !hw_any_down(); ) { get_time(); delay(10); }
+  for (unsigned long up = millis(); millis() - up < 100; ) { if (touchPanel.touched() || hw_any_down()) up = millis(); delay(5); }
+  hw_flush();
   hd_draw();
 }
 
@@ -1305,6 +1330,7 @@ static void hd_draw() {
   else if (hdScreen == HD_PAGE && hd_keys_only(hdPages[hdPage])) hd_draw_keys();
   else if (hdScreen == HD_PAGE) hd_draw_page();
   else hd_draw_detail();
+  hd_focus_redraw();                                           // kader van de hardwareknoppen (als dat aan staat)
 }
 
 // ---------------------------------------------------------------- acties
@@ -1579,6 +1605,7 @@ static void hd_run() {
   cyd_backlight();
   hdScreen = HD_MENU;
   hdLast = 0;
+  hd_hw_open();                                                // hardwareknoppen: geopend met OK = meteen het kader
   hd_draw();
   if (hdUrl[0] && hdToken[0] && hdPageCount) {                 // verbinding meteen testen, voor de melding onderaan
     hd_test();
@@ -1605,8 +1632,12 @@ static void hd_run() {
     byte ev = hd_touch(x, y);
     if (ev) {
       lastTouch = millis();
+      hd_hw_touched();                                         // aanraken: kader van de hardwareknoppen weg
       if (!hd_handle_touch(ev, x, y)) break;
     }
+    int hw = hd_hw_poll();                                     // hardwareknoppen (hwkeys.ino)
+    if (hw < 0) break;
+    if (hw) lastTouch = millis();
     if (hdTimeout && millis() - lastTouch > hdTimeout * 1000UL) break;   // time-out (0 = uit)
     // tijd in de balk van het menu
     if (hdScreen == HD_MENU && millis() - lastBar > 1000) {
@@ -1642,7 +1673,8 @@ static void hd_run() {
     delay(5);
   }
   // terug naar de klok: wachten tot de vinger los is, anders ziet de klok een knop A of B
-  while (touchPanel.touched() || boot_button_pressed()) { get_time(); delay(10); }
+  while (touchPanel.touched() || boot_button_pressed() || hw_any_down()) { get_time(); delay(10); }
+  hw_flush();
   hdActive = false;
   hdHttp.end();
   cyd_backlight();
@@ -1816,6 +1848,7 @@ void hd_service() {
   if (!hdReady || hdActive || helderActive || netBusy) return;
   if (xTaskGetCurrentTaskHandle() != hdLoopTask) return;
   touch_poll();                                                // houdt lang aanraken bij, ook als niemand een knop vraagt
+  hw_service();                                                // hardwareknoppen (hwkeys.ino): acties, OK = Home Assistant
   if (touchStopReq) {                                          // gebaar "Timer stoppen"
     touchStopReq = false;
     if (timer_busy()) { touchStopShow = timerOn; request_timer(0); }

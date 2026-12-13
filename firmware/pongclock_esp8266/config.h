@@ -1,7 +1,7 @@
 // ---- Instellingen voor de Pong Clock: ESP8266 (Wemos D1 mini) en ESP32 (CYD) ----
 
 // Versie op het opstartscherm en in de Serial-log (max. 11 tekens)
-#define FW_NUMBER     "v15.91"               // staat ook achter de naam op de webpagina
+#define FW_NUMBER     "v15.92"               // staat ook achter de naam op de webpagina
 #if defined(ESP32)
 #define FW_VERSION    "CYD " FW_NUMBER
 #else
@@ -95,6 +95,19 @@
 #define HD_TIMEOUT_MS    2500    // time-out op een antwoord (ms)
 #define HD_RETRY_MS      10000UL // na een mislukte verbinding zo lang wachten
 #define HD_BACKLIGHT     220     // achtergrondverlichting (0-255) zolang het scherm open is
+
+// Hardwareknoppen (v15.92, optioneel): een MCP23017 op de I2C-bus van de DS3231 (GPIO27 = SDA, GPIO22 = SCL,
+// connector CN1). Adres 0x20-0x27 (A0-A2), de klok zoekt hem bij het opstarten. Zonder chip: gewoon geen knoppen.
+// Elke knop tussen een pin van de MCP23017 en GND (de interne pull-ups staan aan). Geen interrupt-pin nodig: de
+// klok leest de chip elke HW_POLL_MS uit. Pas op: GPA7 en GPB7 zijn op nieuwe MCP23017's alleen uitgang.
+#define HW_POLL_MS        10     // zo vaak de knoppen uitlezen
+#define HW_DEBOUNCE_MS    25     // zo lang moet een knop stil staan (ontdenderen)
+#define HW_LONG_MS        700    // zo lang vasthouden = lang indrukken (|| in de lijst, OK op een tegel)
+#define HW_REPEAT_DELAY_MS 450   // pijltjes en volume: na zo lang vasthouden herhalen ...
+#define HW_REPEAT_MS      180    // ... elke zoveel ms
+// Pin per knop, in de volgorde van HW_KEY_NAMES (platform.h): 0-7 = GPA0-GPA7, 8-15 = GPB0-GPB7.
+// omhoog, omlaag, links, rechts, ok, terug, vol+, vol-, f1, f2, f3, f4, f5, f6
+#define HW_KEY_PINS { 0, 1, 2, 3, 4, 5, 6, 14, 8, 9, 10, 11, 12, 13 }
 
 #else  // ---- ESP8266 (Wemos D1 mini) ----
 

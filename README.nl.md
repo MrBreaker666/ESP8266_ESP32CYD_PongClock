@@ -217,6 +217,41 @@ optie niet, dan zet de klok de mogelijke waarden op het scherm.
 
 ![Knoppenpagina op de CYD (nagebootst)](docs/images/ha-knoppen.png)
 
+### Hardwareknoppen op de CYD (v15.92, optioneel)
+
+Voor een afstandsbediening met echte knoppen: een **MCP23017** (I2C-uitbreiding met 16 pinnen) op dezelfde I2C-bus als de
+optionele DS3231, connector CN1: **GPIO27 = SDA**, **GPIO22 = SCL**, plus 3,3 V en GND. Adres 0x20-0x27 (A0-A2), de klok zoekt hem
+zelf bij het opstarten. Elke knop zit tussen een pin en GND (de interne pull-ups staan aan); een interrupt-pin is niet nodig.
+**Zonder MCP23017 werkt de klok gewoon zoals altijd** (een kale CYD).
+
+| Knop | Pin | Zonder eigen actie: op de klok | In het Home Assistant-scherm |
+|---|---|---|---|
+| omhoog / omlaag / links / rechts | GPA0 / GPA1 / GPA2 / GPA3 | links = knop A, rechts = knop B | geel kader verplaatsen (onderaan omlaag = volgend scherm) |
+| ok | GPA4 | Home Assistant-scherm openen | indrukken (vasthouden = lang indrukken) |
+| terug | GPA5 | - | een scherm terug, in het menu: terug naar de klok |
+| vol+ / vol- | GPA6 / GPB6 | - | op een detailscherm: `+` / `-` |
+| f1 - f6 | GPB0 - GPB5 | - | - |
+
+GPA7 en GPB7 zijn niet gebruikt: op nieuwe MCP23017's zijn dat alleen uitgangen. Andere pinnen: `HW_KEY_PINS` in `config.h`.
+
+Op een **knoppenpagina met `[op]` `[neer]` `[links]` `[rechts]` `[ok]`** (zoals de TV-afstandsbediening) drukken de pijltjes en ok
+die knoppen meteen in, en vol+ / vol- de knoppen `Vol+` / `Vol-`. Vasthouden herhaalt bij pijltjes en volume.
+
+**Eigen actie per knop:** webpagina, **Systeem > Hardwareknoppen**, een regel per knop. Een knop met een regel doet altijd die actie,
+op de klok en in het Home Assistant-scherm. Zelfde vorm als een knop op een knoppenpagina, met de naam van de knop vooraan
+(`omhoog`, `omlaag`, `links`, `rechts`, `ok`, `terug`, `vol+`, `vol-`, `f1` tot `f6`):
+
+```
+= remote.send_command | remote.harmony_hub_companion | {"device":76911161,"delay_secs":0.6}
+vol+ | {"command":["VolumeUp"]}
+vol- | {"command":["VolumeDown"]}
+f1 | {"command":["Mute"]}
+f2 | light.toggle | light.woonkamer || light.turn_on | light.woonkamer | {"brightness_pct":100}
+```
+
+Met `||` erachter: de actie voor lang indrukken (dan telt kort pas bij loslaten). Op dezelfde pagina staat bij *Laatst ingedrukt*
+live welke knop de klok het laatst zag: handig om de bedrading te testen.
+
 #### Welke soorten entiteiten werken? (v15.88)
 
 Elke entiteit komt op een tegel met naam en toestand. **Tik** doet wat in de kolom *Tik* staat. Een tegel met een driehoekje

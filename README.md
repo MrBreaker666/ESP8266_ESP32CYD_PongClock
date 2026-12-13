@@ -119,6 +119,8 @@ On the CYD the screen draws the 48x16 LEDs; a short touch on the left half is bu
 
 ![Home Assistant screen on the CYD](docs/images/ha-scherm.png)
 
+**Hardware buttons on the CYD (v15.92, optional):** an MCP23017 on the I2C bus of the optional DS3231 (connector CN1: GPIO27 = SDA, GPIO22 = SCL, address 0x20-0x27, found automatically) adds 14 buttons to GND: arrows, OK, back, volume up/down and F1-F6. In the Home Assistant screen the arrows move a yellow focus frame, OK presses, back goes one screen back; on a button page with `[op]`/`[neer]`/`[links]`/`[rechts]`/`[ok]` keys the arrows press those keys directly (TV remote). Every button can get its own Home Assistant action on the web page (*Systeem > Hardwareknoppen*). Without an MCP23017 the clock works as before. Pin table in [README.nl.md](README.nl.md).
+
 **Making a .bin without opening the IDE:** [`tools/maak_bin.bat`](tools/maak_bin.bat) (Windows) or [`tools/maak_bin.sh`](tools/maak_bin.sh) (Linux) builds a `.bin` for the web update straight from the GitHub zip. See [tools/README.md](tools/README.md) (Dutch).
 
 ## First start
