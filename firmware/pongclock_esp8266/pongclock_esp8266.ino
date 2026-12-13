@@ -167,7 +167,7 @@ byte old_mode = clock_mode;              // Stores the previous clock mode, so i
 bool ampm = 0;                           // Define 12 or 24 hour time. 0 = 24 hour. 1 = 12 hour 
 bool random_mode = 0;                   // Define random mode - changes the display type every few hours. Default = 0 (off)
 bool daylight_mode = 0;                // Define if DST is on or off. Default = 0 (off).
-int change_mode_time = 0;                // minuut van de dag (0-1439) waarop random van modus wisselt
+time_t change_mode_at = 0;               // tijdstip (epoch) waarop random van modus wisselt; 0 = nog niet gepland
 byte brightness = 15;                    // Screen brightness - default is 15 which is brightest.
 byte next_display_date;                  // Holds the minute at which the date is automatically next displayed
 
@@ -2543,10 +2543,15 @@ byte run_mode(){
     return 0;
   }
 
-  // random-modus: wissel op de afgesproken minuut van de dag
-  if (random_mode) {
-    int nowMin = rtc[2] * 60 + rtc[1];
-    if (nowMin == change_mode_time) {
+  // random-modus: wissel zodra het afgesproken tijdstip bereikt of al voorbij is. Vroeger moest
+  // run_mode() precies in die ene minuut langskomen; werd die minuut gemist (een lange melding, het
+  // netwerk, een animatie) dan bleef de klok tot dezelfde minuut de volgende dag in dezelfde modus.
+  if (random_mode && time_valid()) {
+    time_t now = time(nullptr);
+    long interval = constrain((int)ex.randomMins, 1, 1440) * 60L;
+    if (!change_mode_at || change_mode_at - now > interval + 60)
+      change_mode_at = now + interval;   // nog niet gepland (geen tijd bij het starten) of tijd versprongen
+    else if (now >= change_mode_at) {
       set_next_random();
       return 0;
     }
@@ -2612,22 +2617,23 @@ void set_pong_blink(){
 
 //set the next hour the clock will change mode when random mode is on
 void set_next_random(){
-  // volgende wissel over randomMins minuten (minuut van de dag 0-1439)
+  // volgende wissel over randomMins minuten, als echt tijdstip (loopt dus ook door de nacht en de
+  // slaapstand heen en wordt niet gemist als de klok die minuut net met iets anders bezig is)
   get_time();
   int interval = ex.randomMins;
   if (interval < 1) interval = 1;
   if (interval > 1440) interval = 1440;
-  int nowMin = rtc[2] * 60 + rtc[1];
-  change_mode_time = nowMin + interval;
-  if (change_mode_time >= 1440) change_mode_time -= 1440;
+  change_mode_at = time_valid() ? time(nullptr) + (time_t)interval * 60 : 0;
 
-  // kies een modus uit het random-masker (bit i = modus i)
+  // kies een modus uit het random-masker (bit i = modus i), liefst een andere dan de huidige:
+  // anders lijkt het alsof de klok niet wisselt
   uint32_t mask = rmask_get() & RANDOM_MASK_ALL;
   if (!mask) mask = RANDOM_MASK_DEFAULT;
   byte modes[NUM_DISPLAY_MODES + 1];
   byte n = 0;
   for (byte i = 0; i <= NUM_DISPLAY_MODES; i++)
-    if (mask & (1UL << i)) modes[n++] = i;
+    if ((mask & (1UL << i)) && i != clock_mode) modes[n++] = i;
+  if (!n) return;                        // alleen de huidige modus doet mee: blijven staan
   clock_mode = modes[random(0, n)];
 }
 
