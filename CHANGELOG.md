@@ -3,6 +3,14 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.91 (beide)
+
+- **De webpagina laat zien of de RTC echt de tijd bijhoudt.** Onder **Tijd > Synchronisatie** stond bij RTC alleen "aanwezig" (de klokchip DS3231 antwoordt). Nu staat daar de tijd die de RTC zelf telt, met het **verschil in seconden** met de tijd van de klok, bijvoorbeeld `13-12-2026 17:45:02 (verschil +0 s)`. De regel loopt mee met de pagina (elke minuut ververst).
+  - 0 of ±1 s is normaal: de RTC telt in hele seconden. Bij elke NTP-tijd wordt de RTC opnieuw gezet, dus een groot verschil betekent dat de RTC niet goed loopt.
+  - Kan de RTC geen geldige tijd geven (batterij leeg of nog nooit gezet), dan staat er "aanwezig, maar geen geldige tijd".
+  - Bewaart de batterij de tijd ook zonder stroom? Haal de stroom eraf, wacht een paar minuten en start de klok zonder WiFi (bijvoorbeeld met de router uit): klopt de tijd dan, dan komt die uit de RTC.
+- **Niet getest op echte hardware.**
+
 ## Nieuw in v15.90 (beide)
 
 - **Random wisselt weer betrouwbaar van modus, ook 's nachts in de slaapstand "Gedimd".** Hoe het interval werkte: na elke wissel rekende de klok de **minuut van de dag** van de volgende wissel uit (nu + interval, bijvoorbeeld 01:47 bij 2 minuten) en wisselde alleen als hij precies in die minuut keek. Stond de lus die hele minuut even stil (netwerk, Home Assistant/MQTT opnieuw verbinden, weer ophalen, een melding) of versprong de tijd (correctie uit NTP of de RTC), dan werd de wissel gemist en bleef de klok **tot dezelfde minuut de volgende dag** in dezelfde modus staan. Nu is de wissel een echt tijdstip: is het bereikt of al voorbij, dan wisselt de klok meteen; springt de tijd terug, dan wordt opnieuw gepland.

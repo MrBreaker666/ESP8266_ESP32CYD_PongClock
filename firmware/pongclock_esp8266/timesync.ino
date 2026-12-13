@@ -66,6 +66,9 @@ bool ntp_fresh() { return ntpSeen && millis() - ntpLast < NTP_STALE_MS; }
 bool time_valid() { return time(nullptr) > 1700000000; }
 bool rtc_available() { return rtcPresent; }
 
+// Actuele tijd uit de RTC lezen, voor de webpagina. false = geen RTC of ongeldige tijd (batterij leeg / nooit gezet).
+bool rtc_now(time_t &out) { return rtcPresent && rtc_read_utc(out); }
+
 // Hoe vaak SNTP de tijd ophaalt (vervangt de standaardfunctie van de ESP8266-core).
 #if BOARD_CYD
 static void on_sntp_sync(struct timeval *tv) { on_time_set(true); }   // ESP32: alleen bij een echte NTP-tijd
