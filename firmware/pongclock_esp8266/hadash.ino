@@ -928,11 +928,11 @@ static void hd_num_text(float v, int dec, char *b, size_t n, bool comma) {
 #define SL_H 26
 static bool hdDetailPos = false;                               // detailscherm toont nu de schuifbalk
 
-// cover die een stand kan krijgen: SUPPORT_SET_POSITION (4) in supported_features, anders current_position aanwezig
+// cover die een stand heeft: current_position aanwezig, of SUPPORT_SET_POSITION (4) in supported_features.
+// Niet alleen op supported_features: sommige integraties melden wel een stand, maar zetten dat bitje niet.
 static bool hd_cover_pos(const HdEnt &e) {
   if (!hd_cover(e)) return false;
-  if (!isnan(e.feat)) return ((uint32_t)e.feat & 4) != 0;
-  return !isnan(e.pos);
+  return !isnan(e.pos) || (!isnan(e.feat) && ((uint32_t)e.feat & 4));
 }
 
 static void hd_slider_draw(int v) {                            // v = -1: stand onbekend
