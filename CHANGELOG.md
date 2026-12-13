@@ -9,7 +9,7 @@ Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ES
 - De seriële monitor meldt bij elke random-wissel de modus en over hoeveel minuten de volgende komt.
 - Random kiest nu altijd een **andere** modus dan de huidige (als er meer dan één modus meedoet). Voorheen kon hij dezelfde modus opnieuw kiezen, en dan leek het alsof er niets gebeurde.
 - Slaapstand "Scherm uit" en "Klok klein": daar staat de klok in een eigen slaapscherm en worden geen modi getoond, dus wisselt er ook niets. Na de slaapperiode (of als je hem met een knop/aanraking wakker maakt) kiest random meteen een nieuwe modus. Dat was al zo en is niet veranderd.
-- **Niet getest op echte hardware.**
+- **Getest op echte hardware**, op zowel de Wemos als de CYD: deze versie werkt op beide borden. Daarmee draait ook alles uit de eerdere versies hieronder op echte hardware; bij die versies staat nog "niet getest" zoals het toen was.
 
 ## Nieuw in v15.89 (alleen CYD)
 
