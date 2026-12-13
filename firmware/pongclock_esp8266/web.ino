@@ -186,6 +186,18 @@ static void ntp_texts(char *last, char *next, size_t size) {
   else strlcpy(next, WiFi.status() == WL_CONNECTED ? "wordt geprobeerd" : "wacht op WiFi", size);
 }
 
+// tekst over de RTC: de tijd die de chip nu zelf telt en het verschil met de klok (in hele seconden)
+static void rtc_text(char *b, size_t size) {
+  time_t r;
+  if (!rtc_available()) { strlcpy(b, "niet gevonden", size); return; }
+  if (!rtc_now(r)) { strlcpy(b, "aanwezig, maar geen geldige tijd (batterij leeg of nog nooit gezet)", size); return; }
+  char t[24];
+  format_time(t, sizeof(t), r);
+  if (!time_valid()) { snprintf(b, size, "%s (klok zelf nog zonder tijd)", t); return; }
+  long d = (long)(r - time(nullptr));
+  snprintf(b, size, "%s (verschil %s%ld s)", t, d > 0 ? "+" : "", d);
+}
+
 // 0 = MQTT uit, 1 = verbonden, 2 = niet verbonden
 static int ha_state() { return !ex.mqttHost[0] ? 0 : mqtt_connected() ? 1 : 2; }
 
@@ -206,13 +218,14 @@ static void handle_time() {
   time_t t = tv.tv_sec;
   struct tm lt;
   localtime_r(&t, &lt);
-  char last[40], next[40], wt[32];
-  static char j[340];
+  char last[40], next[40], wt[32], rt[80];
+  static char j[440];
+  rtc_text(rt, sizeof(rt));
   int wn = wifi_level(wt, sizeof(wt));
   ntp_texts(last, next, sizeof(last));
-  snprintf(j, sizeof(j), "{\"v\":%d,\"l\":[%d,%d,%d,%d,%d,%d],\"ms\":%d,\"a\":%d,\"n\":%d,\"h\":%d,\"nl\":\"%s\",\"nv\":\"%s\",\"wn\":%d,\"wt\":\"%s\"}",
+  snprintf(j, sizeof(j), "{\"v\":%d,\"l\":[%d,%d,%d,%d,%d,%d],\"ms\":%d,\"a\":%d,\"n\":%d,\"h\":%d,\"nl\":\"%s\",\"nv\":\"%s\",\"wn\":%d,\"wt\":\"%s\",\"rt\":\"%s\"}",
            time_valid() ? 1 : 0, lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday, lt.tm_hour, lt.tm_min, lt.tm_sec,
-           (int)(tv.tv_usec / 1000), ampm ? 1 : 0, ntp_fresh() ? 1 : 0, ha_state(), last, next, wn, wt);
+           (int)(tv.tv_usec / 1000), ampm ? 1 : 0, ntp_fresh() ? 1 : 0, ha_state(), last, next, wn, wt, rt);
   web.sendHeader(F("Cache-Control"), F("no-store"));
   web.send(200, "application/json", j);
 }
@@ -329,7 +342,7 @@ static void page_script() {
         "var e=performance.now(),rtt=e-s,l=j.l,n=Date.UTC(l[0],l[1]-1,l[2],l[3],l[4],l[5])+j.ms+rtt/2;clearTimeout(q);cur=null;fail=0;last=e;H.classList.remove('off');"
         "am=j.a;if(!j.v){base=null;$('t').textContent='--:--:--';$('dt').textContent='tijd nog niet bekend'}"
         "else if(base===null||rtt<best+150||e-bt>150000||Math.abs(base+e-at-n)>1500){best=rtt;bt=e;base=n;at=e}"
-        "chip('c0',1);chip('c1',j.n?1:2);chip('c2',j.h);$('nl').textContent=j.nl;$('nv').textContent=j.nv;$('ns').textContent=j.n?'actueel':'niet ontvangen';draw();"
+        "chip('c0',1);chip('c1',j.n?1:2);chip('c2',j.h);$('nl').textContent=j.nl;$('nv').textContent=j.nv;$('ns').textContent=j.n?'actueel':'niet ontvangen';$('rt').textContent=j.rt;draw();"
         "$('wg').className='sg n'+j.wn;$('wt').textContent=j.wt;"
         "plan(ok++?60000:3000)"
         "}).catch(function(){clearTimeout(q);if(cur!==c)return;cur=null;if(++fail>1){H.classList.add('off');chip('c0',2);chip('c1',0);chip('c2',0);$('wg').className='sg n0';$('wt').textContent='onbekend'}"
@@ -573,8 +586,13 @@ static void handle_root() {
   row_live(F("NTP"), F("ns"), ntp_fresh() ? "actueel" : "niet ontvangen");
   row_live(F("Laatste NTP"), F("nl"), last);
   row_live(F("Volgende NTP"), F("nv"), next);
-  row(F("RTC"), rtc_available() ? "aanwezig" : "niet gevonden");
+  char rt[80];
+  rtc_text(rt, sizeof(rt));
+  row_live(F("RTC"), F("rt"), rt);
   out(F("</table>"));
+  if (rtc_available())
+    out(F("<small>RTC = de tijd die de klokchip zelf telt, ook zonder stroom (op de batterij). "
+          "Verschil = RTC min de tijd van de klok; 0 of &plusmn;1 s is normaal. Bij elke NTP-tijd wordt de RTC opnieuw gezet.</small>"));
   form_open(F("ntp"));
   form_end(F("NTP sync"));
   card_end();
