@@ -1374,7 +1374,10 @@ static void web_hw_fold() {
     hw_last_text(t, sizeof(t));
     out_esc(t);
   }
-  out(F("</span></div>"));
+  out(F("</span></div>"
+        "<script>setInterval(function(){var d=document,f=d.getElementById('hwknop'),e=d.getElementById('hk');"
+        "if(!f||!f.open||d.hidden)return;fetch('/tijd',{cache:'no-store'}).then(function(r){return r.json()})"
+        ".then(function(j){e.textContent=j.hk}).catch(function(){})},1000)</script>"));   // live zolang het blok open is
   form_open(F("hwkeys"));
   out(F("<label class='r v'><span>Acties (een regel per knop: naam | domein.dienst | entiteit | {data})</span>"
         "<textarea name='hk' rows='8' maxlength='3000' spellcheck='false' autocomplete='off' "
