@@ -3,12 +3,29 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
-## Nieuw in v15.88 (alleen CYD)
+## Nieuw in v15.89 (alleen CYD)
 
-- **Schuifbalk voor gordijnen en rolluiken** (`cover`) op het Home Assistant-scherm. Tik op de tegel van bijvoorbeeld "Vitrage achter": boven de knoppen **Open** / **Stop** / **Dicht** staat nu een schuifbalk van **Dicht** (links, 0%) naar **Open** (rechts, 100%), met daaronder de knoppen **- 10%** en **+ 10%**.
+- **Schuifbalk voor gordijnen en rolluiken** (`cover`, en kleppen `valve` met `valve.set_valve_position`) op het Home Assistant-scherm. Tik op de tegel van bijvoorbeeld "Vitrage achter": boven de knoppen **Open** / **Stop** / **Dicht** staat nu een schuifbalk van **Dicht** (links, 0%) naar **Open** (rechts, 100%), met daaronder de knoppen **- 10%** en **+ 10%**.
   - Sleep over de balk: het percentage loopt groot mee in beeld. Pas bij loslaten gaat de opdracht naar Home Assistant (`cover.set_cover_position` met `position` 0-100), zodat de klok HA niet overspoelt.
   - `- 10%` / `+ 10%` stellen de stand in stappen van 10% bij (binnen 0-100).
-  - Alleen bij covers die een stand kunnen krijgen (`supported_features` met "set position", of anders als `current_position` er is). Andere covers houden het oude scherm met alleen Open / Stop / Dicht.
+  - Alleen bij covers en kleppen die een stand kunnen krijgen (`supported_features` met "set position", of anders als `current_position` er is). Andere covers houden het oude scherm met alleen Open / Stop / Dicht.
+- **Niet getest op echte hardware.**
+
+## Nieuw in v15.88 (alleen CYD)
+
+- **Dashboards ophalen haalt nu echt alles op, en jij kiest wat er op de klok komt.**
+  - Ook het standaard-dashboard (Overzicht) en dashboards die verborgen zijn in de zijbalk. Voorheen werden die overgeslagen.
+  - Elk tabblad (view) van een dashboard wordt een eigen pagina; voorheen kwam alles van een dashboard op één pagina en viel alles na de 24e entiteit weg.
+  - Daarnaast **Alles uit Home Assistant**: al je entiteiten per ruimte (zoals het automatische Overzicht; verborgen, uitgeschakelde en diagnose-entiteiten niet), en wat geen ruimte heeft per soort. Ook automatische dashboards en tabbladen van één ruimte worden zo gevuld.
+  - Meer soorten worden herkend (onder andere `number`, `select`, `input_select`, `counter`, `timer`, `automation`, `valve`, `water_heater`, `lawn_mower`, `update`, `event`).
+  - Na het ophalen verschijnt een keuzelijst: een vinkje per dashboard, per pagina en (klik op de pagina) per tegel en per knoppenrij; de titel van een pagina pas je daar aan. Onderaan staat hoeveel pagina's, tegels, knoppen en tekens je kiest, met een waarschuwing boven 10 pagina's, 200 knoppen of 16000 tekens. Een pagina met meer dan 24 tegels wordt in delen gesplitst.
+  - **Lijst maken (vervangen)** of **Toevoegen aan de lijst** vult het vak *Pagina's* in de bekende tekstvorm; met de hand aanpassen kan daarna nog.
+  - Zonder beheerdersrechten van het token kan Home Assistant geen ruimtes geven; dan staat *Alles* per soort.
+- **Elke soort entiteit doet iets op het HA-scherm.**
+  - Infoscherm: een tik op een tegel zonder actie (sensor, onbekende soort) of vasthouden op een tegel zonder eigen scherm toont de toestand groot, sinds wanneer, de entiteit en een knop met de actie van een tik.
+  - Nieuw te bedienen: `select`/`input_select` (tik = volgende optie), `automation` en `remote` (aan/uit), `group` (aan/uit), `valve` (scherm open/stop/dicht), `water_heater` (scherm als thermostaat), `lawn_mower` (maaien/terug), `timer` (start/pauze), `counter` (scherm -1/Reset/+1).
+  - Nieuwe teksten: `update` (Update!/Actueel), zon op/onder, Maait, Fout; een tijdstip als toestand (bijv. `event`) als datum en tijd.
+- README: tabel met alle soorten entiteiten en wat je ermee kunt.
 - **Niet getest op echte hardware.**
 
 ## Nieuw in v15.87 (alleen CYD)

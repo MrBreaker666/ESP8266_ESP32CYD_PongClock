@@ -21,6 +21,7 @@ struct HdEnt {
   float bri, pos, temp, ctemp, vol;
   float nmin, nmax, nstep;     // number / input_number: grenzen en stap uit Home Assistant
   float feat;                  // supported_features (NAN = onbekend)
+  time_t changed;              // laatst veranderd (last_changed, 0 = onbekend)
   unsigned long at;            // laatst opgehaald (0 = nog niet)
   uint32_t shown;              // wat er nu op het scherm staat (hash), om flikkeren te voorkomen
   bool ok;
@@ -28,4 +29,7 @@ struct HdEnt {
 };
 
 struct HdBtn { int16_t x, y, w, h; char act; const char *label; };
+
+// wat een tik op een tegel doet (dienst in Home Assistant), zie hd_tap()
+struct HdTap { const char *dom, *svc, *label; };
 #endif
