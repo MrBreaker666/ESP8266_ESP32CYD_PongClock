@@ -2633,8 +2633,8 @@ void set_next_random(){
   byte n = 0;
   for (byte i = 0; i <= NUM_DISPLAY_MODES; i++)
     if ((mask & (1UL << i)) && i != clock_mode) modes[n++] = i;
-  if (!n) return;                        // alleen de huidige modus doet mee: blijven staan
-  clock_mode = modes[random(0, n)];
+  if (n) clock_mode = modes[random(0, n)];   // n == 0: alleen de huidige modus doet mee, blijven staan
+  Serial.printf("random: modus %d, volgende wissel over %d min\n", clock_mode, interval);
 }
 
 
