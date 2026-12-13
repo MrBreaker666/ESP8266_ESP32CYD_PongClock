@@ -3,6 +3,14 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.89 (alleen CYD)
+
+- **Schuifbalk voor gordijnen en rolluiken** (`cover`, en kleppen `valve` met `valve.set_valve_position`) op het Home Assistant-scherm. Tik op de tegel van bijvoorbeeld "Vitrage achter": boven de knoppen **Open** / **Stop** / **Dicht** staat nu een schuifbalk van **Dicht** (links, 0%) naar **Open** (rechts, 100%), met daaronder de knoppen **- 10%** en **+ 10%**.
+  - Sleep over de balk: het percentage loopt groot mee in beeld. Pas bij loslaten gaat de opdracht naar Home Assistant (`cover.set_cover_position` met `position` 0-100), zodat de klok HA niet overspoelt.
+  - `- 10%` / `+ 10%` stellen de stand in stappen van 10% bij (binnen 0-100).
+  - Alleen bij covers en kleppen die een stand kunnen krijgen (`supported_features` met "set position", of anders als `current_position` er is). Andere covers houden het oude scherm met alleen Open / Stop / Dicht.
+- **Niet getest op echte hardware.**
+
 ## Nieuw in v15.88 (alleen CYD)
 
 - **Dashboards ophalen haalt nu echt alles op, en jij kiest wat er op de klok komt.**

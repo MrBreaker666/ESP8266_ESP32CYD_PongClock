@@ -236,8 +236,8 @@ een soort die de klok niet kent) opent ook het infoscherm.
 | `group` (nieuw) | Aan/Uit | aan/uit (als de groep aan/uit kan) | - | gedeeltelijk |
 | `climate` | nu > ingesteld | eigen scherm | temperatuur -/+ 0,5, aan, uit | gedeeltelijk: geen stand (verwarmen/koelen), preset of ventilator |
 | `water_heater` (nieuw) | nu > ingesteld | eigen scherm | als `climate` | gedeeltelijk: geen stand |
-| `cover` | stand + % | eigen scherm | open, stop, dicht | gedeeltelijk: geen positie of lamellen instellen |
-| `valve` (nieuw) | stand + % | eigen scherm | open, stop, dicht | gedeeltelijk: geen positie |
+| `cover` | stand + % | eigen scherm | open, stop, dicht | gedeeltelijk: stand met schuifbalk en -/+ 10% (v15.89), geen lamellen instellen |
+| `valve` (nieuw) | stand + % | eigen scherm | open, stop, dicht | stand met schuifbalk en -/+ 10% (v15.89) als de klep dat kan |
 | `number`, `input_number` | getal + eenheid | eigen scherm | -/+ stap, Min, Max | volledig |
 | `counter` (nieuw) | getal | eigen scherm | -1, Reset, +1 | volledig |
 | `select`, `input_select` | gekozen optie | volgende optie (nieuw) | - | gedeeltelijk: geen keuzelijst; een vaste optie kan met een knop (`select.select_option`) |

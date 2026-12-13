@@ -20,6 +20,7 @@ struct HdEnt {
   char extra[40];              // media: titel; klimaat: hvac_action
   float bri, pos, temp, ctemp, vol;
   float nmin, nmax, nstep;     // number / input_number: grenzen en stap uit Home Assistant
+  float feat;                  // supported_features (NAN = onbekend)
   time_t changed;              // laatst veranderd (last_changed, 0 = onbekend)
   unsigned long at;            // laatst opgehaald (0 = nog niet)
   uint32_t shown;              // wat er nu op het scherm staat (hash), om flikkeren te voorkomen

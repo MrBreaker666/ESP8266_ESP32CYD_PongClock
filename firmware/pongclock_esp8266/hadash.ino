@@ -500,7 +500,7 @@ static void hd_ent_set(byte i, const char *id, const char *own) {
   memset(&e, 0, sizeof(e));
   strlcpy(e.id, id, sizeof(e.id));
   if (own) { strlcpy(e.name, own, sizeof(e.name)); e.ownName = true; }
-  e.bri = e.pos = e.temp = e.ctemp = e.vol = e.nmin = e.nmax = e.nstep = NAN;
+  e.bri = e.pos = e.temp = e.ctemp = e.vol = e.nmin = e.nmax = e.nstep = e.feat = NAN;
 }
 
 static time_t hd_iso_time(const char *s);
@@ -532,6 +532,7 @@ static void hd_fetch(byte i) {
   e.nmin = js_num(s, "min");
   e.nmax = js_num(s, "max");
   e.nstep = js_num(s, "step");
+  e.feat = js_num(s, "supported_features");
   char t[40];
   e.changed = js_str(s, "last_changed", t, sizeof(t)) ? hd_iso_time(t) : 0;
 }
@@ -920,12 +921,47 @@ static void hd_num_text(float v, int dec, char *b, size_t n, bool comma) {
   if (comma) for (char *c = b; *c; c++) if (*c == '.') *c = ',';
 }
 
+// ---- schuifbalk voor een cover met stand (0 = dicht, 100 = open, zoals in Home Assistant)
+#define SL_X 20
+#define SL_W 280
+#define SL_Y (HD_BAR + 50)
+#define SL_H 26
+static bool hdDetailPos = false;                               // detailscherm toont nu de schuifbalk
+
+// cover die een stand kan krijgen: SUPPORT_SET_POSITION (4) in supported_features, anders current_position aanwezig
+static bool hd_cover_pos(const HdEnt &e) {
+  if (!hd_cover(e)) return false;
+  if (!isnan(e.feat)) return ((uint32_t)e.feat & 4) != 0;
+  return !isnan(e.pos);
+}
+
+static void hd_slider_draw(int v) {                            // v = -1: stand onbekend
+  int w = v < 0 ? 0 : v * SL_W / 100;
+  tft.fillRoundRect(SL_X, SL_Y, SL_W, SL_H, 6, C_BTN);
+  if (w > 0) tft.fillRoundRect(SL_X, SL_Y, max(w, 12), SL_H, 6, C_ON);
+  if (v >= 0) tft.fillRect(constrain(SL_X + w - 3, SL_X, SL_X + SL_W - 6), SL_Y - 4, 6, SL_H + 8, C_TEXT);
+}
+
+static bool hd_slider_hit(int x, int y) {
+  return hdScreen == HD_DETAIL && hdDetailPos && y >= SL_Y - 14 && y < SL_Y + SL_H + 12 && x >= SL_X - 20 && x < SL_X + SL_W + 20;
+}
+
+static void hd_draw_detail();
+
 static void hd_draw_detail_info() {
   HdEnt &e = hdEnt[hdSel];
   char st[44], line[48];
+  if (hd_cover(e) && hd_cover_pos(e) != hdDetailPos) { hd_draw_detail(); return; }   // stand pas nu bekend
   bool alarm = hd_dom(e, "alarm_control_panel");
   tft.fillRect(0, HD_BAR, HD_W, alarm ? 52 : 88, C_BG);       // alleen het deel boven de knoppen
   hd_state_text(e, st, sizeof(st));
+  if (hdDetailPos) {                                           // cover met stand: toestand, schuifbalk, Dicht ... Open
+    hd_print(160, HD_BAR + 20, st, hd_is_on(e) ? C_ON : C_TEXT, C_BG, 3, MC_DATUM, 310);
+    hd_slider_draw(isnan(e.pos) ? -1 : constrain((int)(e.pos + 0.5f), 0, 100));
+    hd_print(SL_X, SL_Y + SL_H + 9, "Dicht", C_DIM, C_BG, 1, ML_DATUM, 60);
+    hd_print(SL_X + SL_W, SL_Y + SL_H + 9, "Open", C_DIM, C_BG, 1, MR_DATUM, 60);
+    return;
+  }
   if (hd_climate(e)) {
     snprintf(line, sizeof(line), "Nu %s", isnan(e.ctemp) ? "-" : String(e.ctemp, 1).c_str());
     hd_print(160, HD_BAR + 16, line, C_TEXT, C_BG, 2, MC_DATUM, 310);
@@ -980,6 +1016,7 @@ static void hd_draw_detail() {
   tft.fillScreen(C_BG);
   hd_bar("<", e.name[0] ? e.name : e.id, nullptr);
   hdBtnN = 0;
+  hdDetailPos = hd_cover_pos(e);
   const int Y1 = 120, Y2 = 180, H = 50;
   if (hd_dom(e, "light")) {
     btn_add(8, Y1, 96, H, 'T', "Aan/uit");
@@ -992,6 +1029,10 @@ static void hd_draw_detail() {
     btn_add(8, Y1, 96, H, 'O', "Open");
     btn_add(112, Y1, 96, H, 'S', "Stop");
     btn_add(216, Y1, 96, H, 'C', "Dicht");
+    if (hdDetailPos) {
+      btn_add(8, Y2, 150, H, '-', "- 10%");
+      btn_add(162, Y2, 150, H, '+', "+ 10%");
+    }
   } else if (hd_climate(e)) {
     btn_add(8, Y1, 150, H, '-', "- 0,5");
     btn_add(162, Y1, 150, H, '+', "+ 0,5");
@@ -1304,6 +1345,43 @@ static void hd_tile_tap(byte i, bool longPress) {
   e.at = millis() - HD_POLL_MS + 300;      // zo meteen opnieuw ophalen
 }
 
+// cover naar een stand sturen (0-100), meteen tonen
+static void hd_cover_set(HdEnt &e, int v) {
+  char x[24];
+  snprintf(x, sizeof(x), "\"position\":%d", v);
+  e.pos = v;
+  hd_draw_detail_info();
+  bool valve = hd_dom(e, "valve");
+  hd_call(e, valve ? "valve" : "cover", valve ? "set_valve_position" : "set_cover_position", x);
+  e.at = millis() - HD_POLL_MS + 400;
+}
+
+// slepen over de schuifbalk: de waarde loopt mee, pas bij loslaten gaat de opdracht naar Home Assistant
+static void hd_slider_drag() {
+  HdEnt &e = hdEnt[hdSel];
+  int v = -1;
+  for (unsigned long seen = millis(); millis() - seen <= 60; ) {    // 60 ms niets = los (de touch valt soms even weg)
+    get_time();
+    if (touchPanel.touched()) {
+      TS_Point p = touchPanel.getPoint();
+      if (p.z >= TOUCH_MIN_Z) {
+        seen = millis();
+        int nv = constrain(((tc_x(p.x) - SL_X) * 100 + SL_W / 2) / SL_W, 0, 100);
+        if (nv != v) {
+          v = nv;
+          char t[12];
+          snprintf(t, sizeof(t), "%d%%", v);
+          tft.fillRect(0, HD_BAR, HD_W, SL_Y - 14 - HD_BAR, C_BG);
+          hd_print(160, HD_BAR + 20, t, C_TEXT, C_BG, 3, MC_DATUM, 310);
+          hd_slider_draw(v);
+        }
+      }
+    }
+    delay(5);
+  }
+  if (v >= 0) hd_cover_set(e, v);
+}
+
 static void hd_detail_action(char act) {
   HdEnt &e = hdEnt[hdSel];
   char x[48];
@@ -1318,6 +1396,10 @@ static void hd_detail_action(char act) {
       hd_call(e, "light", "turn_on", x);
       e.bri = pct * 255 / 100.0f;
     }
+  } else if (hd_cover(e) && (act == '-' || act == '+')) {   // cover of klep met stand: 10% erbij of eraf
+    int v = isnan(e.pos) ? 0 : (int)(e.pos + 0.5f);
+    hd_cover_set(e, constrain(v + (act == '+' ? 10 : -10), 0, 100));
+    return;
   } else if (hd_dom(e, "cover")) {
     hd_call(e, "cover", act == 'O' ? "open_cover" : act == 'C' ? "close_cover" : "stop_cover");
   } else if (hd_dom(e, "valve")) {
@@ -1385,8 +1467,10 @@ static void hd_detail_action(char act) {
 // ---------------------------------------------------------------- aanraken
 
 // 0 = niets, 1 = tik (bij loslaten), 2 = lang ingedrukt (meteen na HD_LONG_MS)
+static bool hdTouchDown = false;                               // hd_touch ziet nu een vinger
 static byte hd_touch(int &tx, int &ty) {
-  static bool down = false, longDone = false;
+  bool &down = hdTouchDown;
+  static bool longDone = false;
   static unsigned long t0 = 0, seen = 0;
   static int sx = 0, sy = 0;
   if (touchPanel.touched()) {
@@ -1514,6 +1598,10 @@ static void hd_run() {
     if (hd_boot_click()) break;
     if (alarmOn) break;                                        // timer is om: terug naar de klok
     int x, y;
+    if (!hdTouchDown && hdScreen == HD_DETAIL && hdDetailPos && touchPanel.touched()) {   // schuifbalk: slepen
+      TS_Point p = touchPanel.getPoint();
+      if (p.z >= TOUCH_MIN_Z && hd_slider_hit(tc_x(p.x), tc_y(p.y))) { hd_slider_drag(); lastTouch = millis(); continue; }
+    }
     byte ev = hd_touch(x, y);
     if (ev) {
       lastTouch = millis();
