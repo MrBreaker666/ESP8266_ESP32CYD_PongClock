@@ -2,6 +2,19 @@
 
 > **One version, two boards.** The same sketch builds for the **Wemos D1 mini (ESP8266)** with two LED panels and for the **ESP32-2432S028R "Cheap Yellow Display" (CYD)** with a 2.8" touch screen. Flash it without the Arduino IDE with the **[web flasher](https://mrbreaker666.github.io/ESP8266_ESP32CYD_PongClock/)**, which detects the board. See [Flashing and updating](#flashing-and-updating) and [CYD version](#cyd-version-esp32-2432s028r).
 
+## Which one is for you?
+
+- **CYD (ESP32-2432S028R): a Home Assistant remote control with a great clock.** A long touch (by default) switches from the clock to a touch screen with your own Home Assistant pages: tiles for lights, switches, scenes, media and sensors, rows of buttons that call any Home Assistant action, and detail screens for thermostats, covers (with a position slider) and number entities. Your existing dashboards can be imported from Home Assistant and picked page by page.
+- **Wemos D1 mini (ESP8266): a Home Assistant monitor with a great clock.** Two amber LED panels show the clock in 17 modes, plus values, weather and messages sent from Home Assistant. Over MQTT discovery the clock shows up in Home Assistant as a device, so you can see and control its mode, brightness, messages, timer and more from there.
+
+| | CYD (ESP32-2432S028R) | Wemos D1 mini (ESP8266) |
+|---|---|---|
+| **Display** | 2.8" 320x240 colour TFT, draws the 48x16 LED clock (LED colour selectable) | 2 x Sure 2416 LED panels, 48x16 amber LEDs |
+| **Input** | resistive touch: tap left, tap right, double tap and hold, each with its own action (default: button A, button B, stop timer, Home Assistant screen); BOOT button = brightness | 2 push buttons (A and B) |
+| **Home Assistant** | MQTT discovery (like the Wemos) **plus** direct control of Home Assistant over its REST API with a long-lived token | MQTT discovery: the clock as a device in Home Assistant, values and weather in from MQTT topics |
+| **Flashing** | [web flasher](https://mrbreaker666.github.io/ESP8266_ESP32CYD_PongClock/) over USB, then updates over WiFi | [web flasher](https://mrbreaker666.github.io/ESP8266_ESP32CYD_PongClock/) over USB, then updates over WiFi |
+| **Hardware** | ready-made board, USB power, nothing to solder | panels, level shifter and carrier board to build (see [Hardware](#hardware)) |
+
 A WiFi-connected LED matrix clock for the **Wemos D1 mini (ESP8266)** with two **Sure Electronics 2416** (HT1632C, 48x16) panels. It is a port and large extension of **Nick Hall's Pong Clock v5.1** (originally for an Arduino Nano), with a captive WiFi portal, NTP time, a web interface, over-the-air updates and Home Assistant integration over MQTT.
 
 ![All display modes](docs/images/overview.png)
