@@ -1026,9 +1026,9 @@ static void hd_draw_detail() {
     btn_add(112, Y2, 96, H, '2', "50%");
     btn_add(216, Y2, 96, H, '3', "100%");
   } else if (hd_cover(e)) {
-    btn_add(8, Y1, 96, H, 'O', "Open");
+    btn_add(8, Y1, 96, H, 'C', "Dicht");
     btn_add(112, Y1, 96, H, 'S', "Stop");
-    btn_add(216, Y1, 96, H, 'C', "Dicht");
+    btn_add(216, Y1, 96, H, 'O', "Open");
     if (hdDetailPos) {
       btn_add(8, Y2, 150, H, '-', "- 10%");
       btn_add(162, Y2, 150, H, '+', "+ 10%");
