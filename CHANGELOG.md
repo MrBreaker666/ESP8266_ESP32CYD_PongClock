@@ -3,6 +3,11 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.92 (alleen CYD)
+
+- **Gordijn/klep-scherm: knoppen in de volgorde Dicht, Stop, Open.** Op het detailscherm van een cover of valve (tik op de tegel) stond de rij met drie knoppen als Open, Stop, Dicht. Nu staat **Dicht** links, **Stop** in het midden en **Open** rechts, net als de schuifbalk erboven (links dicht, rechts open). De aanraakvlakken schuiven mee. De volgorde zit vast in de firmware en is niet instelbaar.
+- **Niet getest op echte hardware.**
+
 ## Nieuw in v15.91 (beide)
 
 - **De webpagina laat zien of de RTC echt de tijd bijhoudt.** Onder **Tijd > Synchronisatie** stond bij RTC alleen "aanwezig" (de klokchip DS3231 antwoordt). Nu staat daar de tijd die de RTC zelf telt, met het **verschil in seconden** met de tijd van de klok, bijvoorbeeld `13-12-2026 17:45:02 (verschil +0 s)`. De regel loopt mee met de pagina (elke minuut ververst).
