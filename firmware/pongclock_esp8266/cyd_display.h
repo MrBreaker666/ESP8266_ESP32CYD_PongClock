@@ -134,7 +134,8 @@ static void cyd_rgb_hue(int h, uint8_t &r, uint8_t &g, uint8_t &b) {   // h = 0.
 static void cyd_make_colors(byte choice) {
   static const uint8_t RGB[LED_COLOR_COUNT - 1][3] = {
     {255, 128,   0},   // amber
-    {255,  16,   0},   // rood
+    {255,   0,   0},   // rood (zoals de rode LED's van de Sure 2416, 625-630 nm: dieper dan het rood
+                       // van een scherm, dus zuiver rood is het dichtstbij; een beetje groen maakt het oranjer)
     {110, 255,  10},   // groen (geelgroen, zoals de LED's van de Sure 2416)
     {255, 200, 130},   // warm wit
     {130, 205, 255},   // ijsblauw

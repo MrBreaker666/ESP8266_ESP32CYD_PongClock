@@ -3,6 +3,12 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD**, **alleen Wemos** of (vanaf v15.93) **alleen T-Deck**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.96 (alleen CYD en T-Deck)
+
+- **LED-kleur "Rood (Sure-paneel)".** In de keuzelijst LED-kleur (Klok > Weergave) heet rood nu *Rood (Sure-paneel)*, net als *Groen (Sure-paneel)*, en de kleur lijkt meer op de rode LED's van de Sure 2416-panelen. Die stralen rond 625-630 nm; dat rood is dieper dan het rood dat een scherm kan maken, dus de beste benadering is zuiver rood (RGB 255, 0, 0). Het oude rood (255, 16, 0) had een klein beetje groen erin en was daardoor iets oranjer. De gekozen kleur blijft bewaard (zelfde plek in de lijst); stond hij op rood, dan zie je na de update het nieuwe rood.
+- De LED-kleur zit niet in Home Assistant (MQTT), dus daar verandert niets. De Wemos heeft echte ledpanelen en geen kleurkeuze.
+- **Niet getest op echte hardware.**
+
 ## Nieuw in v15.95 (alleen CYD en T-Deck)
 
 - **Tekst boven de klok instelbaar in Home Assistant.** De tekst die je op de webpagina onder *Klok > Weergave* bij *Tekst boven de klok* invult, is nu ook een tekstveld in Home Assistant: **Tekst boven de klok** (entiteit `text.<kloknaam>_tekst_boven_de_klok`, bijvoorbeeld `text.pong_cyd_tekst_boven_de_klok`). Wijzig je hem in Home Assistant, dan staat hij meteen op het scherm en wordt hij bewaard; wijzig je hem op de webpagina, dan ziet Home Assistant de nieuwe waarde. Maximaal 20 tekens, leeg = geen tekst. Je kunt hem ook vanuit een automatisering zetten met `text.set_value`. Topics: `<mqtt-id>/title` (toestand) en `<mqtt-id>/title/set`.
