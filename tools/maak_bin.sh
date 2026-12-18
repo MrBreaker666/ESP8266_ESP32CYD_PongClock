@@ -5,11 +5,12 @@
 #
 #  Gebruik:  ./maak_bin.sh                 nieuwste *PongClock*.zip in ~/Downloads
 #            ./maak_bin.sh pad/naar/zip    deze zip
-#            ./maak_bin.sh zip 1|2|3       zonder vraag: 1 = CYD, 2 = Wemos, 3 = allebei
+#            ./maak_bin.sh zip 1|2|3|4     zonder vraag: 1 = CYD, 2 = Wemos, 3 = CYD en Wemos, 4 = T-Deck
 #  Nodig:    Arduino IDE 2 (AppImage of zip) of een losse arduino-cli. Ontbreken de
 #            esp32-core 2.0.17, de esp8266-core, de bibliotheken of User_Setup.h,
 #            dan biedt het script aan die te installeren.
-#  Resultaat: pongclock_cyd_vX.bin / pongclock_wemos_vX.bin naast de zip.
+#  Resultaat: pongclock_cyd_vX.bin / pongclock_wemos_vX.bin naast de zip. Voor de T-Deck ook
+#            pongclock_tdeck_volledig_vX.bin: voor Launcher (SD-kaart) en voor USB vanaf 0x0.
 #  Verslag:  maak_bin_log.txt naast dit script.
 # ==========================================================================
 
@@ -156,10 +157,11 @@ if [ -z "$KEUZE" ]; then
   echo
   echo " 1 = CYD (ESP32-2432S028R)"
   echo " 2 = Wemos D1 mini (ESP8266)"
-  echo " 3 = allebei"
+  echo " 3 = CYD en Wemos"
+  echo " 4 = LilyGO T-Deck (ESP32-S3)"
   while :; do
-    read -r -n 1 -p "Kies 1, 2 of 3: " KEUZE; echo
-    case "$KEUZE" in 1|2|3) break ;; esac
+    read -r -n 1 -p "Kies 1, 2, 3 of 4: " KEUZE; echo
+    case "$KEUZE" in 1|2|3|4) break ;; esac
   done
 fi
 
@@ -182,7 +184,7 @@ lib_versie() { "$CLI" "${CFG[@]}" lib list 2>/dev/null | awk -v n="$1" '$1==n {p
 NODIG_CORE=()     # "id@versie"
 NODIG_LIB=()      # "naam@versie"
 VOOR_CYD=0; VOOR_WEMOS=0
-case "$KEUZE" in 1) VOOR_CYD=1 ;; 2) VOOR_WEMOS=1 ;; 3) VOOR_CYD=1; VOOR_WEMOS=1 ;; esac
+case "$KEUZE" in 1|4) VOOR_CYD=1 ;; 2) VOOR_WEMOS=1 ;; 3) VOOR_CYD=1; VOOR_WEMOS=1 ;; esac   # T-Deck = zelfde core en scherm-bibliotheek als de CYD
 
 if [ "$VOOR_CYD" = 1 ]; then
   v="$(core_versie esp32:esp32)"
@@ -257,7 +259,7 @@ if [ "$VOOR_CYD" = 1 ]; then
   BRON="$SKETCH/../../hardware/cyd/User_Setup.h"
   if [ -d "$TFTDIR" ] && [ -f "$BRON" ] && ! cmp -s "$BRON" "$TFTDIR/User_Setup.h"; then
     echo
-    echo "De scherminstellingen voor de CYD (User_Setup.h) staan nog niet in $TFTDIR."
+    echo "De scherminstellingen voor de CYD en T-Deck (User_Setup.h) staan nog niet in $TFTDIR."
     if vraag "Nu kopieren? (het oude bestand wordt bewaard als User_Setup.h.orig)"; then
       [ -f "$TFTDIR/User_Setup.h" ] && [ ! -f "$TFTDIR/User_Setup.h.orig" ] && cp "$TFTDIR/User_Setup.h" "$TFTDIR/User_Setup.h.orig"
       cp -f "$BRON" "$TFTDIR/User_Setup.h" && log "User_Setup.h gekopieerd naar $TFTDIR"
@@ -268,7 +270,7 @@ if [ "$VOOR_CYD" = 1 ]; then
 fi
 
 OK=0
-bouw() {   # $1 = naam, $2 = FQBN
+bouw() {   # $1 = naam, $2 = FQBN, $3 = chip (alleen als er ook een volledig bestand moet komen)
   local out="$WERK/out_$1"
   echo
   echo "=== $1 bouwen, dit duurt een paar minuten ==="
@@ -278,23 +280,49 @@ bouw() {   # $1 = naam, $2 = FQBN
     cp -f "$out/pongclock_esp8266.ino.bin" "$UIT/pongclock_$1_$VER.bin"
     log "Gemaakt: $UIT/pongclock_$1_$VER.bin"
     OK=1
+    [ -n "${3:-}" ] && volledig "$1" "$2" "$3" "$out"
   else
     echo "FOUT bij het bouwen voor $1. De laatste regels uit het verslag:"
     tail -n 25 "$LOG"
   fi
 }
 
+# volledig <naam> <fqbn> <chip> <map>: bootloader + partities + boot_app0 + programma in een bestand (vanaf 0x0).
+# Voor de T-Deck: dat bestand heeft Launcher nodig om de spiffs-partitie voor de instellingen aan te maken.
+volledig() {
+  local props prop_ esptool fmode ffreq fsize bladdr platform
+  props="$("$CLI" "${CFG[@]}" compile --fqbn "$2" --show-properties "$SKETCH" 2>>"$LOG")"
+  prop_() { printf '%s\n' "$props" | sed -n "s/^$1=//p" | head -n 1; }
+  esptool="$(prop_ runtime.tools.esptool_py.path)/esptool.py"
+  fmode="$(prop_ build.flash_mode)"; ffreq="$(prop_ build.flash_freq)"; fsize="$(prop_ build.flash_size)"
+  bladdr="$(prop_ build.bootloader_addr)"; platform="$(prop_ runtime.platform.path)"
+  if python3 "$esptool" --chip "$3" merge_bin -o "$UIT/pongclock_$1_volledig_$VER.bin" \
+       --flash_mode "$fmode" --flash_freq "$ffreq" --flash_size "$fsize" \
+       "$bladdr" "$4/pongclock_esp8266.ino.bootloader.bin" \
+       0x8000 "$4/pongclock_esp8266.ino.partitions.bin" \
+       0xe000 "$platform/tools/partitions/boot_app0.bin" \
+       0x10000 "$4/pongclock_esp8266.ino.bin" >> "$LOG" 2>&1; then
+    log "Gemaakt: $UIT/pongclock_$1_volledig_$VER.bin (voor Launcher op de SD-kaart, of USB vanaf 0x0)"
+  else
+    log "FOUT: volledig bestand voor $1 maken mislukt (zie verslag)"
+  fi
+}
+
+FQBN_TDECK="esp32:esp32:esp32s3:FlashSize=16M,PSRAM=opi,PartitionScheme=min_spiffs,USBMode=hwcdc,CDCOnBoot=cdc"
+
 case "$KEUZE" in
+  4) bouw tdeck "$FQBN_TDECK" esp32s3 ;;
   1) bouw cyd "esp32:esp32:esp32:PartitionScheme=min_spiffs" ;;
   2) bouw wemos "esp8266:esp8266:d1_mini" ;;
   3) bouw cyd "esp32:esp32:esp32:PartitionScheme=min_spiffs"
      bouw wemos "esp8266:esp8266:d1_mini" ;;
-  *) fout "ongeldige keuze '$KEUZE' (1, 2 of 3)" ;;
+  *) fout "ongeldige keuze '$KEUZE' (1, 2, 3 of 4)" ;;
 esac
 
 echo
 if [ "$OK" = 1 ]; then
   echo "Klaar. Upload de .bin in de webinterface: Systeem - Firmware bijwerken."
+  [ "$KEUZE" = 4 ] && echo "T-Deck met Launcher: zet het bestand met 'volledig' in de naam op de SD-kaart en installeer het met Launcher."
 else
   echo "Er is geen .bin gemaakt, zie de meldingen hierboven."
 fi

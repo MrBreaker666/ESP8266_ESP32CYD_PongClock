@@ -1,4 +1,4 @@
-# Bouwt de firmware voor beide borden bij elke wijziging op main en publiceert:
+# Bouwt de firmware voor alle borden (CYD, T-Deck, Wemos) bij elke wijziging op main en publiceert:
 #  - de webflasher met de nieuwste .bin's op GitHub Pages
 #  - de .bin's bij een release met het versienummer (laatste = "Latest")
 # Bij een pull request wordt alleen gebouwd (controle); de .bin's staan dan onder "Artifacts".
@@ -52,7 +52,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      # Vaste versie: met arduino-cli 1.6.x komen de prototypes voor de Wemos-build (esp8266-core 3.1.2) op een
+      # verkeerde plek (in het commentaarblok bovenaan), waardoor de Wemos niet meer bouwt. 1.1.1 werkt.
       - uses: arduino/setup-arduino-cli@v2
+        with:
+          version: 1.1.1
 
       - name: Borden en bibliotheken installeren
         run: |
@@ -65,7 +69,7 @@ jobs:
           cp hardware/cyd/User_Setup.h ~/Arduino/libraries/TFT_eSPI/User_Setup.h
           pip install pyserial
 
-      - name: Bouwen (CYD en Wemos) en webflasher maken
+      - name: Bouwen (CYD, T-Deck en Wemos) en webflasher maken
         run: tools/bouw_flasher.sh site
 
       - name: .bin's bewaren
@@ -105,6 +109,8 @@ jobs:
             echo "|---|---|"
             echo "| \`pongclock_cyd_$VER.bin\` | CYD: update via WiFi (Systeem > Firmware bijwerken) |"
             echo "| \`pongclock_cyd_volledig_$VER.bin\` | CYD: alles voor USB, vanaf adres 0x0 |"
+            echo "| \`pongclock_tdeck_$VER.bin\` | T-Deck: update via WiFi (niet als de klok onder Launcher draait) |"
+            echo "| \`pongclock_tdeck_volledig_$VER.bin\` | T-Deck: voor Launcher (SD-kaart > Install), en voor USB vanaf adres 0x0 |"
             echo "| \`pongclock_wemos_$VER.bin\` | Wemos D1 mini: update via WiFi, en via USB vanaf adres 0x0 |"
             echo
             awk -v v="$VER" 'index($0,"## Nieuw in " v)==1 {p=1; print; next} /^## /{if(p) exit} p' CHANGELOG.md

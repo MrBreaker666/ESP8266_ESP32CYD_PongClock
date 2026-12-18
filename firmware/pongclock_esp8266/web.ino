@@ -133,8 +133,8 @@ static void page_head() {
         "</style></head><body><h1>"));
   out_esc(clock_name());
 #if BOARD_CYD
-  if (strstr(clock_name(), "CYD")) out(F(" " FW_NUMBER "</h1>"));   // "Pong CYD v15.59", geen dubbele CYD
-  else out(F(" CYD " FW_NUMBER "</h1>"));                            // "Keuken CYD v15.59"
+  if (strstr(clock_name(), BOARD_SHORT)) out(F(" " FW_NUMBER "</h1>"));   // "Pong CYD v15.59", geen dubbele CYD
+  else out(F(" " BOARD_SHORT " " FW_NUMBER "</h1>"));                      // "Keuken CYD v15.59" / "Keuken T-Deck v15.92"
 #else
   out(F(" " FW_NUMBER "</h1>"));
 #endif

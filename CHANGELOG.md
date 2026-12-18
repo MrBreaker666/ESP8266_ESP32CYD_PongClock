@@ -1,7 +1,20 @@
 # Changelog
 
-Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
+Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD**, **alleen Wemos** of (vanaf v15.93) **alleen T-Deck**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
+
+## Nieuw in v15.93 (alleen T-Deck)
+
+- **Nieuw board: LilyGO T-Deck en T-Deck Plus (ESP32-S3).** Dezelfde sketch bouwt nu ook voor de T-Deck: kies in de Arduino IDE *ESP32S3 Dev Module* (instellingen in [hardware/tdeck/LEESMIJ.md](hardware/tdeck/LEESMIJ.md)). De T-Deck gebruikt de CYD-code (scherm, Home Assistant-scherm, gebaren, kalibratie), met daarbij:
+  - Touch via de GT911 (capacitief). Tik links/rechts = A/B, vasthouden = Home Assistant-scherm, net als op de CYD.
+  - Toetsenbord: **A** en **B** = knop A en B, **H** = Home Assistant-scherm. Trackball links/rechts = A/B, klikken = BOOT-knop (helderheid, in het startscherm A+B).
+  - Standaardnaam *Pong T-Deck*, adres `pongtdeck.local`, MQTT-voorvoegsel `pongtdeck_`.
+  - **Launcher** (bmorcelli): installeer `pongclock_tdeck_volledig_vX.bin` vanaf de SD-kaart. Onder Launcher weigert de klok een update via de webpagina; werk hem dan bij via Launcher.
+- `hardware/cyd/User_Setup.h` werkt nu voor de CYD **en** de T-Deck (kiest zelf op het board). Voor de CYD verandert er niets. Bouw je zelf voor de T-Deck, kopieer dit bestand dan opnieuw.
+- De firmwarecontrole bij *Firmware bijwerken* herkent T-Deck-bestanden (ESP32-S3): een T-Deck-bin wordt op de CYD en de Wemos geweigerd, en omgekeerd.
+- Webflasher, release en `tools/maak_bin.bat`/`maak_bin.sh` (keuze 4) kennen de T-Deck: `pongclock_tdeck_vX.bin` (update via WiFi) en `pongclock_tdeck_volledig_vX.bin` (Launcher, of USB vanaf 0x0).
+- Voor de CYD en de Wemos verandert er niets aan de werking.
+- **Getest:** de voorloper met dezelfde code (v15.92-2, los geleverd) draaide op een T-Deck. **v15.93 zelf is nog niet op hardware getest**, en de touchrichting van de gewone T-Deck tegenover de Plus is een aanname (`TDECK_PLUS` in `config.h`, standaard Plus; kalibreren lost het ook op). `maak_bin.bat` (Windows) is voor de T-Deck niet getest.
 
 ## Nieuw in v15.92 (alleen CYD)
 

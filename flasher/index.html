@@ -21,7 +21,7 @@
 </head>
 <body>
 <h1>Pong Klok flashen</h1>
-<p class="versie">Firmware <span id="versie">{{VERSIE}}</span> voor de CYD (ESP32-2432S028R) en de Wemos D1 mini (ESP8266)</p>
+<p class="versie">Firmware <span id="versie">{{VERSIE}}</span> voor de CYD (ESP32-2432S028R), de LilyGO T-Deck (ESP32-S3) en de Wemos D1 mini (ESP8266)</p>
 
 <p>Hiermee zet je de firmware vanuit de browser op het bord, zonder Arduino IDE of andere programma's.
 Daarna gaan updates via WiFi.</p>
@@ -33,7 +33,7 @@ Daarna gaan updates via WiFi.</p>
       (niet Firefox of Safari, niet op een telefoon).</span>
     <span slot="not-allowed">Flashen werkt alleen via een <code>https://</code>-adres.</span>
   </esp-web-install-button>
-  <p>Het bord wordt vanzelf herkend: een ESP32 krijgt de CYD-versie, een ESP8266 de Wemos-versie.</p>
+  <p>Het bord wordt vanzelf herkend: een ESP32 krijgt de CYD-versie, een ESP32-S3 de T-Deck-versie, een ESP8266 de Wemos-versie.</p>
 </div>
 
 <h2>Zo gaat het</h2>
@@ -52,6 +52,7 @@ Daarna gaan updates via WiFi.</p>
     <li>Linux (bijv. Mint): zet jezelf eenmalig in de groep <code>dialout</code> met <code>sudo usermod -a -G dialout $USER</code> en log daarna opnieuw in.</li>
     <li>Sluit eerst de Arduino IDE en andere programma's die de poort open kunnen hebben (seriële monitor).</li>
     <li>CYD: blijft het hangen op "verbinden", houd dan de knop <b>BOOT</b> ingedrukt, druk kort op <b>RST</b> en laat BOOT los. Probeer het daarna opnieuw.</li>
+    <li>T-Deck: zie je geen poort, zet hem dan in de downloadstand: houd de trackball ingedrukt terwijl je hem aanzet. Gebruik je Launcher, flash dan niet hier maar zet het bestand <i>pongclock_tdeck_volledig</i> op de SD-kaart en installeer het met Launcher.</li>
   </ul>
 </div>
 
@@ -63,8 +64,11 @@ Daarna gaan updates via WiFi.</p>
       <td><a href="firmware/pongclock_cyd_volledig_{{VERSIE}}.bin" download>pongclock_cyd_volledig_{{VERSIE}}.bin</a> (vanaf adres 0x0)</td></tr>
   <tr><td>Wemos D1 mini (ESP8266)</td><td><a href="firmware/pongclock_wemos_{{VERSIE}}.bin" download>pongclock_wemos_{{VERSIE}}.bin</a></td>
       <td>hetzelfde bestand (vanaf adres 0x0)</td></tr>
+  <tr><td>LilyGO T-Deck (ESP32-S3)</td><td><a href="firmware/pongclock_tdeck_{{VERSIE}}.bin" download>pongclock_tdeck_{{VERSIE}}.bin</a> (niet onder Launcher)</td>
+      <td><a href="firmware/pongclock_tdeck_volledig_{{VERSIE}}.bin" download>pongclock_tdeck_volledig_{{VERSIE}}.bin</a> (vanaf adres 0x0, en voor Launcher op de SD-kaart)</td></tr>
 </table>
-<p>Gebruik voor de update via WiFi <b>niet</b> het bestand <i>volledig</i>: dat is alleen voor USB.
+<p>Gebruik voor de update via WiFi <b>niet</b> het bestand <i>volledig</i>: dat is alleen voor USB (en bij de T-Deck voor Launcher).
+Draait de T-Deck onder Launcher, dan weigert de klok een update via WiFi: werk hem dan bij via Launcher.
 Dezelfde bestanden staan ook bij de <a href="https://github.com/MrBreaker666/ESP8266_ESP32CYD_PongClock/releases/latest">laatste release op GitHub</a>.</p>
 
 <p><a href="https://github.com/MrBreaker666/ESP8266_ESP32CYD_PongClock">Broncode en uitleg op GitHub</a>

@@ -6,7 +6,8 @@ rem  Gebruik: sleep de zip (ESP8266_ESP32CYD_PongClock-main.zip) op dit bestand,
 rem           of dubbelklik: dan wordt de nieuwste zip in Downloads gebruikt.
 rem  Nodig:   Arduino IDE 2 (gewoon of portable) met de esp32-core 2.0.17
 rem           en/of de esp8266-core, en de bibliotheken.
-rem  Resultaat: pongclock_cyd_vX.bin / pongclock_wemos_vX.bin naast de zip.
+rem  Resultaat: pongclock_cyd_vX.bin / pongclock_wemos_vX.bin naast de zip. Voor de T-Deck ook
+rem           pongclock_tdeck_volledig_vX.bin: voor Launcher (SD-kaart) en voor USB vanaf 0x0.
 rem  Verslag: maak_bin_log.txt naast dit script.
 rem ==========================================================================
 
@@ -141,16 +142,20 @@ rem ---- 4. welk board? ----
 echo.
 echo  1 = CYD (ESP32-2432S028R)
 echo  2 = Wemos D1 mini (ESP8266)
-echo  3 = allebei
-choice /c 123 /n /m "Kies 1, 2 of 3: "
+echo  3 = CYD en Wemos
+echo  4 = LilyGO T-Deck (ESP32-S3)
+choice /c 1234 /n /m "Kies 1, 2, 3 of 4: "
 set "KEUZE=%ERRORLEVEL%"
 set "OK=0"
 if "%KEUZE%"=="1" call :bouw cyd "esp32:esp32:esp32:PartitionScheme=min_spiffs"
 if "%KEUZE%"=="3" call :bouw cyd "esp32:esp32:esp32:PartitionScheme=min_spiffs"
 if "%KEUZE%"=="2" call :bouw wemos "esp8266:esp8266:d1_mini"
 if "%KEUZE%"=="3" call :bouw wemos "esp8266:esp8266:d1_mini"
+if "%KEUZE%"=="4" call :bouw tdeck "esp32:esp32:esp32s3:FlashSize=16M,PSRAM=opi,PartitionScheme=min_spiffs,USBMode=hwcdc,CDCOnBoot=cdc"
+if "%KEUZE%"=="4" if "%OK%"=="1" call :volledig tdeck "esp32:esp32:esp32s3:FlashSize=16M,PSRAM=opi,PartitionScheme=min_spiffs,USBMode=hwcdc,CDCOnBoot=cdc" esp32s3
 echo.
 if "%OK%"=="1" echo Klaar. Upload de .bin in de webinterface: Systeem - Firmware bijwerken.
+if "%OK%"=="1" if "%KEUZE%"=="4" echo T-Deck met Launcher: zet het bestand met "volledig" in de naam op de SD-kaart en installeer het met Launcher.
 if not "%OK%"=="1" echo Er is geen .bin gemaakt, zie de meldingen hierboven.
 exit /b 0
 
@@ -172,7 +177,7 @@ echo.
 echo === %1 bouwen, dit duurt een paar minuten ===
 >> "%LOG%" echo === %1 %~2 ===
 set "OUTDIR=%WERK%\out_%1"
-"%CLI%" %CFG% compile --fqbn %~2 --output-dir "%OUTDIR%" "%SKETCH%" >> "%LOG%" 2>&1
+"%CLI%" %CFG% compile --fqbn "%~2" --output-dir "%OUTDIR%" "%SKETCH%" >> "%LOG%" 2>&1
 if errorlevel 1 goto :bouwfout
 if not exist "%OUTDIR%\pongclock_esp8266.ino.bin" goto :bouwfout
 copy /y "%OUTDIR%\pongclock_esp8266.ino.bin" "%UIT%pongclock_%1_%VER%.bin" >nul
@@ -183,4 +188,30 @@ exit /b 0
 :bouwfout
 echo FOUT bij het bouwen voor %1. De laatste regels uit het verslag:
 powershell -NoProfile -Command "Get-Content -LiteralPath $env:LOG -Tail 25"
+exit /b 1
+
+rem %1 = naam, %2 = FQBN, %3 = chip: bootloader + partities + boot_app0 + programma in een bestand (vanaf 0x0).
+rem Voor de T-Deck: dat bestand heeft Launcher nodig om de spiffs-partitie voor de instellingen aan te maken.
+:volledig
+set "OUTDIR=%WERK%\out_%1"
+set "PROPS=%WERK%\props_%1.txt"
+"%CLI%" %CFG% compile --fqbn "%~2" --show-properties "%SKETCH%" > "%PROPS%" 2>> "%LOG%"
+set "ESPDIR=" & set "PLATDIR=" & set "FMODE=" & set "FFREQ=" & set "FSIZE=" & set "BLADDR="
+for /f "usebackq tokens=1,* delims==" %%A in ("%PROPS%") do (
+  if "%%A"=="runtime.tools.esptool_py.path" set "ESPDIR=%%B"
+  if "%%A"=="runtime.platform.path" set "PLATDIR=%%B"
+  if "%%A"=="build.flash_mode" set "FMODE=%%B"
+  if "%%A"=="build.flash_freq" set "FFREQ=%%B"
+  if "%%A"=="build.flash_size" set "FSIZE=%%B"
+  if "%%A"=="build.bootloader_addr" set "BLADDR=%%B"
+)
+if not exist "%ESPDIR%\esptool.exe" goto :volledigfout
+"%ESPDIR%\esptool.exe" --chip %3 merge_bin -o "%UIT%pongclock_%1_volledig_%VER%.bin" --flash_mode %FMODE% --flash_freq %FFREQ% --flash_size %FSIZE% %BLADDR% "%OUTDIR%\pongclock_esp8266.ino.bootloader.bin" 0x8000 "%OUTDIR%\pongclock_esp8266.ino.partitions.bin" 0xe000 "%PLATDIR%\tools\partitions\boot_app0.bin" 0x10000 "%OUTDIR%\pongclock_esp8266.ino.bin" >> "%LOG%" 2>&1
+if errorlevel 1 goto :volledigfout
+echo Gemaakt: %UIT%pongclock_%1_volledig_%VER%.bin (voor Launcher op de SD-kaart, of USB vanaf 0x0)
+>> "%LOG%" echo Gemaakt: %UIT%pongclock_%1_volledig_%VER%.bin
+exit /b 0
+:volledigfout
+echo FOUT: het volledige bestand voor %1 kon niet gemaakt worden (esptool niet gevonden of fout, zie verslag).
+>> "%LOG%" echo FOUT: volledig bestand %1, esptool: %ESPDIR%
 exit /b 1
