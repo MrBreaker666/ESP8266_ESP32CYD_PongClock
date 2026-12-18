@@ -9,6 +9,13 @@ Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ES
 - De LED-kleur zit niet in Home Assistant (MQTT), dus daar verandert niets. De Wemos heeft echte ledpanelen en geen kleurkeuze.
 - **Niet getest op echte hardware.**
 
+## Nieuw in v15.95 (alleen CYD en T-Deck)
+
+- **Tekst boven de klok instelbaar in Home Assistant.** De tekst die je op de webpagina onder *Klok > Weergave* bij *Tekst boven de klok* invult, is nu ook een tekstveld in Home Assistant: **Tekst boven de klok** (entiteit `text.<kloknaam>_tekst_boven_de_klok`, bijvoorbeeld `text.pong_cyd_tekst_boven_de_klok`). Wijzig je hem in Home Assistant, dan staat hij meteen op het scherm en wordt hij bewaard; wijzig je hem op de webpagina, dan ziet Home Assistant de nieuwe waarde. Maximaal 20 tekens, leeg = geen tekst. Je kunt hem ook vanuit een automatisering zetten met `text.set_value`. Topics: `<mqtt-id>/title` (toestand) en `<mqtt-id>/title/set`.
+- **Standaardtekst is nu "Retro Games Clock"** (was "Pong"). Dit geldt alleen voor een nieuwe klok of na een fabrieksreset: een klok die al een tekst bewaard heeft, houdt die tekst na de update.
+- De Wemos heeft geen tekst boven de klok (het LED-paneel heeft daar geen ruimte voor) en krijgt deze entiteit dus niet; voor de Wemos verandert er niets.
+- **Niet getest op echte hardware.**
+
 ## Nieuw in v15.94 (beide, ook T-Deck)
 
 - **Firmwareversie als sensor in Home Assistant.** De versie stond alleen in de apparaatinformatie (*Firmware: ESP v15.93*), en die kun je niet op een dashboard zetten. Nu meldt de klok ook een sensor **Firmware** aan (entiteit `sensor.<kloknaam>_firmware`, bijvoorbeeld `sensor.pong_klok_firmware` of `sensor.pong_cyd_firmware`) met dezelfde tekst: `ESP v15.94` (Wemos), `CYD v15.94` of `TDK v15.94` (T-Deck). Hij staat bij de gewone sensoren (niet bij Diagnose), dus ook in het automatische Overzicht, en je kunt hem als kaart of in een entiteitenlijst op elk dashboard zetten. De waarde wordt bij elke (her)verbinding met de broker opnieuw verstuurd, dus na een update zie je meteen de nieuwe versie.

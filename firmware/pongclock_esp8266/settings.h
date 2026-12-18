@@ -152,7 +152,7 @@ static CydBlock cy;
 static void cyd_defaults() {
   memset(&cy, 0, sizeof(cy));
   cy.magic = CYD_MAGIC;
-  strcpy(cy.title, "Pong");
+  strcpy(cy.title, "Retro Games Clock");   // v15.95, was "Pong"
 }
 #else
 #define EEPROM_BYTES (WX_ADDR + sizeof(WxBlock))
