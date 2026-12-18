@@ -3,6 +3,12 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD**, **alleen Wemos** of (vanaf v15.93) **alleen T-Deck**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.96 (alleen CYD en T-Deck)
+
+- **LED-kleur "Rood (Sure-paneel)".** In de keuzelijst LED-kleur (Klok > Weergave) heet rood nu *Rood (Sure-paneel)*, net als *Groen (Sure-paneel)*, en de kleur lijkt meer op de rode LED's van de Sure 2416-panelen. Die stralen rond 625-630 nm; dat rood is dieper dan het rood dat een scherm kan maken, dus de beste benadering is zuiver rood (RGB 255, 0, 0). Het oude rood (255, 16, 0) had een klein beetje groen erin en was daardoor iets oranjer. De gekozen kleur blijft bewaard (zelfde plek in de lijst); stond hij op rood, dan zie je na de update het nieuwe rood.
+- De LED-kleur zit niet in Home Assistant (MQTT), dus daar verandert niets. De Wemos heeft echte ledpanelen en geen kleurkeuze.
+- **Niet getest op echte hardware.**
+
 ## Nieuw in v15.94 (beide, ook T-Deck)
 
 - **Firmwareversie als sensor in Home Assistant.** De versie stond alleen in de apparaatinformatie (*Firmware: ESP v15.93*), en die kun je niet op een dashboard zetten. Nu meldt de klok ook een sensor **Firmware** aan (entiteit `sensor.<kloknaam>_firmware`, bijvoorbeeld `sensor.pong_klok_firmware` of `sensor.pong_cyd_firmware`) met dezelfde tekst: `ESP v15.94` (Wemos), `CYD v15.94` of `TDK v15.94` (T-Deck). Hij staat bij de gewone sensoren (niet bij Diagnose), dus ook in het automatische Overzicht, en je kunt hem als kaart of in een entiteitenlijst op elk dashboard zetten. De waarde wordt bij elke (her)verbinding met de broker opnieuw verstuurd, dus na een update zie je meteen de nieuwe versie.

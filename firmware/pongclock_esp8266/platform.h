@@ -56,7 +56,7 @@ static const char *const FRAME_NAMES[FRAME_COUNT] = {
 // LED-kleuren van het nagebootste paneel op de CYD (0 = amber, zoals het origineel)
 #define LED_COLOR_COUNT 10
 static const char *const LED_COLOR_NAMES[LED_COLOR_COUNT] = {
-  "Amber", "Rood", "Groen (Sure-paneel)", "Warm wit", "IJsblauw", "Cyaan", "Paars", "Roze", "Goud", "Regenboog" };
+  "Amber", "Rood (Sure-paneel)", "Groen (Sure-paneel)", "Warm wit", "IJsblauw", "Cyaan", "Paars", "Roze", "Goud", "Regenboog" };
 #if BOARD_CYD
 #define LIJST_JS ",'lijst','titel','ledkleur','tik0','tik1','tik2','tik3'"   // de keuzevelden in de webinterface (live opslaan)
 // Aanraken (v15.83): per gebaar een actie, in te stellen op de webpagina en in Home Assistant.
