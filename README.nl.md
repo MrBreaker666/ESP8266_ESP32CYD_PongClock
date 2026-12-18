@@ -270,8 +270,8 @@ snelheid van een ventilator, de stand van een thermostaat, een positie van een g
 Veel daarvan kan wel met een **knop** op een knoppenpagina (`> Label | dienst | entiteit | {data}`), bijvoorbeeld
 `> Rood | light.turn_on | light.bank | {"rgb_color":[255,0,0]}` of `> Snel | fan.set_percentage | fan.plafond | {"percentage":100}`.
 
-Camerabeeld en video kan het scherm niet tonen; van een camera of deurbel zie je alleen de toestand. Sinds v15.90 is de firmware
-op echte hardware getest (Wemos en CYD), sinds v15.93 ook op de T-Deck; zie de [CHANGELOG](CHANGELOG.md).
+Camerabeeld en video kan het scherm niet tonen; van een camera of deurbel zie je alleen de toestand. De firmware is
+op echte hardware getest (Wemos en CYD sinds v15.90, T-Deck sinds v15.93; v15.93 op alle drie); zie de [CHANGELOG](CHANGELOG.md).
 
 ## Eerste keer starten
 

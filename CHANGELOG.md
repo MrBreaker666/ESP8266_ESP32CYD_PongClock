@@ -14,7 +14,7 @@ Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ES
 - De firmwarecontrole bij *Firmware bijwerken* herkent T-Deck-bestanden (ESP32-S3): een T-Deck-bin wordt op de CYD en de Wemos geweigerd, en omgekeerd.
 - Webflasher, release en `tools/maak_bin.bat`/`maak_bin.sh` (keuze 4) kennen de T-Deck: `pongclock_tdeck_vX.bin` (update via WiFi) en `pongclock_tdeck_volledig_vX.bin` (Launcher, of USB vanaf 0x0).
 - Voor de CYD en de Wemos verandert er niets aan de werking.
-- **Getest op echte hardware** op een T-Deck: v15.93 werkt, met de standaardinstelling voor de touch. Of dat een gewone T-Deck of een Plus was, is niet bevestigd; de touchrichting van de gewone T-Deck tegenover de Plus blijft een aanname (`TDECK_PLUS` in `config.h`, standaard Plus; kalibreren lost het ook op). `maak_bin.bat` (Windows) is voor de T-Deck niet getest.
+- **Getest op echte hardware**, op de T-Deck, de CYD en de Wemos: v15.93 werkt op alle drie de borden (op de T-Deck met de standaardinstelling voor de touch). Daarmee draait ook alles uit v15.91 en v15.92 op echte hardware; bij die versies staat nog "niet getest" zoals het toen was. Of de T-Deck een gewone of een Plus was, is niet bevestigd; de touchrichting van de gewone T-Deck tegenover de Plus blijft een aanname (`TDECK_PLUS` in `config.h`, standaard Plus; kalibreren lost het ook op). `maak_bin.bat` (Windows) is voor de T-Deck niet getest.
 
 ## Nieuw in v15.92 (alleen CYD)
 
