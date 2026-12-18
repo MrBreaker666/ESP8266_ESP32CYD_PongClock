@@ -52,7 +52,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      # Vaste versie: met arduino-cli 1.6.x komen de prototypes voor de Wemos-build (esp8266-core 3.1.2) op een
+      # verkeerde plek (in het commentaarblok bovenaan), waardoor de Wemos niet meer bouwt. 1.1.1 werkt.
       - uses: arduino/setup-arduino-cli@v2
+        with:
+          version: 1.1.1
 
       - name: Borden en bibliotheken installeren
         run: |
