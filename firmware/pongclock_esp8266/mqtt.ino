@@ -218,6 +218,10 @@ static void mqtt_discovery() {
   }
   snprintf(x, sizeof(x), "\"command_topic\":\"%s/touch_cal/set\",\"icon\":\"mdi:target\",\"entity_category\":\"config\"", mqttId);
   mqtt_announce("button", "aanraken_kalibreren", "Aanraken kalibreren", x);
+  // v15.95: tekst boven de klok (de Wemos heeft geen plek voor zo'n tekst)
+  snprintf(x, sizeof(x), "\"command_topic\":\"%s/title/set\",\"state_topic\":\"%s/title\","
+           "\"icon\":\"mdi:format-title\",\"min\":0,\"max\":%d", mqttId, mqttId, TITLE_MAX);
+  mqtt_announce("text", "tekst_boven_klok", "Tekst boven de klok", x);
 #endif
 }
 
@@ -358,6 +362,13 @@ static void mqtt_publish_states(bool force) {
     snprintf(t, sizeof(t), "touch%d", g);
     mqtt_publish(t, TOUCH_ACT_NAMES[a]);
   }
+  static char titleSent[TITLE_MAX + 1];
+  static bool titleKnown = false;
+  if (force || !titleKnown || strcmp(titleSent, cy.title)) {
+    strlcpy(titleSent, cy.title, sizeof(titleSent));
+    titleKnown = true;
+    mqtt_publish("title", cy.title);
+  }
 #endif
 }
 
@@ -492,6 +503,7 @@ static void mqtt_message(char *topic, byte *payload, unsigned int len) {
       if (!strcmp(v, WX_SOURCE_NAMES[i])) apply_wx_source(i);
   }
 #if BOARD_CYD
+  else if (!strcmp(what, "title/set")) apply_title(v);
   else if (!strcmp(what, "touch_cal/set")) {
     if (millis() - mqttConnectedAt > MQTT_RESTART_GUARD_MS) touch_cal_request();   // niet door een bewaard bericht
   }
@@ -569,6 +581,7 @@ static void mqtt_connect() {
 #if BOARD_CYD
     for (int g = 0; g < TOUCH_GESTURES; g++) { char t[12]; snprintf(t, sizeof(t), "touch%d/set", g); mqtt.subscribe(mqtt_topic(t)); }
     mqtt.subscribe(mqtt_topic("touch_cal/set"));
+    mqtt.subscribe(mqtt_topic("title/set"));
 #endif
     mqtt.subscribe("homeassistant/status");
     memset(kvSub, 0, sizeof(kvSub));

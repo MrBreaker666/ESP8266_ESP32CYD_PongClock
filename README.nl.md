@@ -134,7 +134,8 @@ Op de CYD verschilt dit:
 - de BOOT-knop = helderheid: vasthouden en er verschijnt "Licht" met een balk, net als in het instellingenmenu. De
   helderheid loopt van laag naar hoog (daarna weer vanaf laag); laat los bij de stand die je wilt.
 - in het startscherm is de BOOT-knop A+B (fabrieksreset)
-- lijst om de klok, een eigen tekst erboven en de LED-kleur, in te stellen onder Klok > Weergave
+- lijst om de klok, een eigen tekst erboven en de LED-kleur, in te stellen onder Klok > Weergave; de tekst (standaard
+  *Retro Games Clock*) ook in Home Assistant (`text.<klok>_tekst_boven_de_klok`, vanaf v15.95)
 - standaardnaam *Pong CYD*, adres `pongcyd.local`
 - MQTT-voorvoegsel `pongcyd_` + chip-id (de Wemos: `pongklok_`). Vanaf v15.69; kwam je van een oudere versie, dan
   verschijnt de CYD in Home Assistant als nieuw apparaat en verwijder je het oude zelf.
