@@ -117,7 +117,7 @@ Optioneel: `-DWM_NODEBUG` in de compileropties laat de debugteksten van WiFiMana
 
 Sinds v15.93 bouwt dezelfde sketch ook voor de **LilyGO T-Deck** (ESP32-S3, 2,8" scherm met capacitieve touch, toetsenbord en trackball). Hij gebruikt de CYD-code: alles wat hieronder over de CYD staat (Home Assistant-scherm, gebaren, kalibratie) geldt ook voor de T-Deck. Extra: toetsen **A**/**B** = knop A/B, **H** = Home Assistant-scherm, trackball links/rechts = A/B, klikken = BOOT-knop. Standaardnaam *Pong T-Deck*, `pongtdeck.local`, MQTT-voorvoegsel `pongtdeck_`. Met **Launcher** installeer je `pongclock_tdeck_volledig_vX.bin` vanaf de SD-kaart. Uitleg, bouwinstellingen en aannames: [hardware/tdeck/LEESMIJ.md](hardware/tdeck/LEESMIJ.md).
 
-**Nog niet op hardware getest** (de voorloper met dezelfde code draaide wel op een T-Deck). De touchrichting van de gewone T-Deck tegenover de Plus is een aanname.
+**Getest op echte hardware** op een T-Deck: v15.93 werkt. Of dat een gewone T-Deck of een Plus was, is niet bevestigd, dus de touchrichting van de gewone T-Deck tegenover de Plus blijft een aanname.
 
 ## CYD-versie (ESP32-2432S028R)
 
@@ -270,8 +270,8 @@ snelheid van een ventilator, de stand van een thermostaat, een positie van een g
 Veel daarvan kan wel met een **knop** op een knoppenpagina (`> Label | dienst | entiteit | {data}`), bijvoorbeeld
 `> Rood | light.turn_on | light.bank | {"rgb_color":[255,0,0]}` of `> Snel | fan.set_percentage | fan.plafond | {"percentage":100}`.
 
-Camerabeeld en video kan het scherm niet tonen; van een camera of deurbel zie je alleen de toestand. Sinds v15.90 is de firmware
-op echte hardware getest (Wemos en CYD); zie de [CHANGELOG](CHANGELOG.md).
+Camerabeeld en video kan het scherm niet tonen; van een camera of deurbel zie je alleen de toestand. De firmware is
+op echte hardware getest (Wemos en CYD sinds v15.90, T-Deck sinds v15.93; v15.93 op alle drie); zie de [CHANGELOG](CHANGELOG.md).
 
 ## Eerste keer starten
 
