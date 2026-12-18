@@ -3,8 +3,8 @@
 Dezelfde sketch als voor de Wemos en de CYD (`firmware/pongclock_esp8266`). Kies je in de Arduino IDE een
 **ESP32-S3**, dan bouwt hij voor de T-Deck. ESP32 = CYD, ESP8266 = Wemos, zoals altijd.
 
-**Stand:** de voorloper (v15.92-2, zelfde code) draaide op een T-Deck: scherm en start werken. v15.93 zelf is nog
-niet op hardware getest. Of het een gewone T-Deck of een Plus was, is nog niet zeker (zie *Aannames*).
+**Stand:** v15.93 is op echte hardware getest op een T-Deck en werkt, met de standaardinstelling voor de touch.
+Of het een gewone T-Deck of een Plus was, is nog niet zeker (zie *Aannames*).
 
 ## Installeren met Launcher
 
