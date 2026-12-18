@@ -446,6 +446,15 @@ static void handle_root() {
   out(F("<small>Standaard: tik links = knop A, tik rechts = knop B, dubbele tik = timer stoppen, vasthouden (0,8 s) = "
         "Home Assistant-scherm. Heeft de dubbele tik een actie, dan telt een enkele tik pas na 0,35 s. In een menu "
         "blijft links knop A en rechts knop B; daar opent links 3 s vasthouden het Home Assistant-scherm.</small>"));
+#if BOARD_TDECK
+  select_start(F("Toetsenbordverlichting"), F("kblicht"));
+  for (byte i = 0; i < KB_LIGHT_COUNT; i++) {
+    out(F("<option value='")); out((long)i); out(i == kb_light() ? F("' selected>") : F("'>"));
+    out(KB_LIGHT_NAMES[i]); out(F("</option>"));
+  }
+  select_end();
+  out(F("<small>Alt+B op het toetsenbord zet de verlichting ook aan of uit, tot de klok opnieuw start.</small>"));
+#endif
   out(F("<div class='r'><span>Kalibratie</span><span>"));
   out(touch_calibrated() ? F("gekalibreerd") : F("standaard"));
   out(F("</span></div><button class='g' form='ftcal'>Scherm kalibreren</button> <button class='g' form='ftstd'>Standaard</button>"
@@ -846,6 +855,10 @@ static void post_klok() {
     tk[g] = parse_int(web.arg(nm).c_str(), 0, TACT_COUNT - 1, -1);
     if (tk[g] >= 0) anyTk = true;
   }
+#if BOARD_TDECK
+  long kl = parse_int(web.arg("kblicht").c_str(), 0, KB_LIGHT_COUNT - 1, -1);
+  if (kl >= 0) anyTk = true;
+#endif
 #else
   bool hasT = false;
   long lc = -1;
@@ -889,6 +902,9 @@ static void post_klok() {
   if (hasT) apply_title(web.arg("titel").c_str());
   if (lc >= 0) apply_led_color(lc);
   for (byte g = 0; g < TOUCH_GESTURES; g++) if (tk[g] >= 0) apply_touch_act(g, tk[g]);
+#if BOARD_TDECK
+  if (kl >= 0) apply_kb_light(kl);
+#endif
 #endif
   if (m >= 0 && m != current) request_mode(m);
   if (a >= 0 && a != ampm) apply_ampm(a);

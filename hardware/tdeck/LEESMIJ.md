@@ -34,6 +34,11 @@ update zou in de partitie van een ander Launcher-programma kunnen schrijven. Wer
 | Trackball naar links of rechts | knop A of knop B |
 | Klik op de trackball | de BOOT-knop: in het startscherm A+B (setup/reset), daarna helderheid |
 
+Toetsenbordverlichting (vanaf v15.97): standaard **uit**. Kies Uit, Laag, Midden of Hoog onder *Klok > Weergave >
+Toetsenbordverlichting* of in Home Assistant (`select.<klok>_toetsenbordverlichting`). Alt+B op het toetsenbord zet
+hem ook aan of uit, tot de klok opnieuw start. Werkt alleen als de toetsenbordfirmware het helderheidscommando van
+LilyGO kent (vanaf eind 2024).
+
 Houd de trackball **niet** ingedrukt terwijl je de T-Deck aanzet: dan start hij in de downloadstand.
 
 Naam en adres: standaard "Pong T-Deck", `http://pongtdeck.local`, MQTT-voorvoegsel `pongtdeck_`.

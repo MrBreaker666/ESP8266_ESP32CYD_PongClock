@@ -57,7 +57,14 @@ static const char *const FRAME_NAMES[FRAME_COUNT] = {
 #define LED_COLOR_COUNT 10
 static const char *const LED_COLOR_NAMES[LED_COLOR_COUNT] = {
   "Amber", "Rood (Sure-paneel)", "Groen (Sure-paneel)", "Warm wit", "IJsblauw", "Cyaan", "Paars", "Roze", "Goud", "Regenboog" };
-#if BOARD_CYD
+#if BOARD_TDECK
+#define LIJST_JS ",'lijst','titel','ledkleur','tik0','tik1','tik2','tik3','kblicht'"   // de keuzevelden in de webinterface (live opslaan)
+// Toetsenbordverlichting (v15.97): het toetsenbord heeft een eigen ESP32-C3 die de verlichting regelt; de klok
+// stuurt hem via I2C (0x55) commando 0x01 + helderheid 0-255 (LilyGO-toetsenbordfirmware). Standaard uit.
+#define KB_LIGHT_COUNT 4
+static const char *const KB_LIGHT_NAMES[KB_LIGHT_COUNT] = { "Uit", "Laag", "Midden", "Hoog" };
+static const uint8_t KB_LIGHT_DUTY[KB_LIGHT_COUNT] = { 0, 40, 127, 255 };
+#elif BOARD_CYD
 #define LIJST_JS ",'lijst','titel','ledkleur','tik0','tik1','tik2','tik3'"   // de keuzevelden in de webinterface (live opslaan)
 // Aanraken (v15.83): per gebaar een actie, in te stellen op de webpagina en in Home Assistant.
 // Gebaren: 0 = tik links, 1 = tik rechts, 2 = dubbele tik, 3 = vasthouden (TOUCH_LONG_MS). In een menu

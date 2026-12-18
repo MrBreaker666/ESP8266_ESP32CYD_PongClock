@@ -99,6 +99,16 @@ void apply_touch_act(byte g, byte a) {
   settings_save();
 }
 
+#if BOARD_TDECK
+// toetsenbordverlichting: 0 = uit, 1-3 = laag/midden/hoog (bit 2..3 van cy.touchSet)
+void apply_kb_light(byte v) {
+  if (v >= KB_LIGHT_COUNT || v == kb_light()) return;
+  cy.touchSet = (cy.touchSet & ~0x0C) | (v << 2);
+  settings_save();
+  kbLightDirty = true;                      // tdeck_keys() stuurt het bij de volgende keer dat hij het toetsenbord leest
+}
+#endif
+
 // tekst boven de klok: alleen gewone tekens (het lettertype van het scherm), spaties aan de randen weg
 void apply_title(const char *in) {
   char t[TITLE_MAX + 1];

@@ -3,6 +3,15 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD**, **alleen Wemos** of (vanaf v15.93) **alleen T-Deck**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.97 (alleen T-Deck)
+
+- **Toetsenbordverlichting standaard uit, en instelbaar.** De verlichting van het toetsenbord stond aan. De klok zet hem nu bij het opstarten **uit**. Je kunt hem zelf kiezen onder *Klok > Weergave > Toetsenbordverlichting*: **Uit**, **Laag**, **Midden** of **Hoog**. Ook in Home Assistant: keuzelijst **Toetsenbordverlichting** (entiteit `select.<kloknaam>_toetsenbordverlichting`, bijvoorbeeld `select.pong_t_deck_toetsenbordverlichting`; topics `<mqtt-id>/kblight` en `<mqtt-id>/kblight/set`). De keuze wordt bewaard.
+- Hoe het werkt: het toetsenbord heeft een eigen processor (ESP32-C3) die de verlichting regelt. De klok stuurt die via I2C (adres 0x55) het commando van LilyGO voor de helderheid (0x01 + 0-255; Laag = 40, Midden = 127, Hoog = 255). Dat gebeurt bij het eerste contact met het toetsenbord, nog een keer na 5 s (het toetsenbord zet bij zijn eigen start de verlichting op zijn standaard), na een wijziging en als het toetsenbord na een storing weer antwoordt.
+- **Alt+B** op het toetsenbord zet de verlichting nog steeds aan of uit; dat blijft zo tot de klok opnieuw start of je de instelling wijzigt.
+- Werkt alleen als de firmware van het toetsenbord dit commando kent (LilyGO-toetsenbordfirmware vanaf eind 2024). Blijft de verlichting aan, dan kent jouw toetsenbord het commando niet; Alt+B werkt dan wel.
+- Geen nieuw instellingenblok: de keuze staat in een ongebruikt deel van het bestaande CYD/T-Deck-blok, dus na de update blijven je andere instellingen staan. Voor de CYD en de Wemos verandert er niets.
+- **Niet getest op echte hardware.**
+
 ## Nieuw in v15.96 (alleen CYD en T-Deck)
 
 - **LED-kleur "Rood (Sure-paneel)".** In de keuzelijst LED-kleur (Klok > Weergave) heet rood nu *Rood (Sure-paneel)*, net als *Groen (Sure-paneel)*, en de kleur lijkt meer op de rode LED's van de Sure 2416-panelen. Die stralen rond 625-630 nm; dat rood is dieper dan het rood dat een scherm kan maken, dus de beste benadering is zuiver rood (RGB 255, 0, 0). Het oude rood (255, 16, 0) had een klein beetje groen erin en was daardoor iets oranjer. De gekozen kleur blijft bewaard (zelfde plek in de lijst); stond hij op rood, dan zie je na de update het nieuwe rood.

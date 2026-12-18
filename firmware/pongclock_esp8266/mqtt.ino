@@ -223,6 +223,15 @@ static void mqtt_discovery() {
            "\"icon\":\"mdi:format-title\",\"min\":0,\"max\":%d", mqttId, mqttId, TITLE_MAX);
   mqtt_announce("text", "tekst_boven_klok", "Tekst boven de klok", x);
 #endif
+#if BOARD_TDECK
+  // v15.97: toetsenbordverlichting (alleen T-Deck)
+  n = snprintf(x, sizeof(x), "\"command_topic\":\"%s/kblight/set\",\"state_topic\":\"%s/kblight\","
+               "\"icon\":\"mdi:keyboard-outline\",\"options\":[", mqttId, mqttId);
+  for (int i = 0; i < KB_LIGHT_COUNT && n < (int)sizeof(x); i++)
+    n += snprintf(x + n, sizeof(x) - n, "%s\"%s\"", i ? "," : "", KB_LIGHT_NAMES[i]);
+  if (n < (int)sizeof(x)) snprintf(x + n, sizeof(x) - n, "]");
+  mqtt_announce_ram("select", "toetsenbordverlichting", "Toetsenbordverlichting", x);
+#endif
 }
 
 // tijdstip voor Home Assistant (UTC); "None" = onbekend
@@ -370,6 +379,13 @@ static void mqtt_publish_states(bool force) {
     mqtt_publish("title", cy.title);
   }
 #endif
+#if BOARD_TDECK
+  static int kbSent = -1;
+  if (force || kbSent != kb_light()) {
+    kbSent = kb_light();
+    mqtt_publish("kblight", KB_LIGHT_NAMES[kbSent]);
+  }
+#endif
 }
 
 static unsigned long mqttConnectedAt = 0;
@@ -504,6 +520,12 @@ static void mqtt_message(char *topic, byte *payload, unsigned int len) {
   }
 #if BOARD_CYD
   else if (!strcmp(what, "title/set")) apply_title(v);
+#if BOARD_TDECK
+  else if (!strcmp(what, "kblight/set")) {
+    for (int i = 0; i < KB_LIGHT_COUNT; i++)
+      if (!strcmp(v, KB_LIGHT_NAMES[i])) apply_kb_light(i);
+  }
+#endif
   else if (!strcmp(what, "touch_cal/set")) {
     if (millis() - mqttConnectedAt > MQTT_RESTART_GUARD_MS) touch_cal_request();   // niet door een bewaard bericht
   }
@@ -582,6 +604,9 @@ static void mqtt_connect() {
     for (int g = 0; g < TOUCH_GESTURES; g++) { char t[12]; snprintf(t, sizeof(t), "touch%d/set", g); mqtt.subscribe(mqtt_topic(t)); }
     mqtt.subscribe(mqtt_topic("touch_cal/set"));
     mqtt.subscribe(mqtt_topic("title/set"));
+#if BOARD_TDECK
+    mqtt.subscribe(mqtt_topic("kblight/set"));
+#endif
 #endif
     mqtt.subscribe("homeassistant/status");
     memset(kvSub, 0, sizeof(kvSub));

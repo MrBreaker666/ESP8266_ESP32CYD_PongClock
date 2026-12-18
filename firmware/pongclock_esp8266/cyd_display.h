@@ -82,6 +82,21 @@ static bool kbPresent = true;
 static bool keyHaReq = false;               // toets H: touch_update() opent het Home Assistant-scherm
 static void key_press(byte side) { keySide = side; keyUntil = millis() + KEY_PRESS_MS; }
 
+// Toetsenbordverlichting (v15.97): stand 0-3 (KB_LIGHT_NAMES), bewaard in bit 2..3 van cy.touchSet, zodat het
+// instellingenblok even groot blijft (een oude klok had daar 0 = uit). Het toetsenbord zelf (ESP32-C3) zet de
+// verlichting aan of uit; de klok stuurt het commando bij het eerste contact, na een wijziging en als het
+// toetsenbord na een storing weer antwoordt. Alt+B op het toetsenbord werkt daarna nog steeds (tot de volgende keer).
+static bool kbLightDirty = true;
+static byte kb_light() { return (cy.touchSet >> 2) & 3; }
+static void kb_light_send() {
+  Wire.beginTransmission((uint8_t)KB_ADDR);
+  Wire.write((uint8_t)0x01);                // LILYGO_KB_BRIGHTNESS_CMD
+  Wire.write(KB_LIGHT_DUTY[kb_light()]);
+  bool ok = Wire.endTransmission() == 0;
+  Serial.printf("toetsenbordverlichting: %s%s\n", KB_LIGHT_NAMES[kb_light()], ok ? "" : " (niet gelukt)");
+  if (ok) kbLightDirty = false;
+}
+
 static void tdeck_keys() {
   static unsigned long lastKb = 0;
   static byte kbFails = 0;
@@ -89,12 +104,19 @@ static void tdeck_keys() {
   if (kbPresent && now - lastKb >= 30) {
     lastKb = now;
     if (Wire.requestFrom((uint8_t)KB_ADDR, (uint8_t)1) == 1) {
+      static bool kbResent = false;
+      if (kbFails > 3) kbLightDirty = true;  // toetsenbord was even weg (opnieuw gestart?): verlichting opnieuw
+      if (!kbResent && now > 5000) {         // nog een keer na 5 s: het toetsenbord zet bij zijn eigen start de
+        kbResent = true;                     // verlichting op zijn standaard en kan ons eerste commando overschrijven
+        kbLightDirty = true;
+      }
       kbFails = 0;
       char c = Wire.read();
       if (c == 'a' || c == 'A') key_press(1);
       else if (c == 'b' || c == 'B') key_press(2);
       else if (c == 'h' || c == 'H') keyHaReq = true;
       if (c) Serial.printf("toets: 0x%02X\n", (uint8_t)c);
+      if (kbLightDirty) kb_light_send();
     } else if (++kbFails > 50) {             // geen toetsenbord: niet meer vragen
       kbPresent = false;
       Serial.println(F("toetsenbord: niet gevonden"));
