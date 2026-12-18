@@ -283,7 +283,7 @@ op echte hardware getest (Wemos en CYD sinds v15.90, T-Deck sinds v15.93; v15.93
 
 ## Home Assistant
 
-Vul de MQTT-broker in op de webpagina. De klok meldt zichzelf aan via MQTT-discovery, met een apparaatnaam van de eigen kloknaam (standaard *Pong Klok*, adres `pongklok.local`). De volledige lijst entiteiten en voorbeelden voor automatiseringen staat in [CHANGELOG.md](CHANGELOG.md) (kop *Home Assistant* en de notities bij v13 en v14).
+Vul de MQTT-broker in op de webpagina. De klok meldt zichzelf aan via MQTT-discovery, met een apparaatnaam van de eigen kloknaam (standaard *Pong Klok*, adres `pongklok.local`). De volledige lijst entiteiten en voorbeelden voor automatiseringen staat in [CHANGELOG.md](CHANGELOG.md) (kop *Home Assistant* en de notities bij v13 en v14). Sinds v15.94 staat de firmwareversie ook als sensor *Firmware* (`sensor.<kloknaam>_firmware`) in Home Assistant, zodat je hem op een dashboard kunt zetten.
 
 <img src="docs/images/ha-apparaat.png" width="384" alt="De klok als apparaat in Home Assistant"> <img src="docs/images/ha-apparaten-overzicht.png" width="487" alt="Drie klokken naast elkaar in Home Assistant">
 
