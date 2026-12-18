@@ -276,6 +276,10 @@ op echte hardware getest (Wemos en CYD); zie de [CHANGELOG](CHANGELOG.md).
 
 Vul de MQTT-broker in op de webpagina. De klok meldt zichzelf aan via MQTT-discovery, met een apparaatnaam van de eigen kloknaam (standaard *Pong Klok*, adres `pongklok.local`). De volledige lijst entiteiten en voorbeelden voor automatiseringen staat in [CHANGELOG.md](CHANGELOG.md) (kop *Home Assistant* en de notities bij v13 en v14).
 
+<img src="docs/images/ha-apparaat.png" width="384" alt="De klok als apparaat in Home Assistant">
+
+*Een deel van de apparaatpagina van de klok in Home Assistant (klok met de naam "Pong Klok woonkamer rood").*
+
 ## Indeling
 
 ```
