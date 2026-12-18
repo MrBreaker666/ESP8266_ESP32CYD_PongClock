@@ -44,7 +44,8 @@ mkdir -p "$UIT/firmware"
 # pongclock_<naam>_volledig_vX.bin (bootloader + partities + boot_app0 + app, voor USB vanaf 0x0).
 esp32_bouw() {
   local naam="$1" chip="$2" fqbn="$3"
-  $CLI compile --fqbn "$fqbn" --output-dir "$WERK/$naam" "$SKETCH"
+  # eigen bouwmap per board: anders hergebruikt arduino-cli soms de voorbewerkte sketch van het vorige board
+  $CLI compile --fqbn "$fqbn" --build-path "$WERK/build_$naam" --output-dir "$WERK/$naam" "$SKETCH"
   # flash-instellingen en paden precies zoals de core ze bij een USB-upload gebruikt
   local PROPS
   PROPS="$($CLI compile --fqbn "$fqbn" --show-properties "$SKETCH")"
@@ -69,7 +70,7 @@ esp32_bouw cyd esp32 "esp32:esp32:esp32:PartitionScheme=min_spiffs"
 esp32_bouw tdeck esp32s3 "$FQBN_TDECK"
 
 # ---- Wemos D1 mini (ESP8266) ----
-$CLI compile --fqbn "esp8266:esp8266:d1_mini" --output-dir "$WERK/wemos" "$SKETCH"
+$CLI compile --fqbn "esp8266:esp8266:d1_mini" --build-path "$WERK/build_wemos" --output-dir "$WERK/wemos" "$SKETCH"
 cp "$WERK/wemos/pongclock_esp8266.ino.bin" "$UIT/firmware/pongclock_wemos_$VER.bin"
 
 # ---- webflasher ----
