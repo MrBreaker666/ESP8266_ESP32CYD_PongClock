@@ -133,6 +133,10 @@ On the CYD the screen draws the 48x16 LEDs; a short touch on the left half is bu
 
 Enter the MQTT broker on the web page. The clock announces itself with MQTT discovery, using a device name from the clock's own name (default *Pong Klok*, address `pongklok.local`). The full list of entities and automation examples is in [CHANGELOG.md](CHANGELOG.md) (section *Home Assistant* and the notes for v13 and v14).
 
+<img src="docs/images/ha-apparaat.png" width="384" alt="The clock as a device in Home Assistant"> <img src="docs/images/ha-apparaten-overzicht.png" width="487" alt="Three clocks side by side in Home Assistant">
+
+*Left: part of the clock's device page in Home Assistant (clock named "Pong Klok woonkamer rood"). Right: all entities of three clocks side by side.*
+
 ## Source layout
 
 ```
