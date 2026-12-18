@@ -63,7 +63,8 @@ update via de webinterface niet.
 4. Kies:
    - **1** = CYD
    - **2** = Wemos
-   - **3** = allebei
+   - **3** = CYD en Wemos
+   - **4** = LilyGO T-Deck (maakt ook `pongclock_tdeck_volledig_vX.bin` voor Launcher, zie [hardware/tdeck/LEESMIJ.md](../hardware/tdeck/LEESMIJ.md))
 5. Wacht een paar minuten. Daarna staat naast de zip bijvoorbeeld `pongclock_cyd_v15.63.bin` of
    `pongclock_wemos_v15.63.bin`.
 6. Open de webinterface van de klok, ga naar **Systeem > Firmware bijwerken**, kies de .bin en druk op
@@ -135,7 +136,7 @@ unzip -j ESP8266_ESP32CYD_PongClock-main.zip '*/tools/maak_bin.sh'   # alleen he
 bash maak_bin.sh ESP8266_ESP32CYD_PongClock-main.zip
 ```
 
-Zonder zip pakt het script de nieuwste `*PongClock*.zip` uit `~/Downloads`. Kies daarna 1, 2 of 3. Je
+Zonder zip pakt het script de nieuwste `*PongClock*.zip` uit `~/Downloads`. Kies daarna 1, 2, 3 of 4 (4 = T-Deck). Je
 kunt de keuze ook meegeven: `bash maak_bin.sh ESP8266_ESP32CYD_PongClock-main.zip 3`.
 
 Het script zoekt `arduino-cli` in deze volgorde:

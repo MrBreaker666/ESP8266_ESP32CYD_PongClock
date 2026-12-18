@@ -1,11 +1,18 @@
 // Verschillen tussen de twee borden op een plek. Kies in de Arduino IDE het board:
 //   "LOLIN(WEMOS) D1 R2 & mini"  -> ESP8266-klok met HT1632C LED-panelen en knoppen
 //   "ESP32 Dev Module"           -> CYD (ESP32-2432S028R) met TFT-scherm en touch
-// De rest van de code is voor beide borden gelijk.
+//   "ESP32S3 Dev Module"         -> LilyGO T-Deck / T-Deck Plus (ESP32-S3) met TFT-scherm, touch en toetsenbord
+// De rest van de code is voor alle borden gelijk. De T-Deck gebruikt de CYD-code (BOARD_CYD = "bord met
+// TFT-scherm"); alleen wat echt anders is staat onder BOARD_TDECK.
 #pragma once
 
 #if defined(ESP32)
-  #define BOARD_CYD 1
+  #define BOARD_CYD 1                    // 1 = bord met TFT-scherm (CYD of T-Deck)
+  #if defined(CONFIG_IDF_TARGET_ESP32S3)
+    #define BOARD_TDECK 1                // LilyGO T-Deck (ESP32-S3)
+  #else
+    #define BOARD_TDECK 0
+  #endif
   #include <WiFi.h>
   #include <esp_wifi.h>                  // opgeslagen WiFi-gegevens lezen
   #include "esp_sntp.h"                  // melding als SNTP de tijd gezet heeft
@@ -14,11 +21,20 @@
   #include <Update.h>
   #include <SPI.h>
   #include <TFT_eSPI.h>                  // instellingen: User_Setup.h van de TFT_eSPI-bibliotheek
-  #include <XPT2046_Touchscreen.h>
   typedef WebServer PlatWebServer;
-  #define BOARD_MODEL "ESP32-2432S028R (CYD)"
+  #if BOARD_TDECK
+    #include <esp_partition.h>           // Launcher herkennen (zie plat_launcher())
+    #define BOARD_MODEL "LilyGO T-Deck (ESP32-S3)"
+    #define BOARD_SHORT "T-Deck"
+  #else
+    #include <XPT2046_Touchscreen.h>
+    #define BOARD_MODEL "ESP32-2432S028R (CYD)"
+    #define BOARD_SHORT "CYD"
+  #endif
 #elif defined(ESP8266)
   #define BOARD_CYD 0
+  #define BOARD_TDECK 0
+  #define BOARD_SHORT ""
   #include <ESP8266WiFi.h>
   #include <coredecls.h>                 // settimeofday_cb
   #include <ESP8266WebServer.h>
@@ -30,7 +46,7 @@
   typedef ESP8266WebServer PlatWebServer;
   #define BOARD_MODEL "Wemos D1 mini"
 #else
-  #error "Kies als board een ESP8266 (Wemos D1 mini) of een ESP32 (ESP32 Dev Module)"
+  #error "Kies als board een ESP8266 (Wemos D1 mini), een ESP32 (ESP32 Dev Module, CYD) of een ESP32-S3 (ESP32S3 Dev Module, T-Deck)"
 #endif
 
 // Lijst (rand) rond de klok op het CYD-scherm; keuze in de webinterface, bewaard in wx._p[0]
@@ -113,10 +129,21 @@ static inline bool plat_update_begin() {
 }
 
 // Webpagina: waarschuwen als de bestandsnaam bij het andere board lijkt te horen (de klok controleert het daarna ook zelf)
-#if BOARD_CYD
-#define FW_NAME_CHECK_JS "if(/wemos|d1_mini/.test(fn)&&!confirm('Deze bestandsnaam lijkt op firmware voor de Wemos. Dit is de CYD. Toch versturen?'))return;"
+#if BOARD_TDECK
+#define FW_NAME_CHECK_JS "if(/wemos|d1_mini|cyd/.test(fn)&&!confirm('Deze bestandsnaam lijkt op firmware voor een ander board. Dit is de T-Deck. Toch versturen?'))return;"
+#elif BOARD_CYD
+#define FW_NAME_CHECK_JS "if(/wemos|d1_mini|tdeck|t-deck/.test(fn)&&!confirm('Deze bestandsnaam lijkt op firmware voor een ander board. Dit is de CYD. Toch versturen?'))return;"
 #else
-#define FW_NAME_CHECK_JS "if(/cyd|esp32/.test(fn)&&!confirm('Deze bestandsnaam lijkt op firmware voor de CYD. Dit is de Wemos. Toch versturen?'))return;"
+#define FW_NAME_CHECK_JS "if(/cyd|esp32|tdeck|t-deck/.test(fn)&&!confirm('Deze bestandsnaam lijkt op firmware voor de CYD of T-Deck. Dit is de Wemos. Toch versturen?'))return;"
+#endif
+
+#if BOARD_TDECK
+// Draait de klok onder Launcher (bmorcelli)? Launcher staat zelf in een app-partitie van het type "test" en zet
+// de geinstalleerde programma's in ota_x-partities. Een update via de webpagina zou dan in de partitie van een
+// ander programma kunnen schrijven, dus dan bijwerken via Launcher (SD-kaart).
+static bool plat_launcher() {
+  return esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_TEST, nullptr) != nullptr;
+}
 #endif
 
 // Past dit firmwarebestand bij dit board? Kijkt naar het begin van de .bin (minstens 36 bytes).
@@ -124,19 +151,29 @@ static inline bool plat_update_begin() {
 //  - beide: byte 0 = 0xE9 (ESP-image)
 //  - startadres (bytes 4-7): ESP8266 0x4010xxxx, ESP32 0x4008xxxx-0x400Bxxxx
 //  - ESP32-app: bytes 32-35 = 0xABCD5432 (app-beschrijving); een bootloader- of merged-bestand heeft die niet
+//  - ESP32/ESP32-S3: bytes 12-13 = chip-id (0 = ESP32, 9 = ESP32-S3)
 static const char *plat_check_image(const uint8_t *b, size_t n) {
   if (n < 36) return "bestand te klein";
   if (b[0] != 0xE9) return "geen firmwarebestand (gebruik de .bin zonder 'merged' of 'bootloader' in de naam)";
   uint32_t entry = (uint32_t)b[4] | ((uint32_t)b[5] << 8) | ((uint32_t)b[6] << 16) | ((uint32_t)b[7] << 24);
   bool is8266 = (entry >> 16) == 0x4010;
   bool is32 = entry >= 0x40080000UL && entry < 0x400C0000UL;
-#if BOARD_CYD
+  bool isS3 = entry >= 0x40370000UL && entry < 0x403E0000UL;    // ESP32-S3 (T-Deck)
+  uint16_t chip = (uint16_t)b[12] | ((uint16_t)b[13] << 8);
+#if BOARD_TDECK
+  if (is8266) return "dit is firmware voor de Wemos (ESP8266), niet voor de T-Deck";
+  if (chip == 0 && is32) return "dit is firmware voor de CYD (ESP32), niet voor de T-Deck";
+  if (chip != 9 || !isS3) return "dit is geen ESP32-S3-firmware";
+  if (!(b[32] == 0x32 && b[33] == 0x54 && b[34] == 0xCD && b[35] == 0xAB))
+    return "dit is geen ESP32-S3-programma (bootloader, merged-bestand of ander bestand?)";
+#elif BOARD_CYD
   if (is8266) return "dit is firmware voor de Wemos (ESP8266), niet voor de CYD";
+  if (isS3) return "dit is firmware voor de T-Deck (ESP32-S3), niet voor de CYD";
   if (!is32) return "dit is geen ESP32-firmware";
   if (!(b[32] == 0x32 && b[33] == 0x54 && b[34] == 0xCD && b[35] == 0xAB))
     return "dit is geen ESP32-programma (bootloader of ander bestand?)";
 #else
-  if (is32) return "dit is firmware voor de CYD (ESP32), niet voor de Wemos";
+  if (is32 || isS3) return "dit is firmware voor de CYD of T-Deck (ESP32), niet voor de Wemos";
   if (!is8266) return "dit is geen ESP8266-firmware";
 #endif
   return nullptr;

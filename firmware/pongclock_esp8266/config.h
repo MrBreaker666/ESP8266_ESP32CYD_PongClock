@@ -1,8 +1,10 @@
-// ---- Instellingen voor de Pong Clock: ESP8266 (Wemos D1 mini) en ESP32 (CYD) ----
+// ---- Instellingen voor de Pong Clock: ESP8266 (Wemos D1 mini), ESP32 (CYD) en ESP32-S3 (LilyGO T-Deck) ----
 
 // Versie op het opstartscherm en in de Serial-log (max. 11 tekens)
-#define FW_NUMBER     "v15.92"               // staat ook achter de naam op de webpagina
-#if defined(ESP32)
+#define FW_NUMBER     "v15.93"               // staat ook achter de naam op de webpagina
+#if defined(ESP32) && defined(CONFIG_IDF_TARGET_ESP32S3)
+#define FW_VERSION    "TDK " FW_NUMBER
+#elif defined(ESP32)
 #define FW_VERSION    "CYD " FW_NUMBER
 #else
 #define FW_VERSION    "ESP " FW_NUMBER
@@ -26,6 +28,43 @@
 #define BOOT_WINDOW_MS      5000    // zoveel tijd om een knop in te drukken
 #define BOOT_HOLD_MS        3000    // zo lang vasthouden
 
+#if defined(ESP32) && defined(CONFIG_IDF_TARGET_ESP32S3)
+// ---- LilyGO T-Deck / T-Deck Plus (ESP32-S3) ----
+// Pinnen volgens LilyGO (utilities.h in github.com/Xinyuan-LilyGO/T-Deck). Scherm-pinnen (ST7789: MOSI 41,
+// MISO 38, SCLK 40, CS 12, DC 11, BL 42) staan in User_Setup.h van TFT_eSPI.
+#define TDECK_PLUS        1     // 1 = T-Deck Plus, 0 = gewone T-Deck: alleen voor de richting van de touch
+                                //     (links/rechts gespiegeld bij de gewone). Kalibreren lost het ook op.
+#define TDECK_LILYGO_INIT 1     // 1 = na het starten van het scherm de init-reeks van LilyGO sturen (zelfde
+                                //     kleuren/gamma als de fabrieksfirmware, voor T-Deck en T-Deck Plus)
+#define PIN_POWERON   10        // voeding van scherm, toetsenbord, touch, SD en LoRa: HOOG
+#define PIN_SD_CS     39        // SD-kaart en LoRa zitten op dezelfde SPI-bus als het scherm:
+#define PIN_RADIO_CS   9        //   hun CS hoog houden
+#define PIN_SDA       18        // I2C: touch (GT911), toetsenbord (0x55) en een optionele DS3231
+#define PIN_SCL        8
+#define PIN_TOUCH_INT 16
+#define PIN_BOOT_BTN   0        // klikken op de trackball = BOOT-knop: in het startscherm A+B, daarna helderheid
+#define PIN_TB_UP      3        // trackball (puls per stapje)
+#define PIN_TB_DOWN   15
+#define PIN_TB_LEFT    1
+#define PIN_TB_RIGHT   2
+#define KB_ADDR      0x55       // toetsenbord (ESP32-C3): geeft per keer 1 teken, 0 = niets
+#define TB_STEPS       2        // trackball: zoveel pulsjes dezelfde kant op = 1 druk op knop A (links) of B (rechts)
+#define KEY_PRESS_MS 150        // een toets of trackballbeweging telt als zo lang aanraken van links of rechts
+
+#define DISPLAY_ROTATION 1      // liggend, toetsenbord onder het scherm
+
+// Touch (GT911, capacitief). De klok geeft de positie door als "ruwe" waarde = schermpixel x 10, zodat de
+// kalibratie (Klok > Weergave > Aanraken) en de grenzen hieronder hetzelfde werken als bij de CYD.
+#define TOUCH_SPLIT_X  1600
+#define TOUCH_SWAP_LR  (TDECK_PLUS ? 0 : 1)
+#define TOUCH_MIN_Z    1
+#define HD_TOUCH_X_MIN 0
+#define HD_TOUCH_X_MAX 3200
+#define HD_TOUCH_Y_MIN 0
+#define HD_TOUCH_Y_MAX 2400
+#define HD_TOUCH_FLIP_Y 1
+
+#else
 #if defined(ESP32)
 // ---- CYD (ESP32-2432S028R) ----
 // Scherm-pinnen (ILI9341 op HSPI: MOSI 13, MISO 12, SCLK 14, CS 15, DC 2, BL 21) staan in User_Setup.h van TFT_eSPI.
@@ -50,7 +89,11 @@
 #define TOUCH_SPLIT_X  2000
 #define TOUCH_SWAP_LR  0
 #define TOUCH_MIN_Z    400
+#endif  // CYD
+#endif  // T-Deck of CYD
 
+#if defined(ESP32)
+// ---- CYD en T-Deck ----
 // Virtueel LED-paneel: 48x16 "LED's" midden op het 320x240 scherm.
 #define LED_PITCH   6                               // afstand tussen LED's (pixels): 48*6 = 288 breed
 #define LED_RADIUS  2                               // straal van een LED; 0 = vierkante LED's
@@ -82,11 +125,13 @@
 // Aanraakpunt -> schermpixel: ruwe XPT2046-waarden van de randen. AANNAME: gangbare CYD-waarden.
 // Tik je er telkens naast: kalibreer het scherm (webpagina, Klok > Weergave > Aanraken). Deze waarden gelden
 // alleen zolang er niet gekalibreerd is.
+#if !defined(CONFIG_IDF_TARGET_ESP32S3)
 #define HD_TOUCH_X_MIN   200
 #define HD_TOUCH_X_MAX   3700
 #define HD_TOUCH_Y_MIN   240
 #define HD_TOUCH_Y_MAX   3800
 #define HD_TOUCH_FLIP_Y  0       // 1 = boven en onder omgedraaid
+#endif
 #define HD_LONG_MS       700     // zo lang vasthouden = lang indrukken (lamp: helderheid)
 #define HD_TIMEOUT_DEFAULT_S 10  // standaard time-out: zo veel seconden niets aangeraakt = terug naar de klok
 #define HD_TIMEOUT_MAX_S 3600    // hoogste time-out op de webpagina (0 = uit)
@@ -123,7 +168,11 @@
 #define KEEPALIVE_MS 1000
 
 // Netwerk: WiFi blijft aan voor de webinterface en Home Assistant
-#if defined(ESP32)
+#if defined(ESP32) && defined(CONFIG_IDF_TARGET_ESP32S3)
+#define NET_HOSTNAME      "pongtdeck"                 // http://pongtdeck.local
+#define DEFAULT_NAME      "Pong T-Deck"
+#define MQTT_PREFIX_BASE  "pongtdeck"                 // MQTT-voorvoegsel: pongtdeck_<chip-id>
+#elif defined(ESP32)
 #define NET_HOSTNAME      "pongcyd"                   // http://pongcyd.local (basis; een eigen naam komt erachter)
 #define DEFAULT_NAME      "Pong CYD"                  // naam zolang er geen eigen naam is ingevuld
 #define MQTT_PREFIX_BASE  "pongcyd"                   // MQTT-voorvoegsel: pongcyd_<chip-id> (sinds v15.69)

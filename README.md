@@ -88,7 +88,7 @@ A through-hole carrier board (72 x 60 mm, 2 layers) with level shifter, fuse and
 
 No Arduino IDE needed: flash the first time over USB with the web flasher, then update over WiFi.
 
-1. **First time: [web flasher](https://mrbreaker666.github.io/ESP8266_ESP32CYD_PongClock/)** in **Chrome or Edge** on a computer, USB data cable. Click *Bord aansluiten en flashen*, pick the port, choose *Install Pong Klok* and enable *Erase device*. The board is detected: an ESP32 gets the CYD build, an ESP8266 the Wemos build. Then power-cycle once and set up WiFi through **PongClock-Setup**.
+1. **First time: [web flasher](https://mrbreaker666.github.io/ESP8266_ESP32CYD_PongClock/)** in **Chrome or Edge** on a computer, USB data cable. Click *Bord aansluiten en flashen*, pick the port, choose *Install Pong Klok* and enable *Erase device*. The board is detected: an ESP32 gets the CYD build, an ESP32-S3 the T-Deck build, an ESP8266 the Wemos build. Then power-cycle once and set up WiFi through **PongClock-Setup**.
 2. **Later: update over WiFi.** Download the file for your board from the **[latest release](https://github.com/MrBreaker666/ESP8266_ESP32CYD_PongClock/releases/latest)** and choose it in the web interface under *Systeem > Firmware bijwerken*:
 
 | File | Board | Use |
@@ -96,6 +96,8 @@ No Arduino IDE needed: flash the first time over USB with the web flasher, then 
 | `pongclock_cyd_vX.bin` | CYD | update over WiFi |
 | `pongclock_wemos_vX.bin` | Wemos D1 mini | update over WiFi, also USB (offset 0x0) |
 | `pongclock_cyd_volledig_vX.bin` | CYD | USB only: bootloader + partition table + firmware (offset 0x0). **Not** for WiFi updates. |
+| `pongclock_tdeck_vX.bin` | T-Deck | update over WiFi, but not while the clock runs under Launcher |
+| `pongclock_tdeck_volledig_vX.bin` | T-Deck | for **Launcher** (SD card > Install) and USB (offset 0x0). **Not** for WiFi updates. |
 
 `vX` is the version number, e.g. `pongclock_cyd_v15.76.bin`.
 
@@ -106,8 +108,15 @@ GitHub Actions rebuilds both boards on every change to `main` ([workflow](.githu
 Only needed if you change the code. Arduino IDE with **WiFiManager 2.0.17** (tzapu) and **PubSubClient 2.8**, plus:
 - **Wemos:** ESP8266 core **3.1.2**, board *LOLIN(WEMOS) D1 R2 & mini*.
 - **CYD:** esp32 core **2.0.17** (not 3.x), board *ESP32 Dev Module*, Partition Scheme *Minimal SPIFFS (1.9MB APP with OTA)*, libraries **TFT_eSPI 2.5.43** and **XPT2046_Touchscreen 1.4**, and [`hardware/cyd/User_Setup.h`](hardware/cyd/User_Setup.h) copied over TFT_eSPI's own `User_Setup.h`.
+- **T-Deck:** as the CYD, but board *ESP32S3 Dev Module* with the settings in [hardware/tdeck/LEESMIJ.md](hardware/tdeck/LEESMIJ.md) (Dutch).
 
 Open `firmware/pongclock_esp8266/pongclock_esp8266.ino` (the folder name must match the sketch name) and upload over USB; **power-cycle once after the first USB flash** before using web updates. Your own .bin for a WiFi update: *Sketch > Export Compiled Binary*, or [`tools/maak_bin.bat`](tools/maak_bin.bat) / [`maak_bin.sh`](tools/maak_bin.sh). Optional: `-DWM_NODEBUG` drops the WiFiManager debug text (about 10 kB less flash).
+
+## T-Deck version (LilyGO T-Deck / T-Deck Plus, v15.93)
+
+Since v15.93 the same sketch also builds for the **LilyGO T-Deck** (ESP32-S3, 2.8" capacitive touch screen, keyboard and trackball). It uses the CYD code, so everything below about the CYD (Home Assistant screen, gestures, calibration) applies too. Extra: keys **A**/**B** = button A/B, **H** = Home Assistant screen, trackball left/right = A/B, click = BOOT button. Default name *Pong T-Deck*, `pongtdeck.local`, MQTT prefix `pongtdeck_`. With **Launcher**, install `pongclock_tdeck_volledig_vX.bin` from the SD card. Details, build settings and assumptions: [hardware/tdeck/LEESMIJ.md](hardware/tdeck/LEESMIJ.md) (Dutch).
+
+**Not yet tested on hardware** (its predecessor with the same code did run on a T-Deck). The touch direction of the regular T-Deck versus the Plus is an assumption.
 
 ## CYD version (ESP32-2432S028R)
 
@@ -138,10 +147,11 @@ Enter the MQTT broker on the web page. The clock announces itself with MQTT disc
 ```
 firmware/pongclock_esp8266/   Arduino sketch (.ino files are concatenated: main file first, then alphabetical)
 hardware/pcb/                 carrier board: generator script, preview, Gerbers
-hardware/cyd/                 TFT_eSPI User_Setup.h for the CYD
+hardware/cyd/                 TFT_eSPI User_Setup.h for the CYD and the T-Deck
+hardware/tdeck/               notes for the LilyGO T-Deck (Launcher, building, assumptions)
 tools/maak_bin.bat, .sh      build a .bin for the web update from the GitHub zip
 flasher/                      web flasher page (GitHub Pages)
-tools/bouw_flasher.sh         builds both boards + web flasher (used by the workflow)
+tools/bouw_flasher.sh         builds all boards + web flasher (used by the workflow)
 tools/panel_test/             stand-alone panel wiring test
 docs/images/                  screenshots rendered from the firmware
 CHANGELOG.md                  full history (Dutch)

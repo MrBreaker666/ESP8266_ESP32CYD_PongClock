@@ -5,11 +5,13 @@ Welke versie gebouwd wordt, hangt alleen af van het board dat je kiest in de Ard
 
   Wemos-klok:  Tools > Board > "LOLIN(WEMOS) D1 R2 & mini"
   CYD-klok:    Tools > Board > "ESP32 Dev Module", Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA)"
+  T-Deck:      Tools > Board > "ESP32S3 Dev Module" (instellingen: hardware/tdeck/LEESMIJ.md)
 
 Je past de code dus maar op een plek aan; bij uploaden kies je het board van de klok die aan de USB hangt.
 
 Eenmalig voor de CYD (heb je al gedaan): hardware/cyd/User_Setup.h staat in
 Documenten\Arduino\libraries\TFT_eSPI\. Dat bestand heeft geen invloed op de Wemos-klok.
+Sinds v15.93 werkt hetzelfde bestand ook voor de T-Deck; kopieer het opnieuw als je voor de T-Deck bouwt.
 
 Waar zit het verschil tussen de borden?
 - platform.h        : WiFi, webserver, mDNS, update en andere ESP8266/ESP32-verschillen

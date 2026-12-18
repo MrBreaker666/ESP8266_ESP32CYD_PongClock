@@ -291,6 +291,7 @@ static void host_slug(const char *name, char *out, size_t outSize) {
 #if defined(ESP32)
   else if (!strncmp(rest, "pong-cyd", 8)) rest += 8;      // CYD: "Pong CYD" -> pongcyd.local
   else if (!strncmp(rest, "pongcyd", 7)) rest += 7;
+  else if (!strncmp(rest, "pong-t-deck", 11)) rest += 11;   // T-Deck: "Pong T-Deck" -> pongtdeck.local
 #endif
   while (*rest == '-') rest++;
   if (outSize > 33) outSize = 33;

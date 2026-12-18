@@ -80,7 +80,7 @@ Je hebt geen Arduino IDE nodig: de eerste keer flash je via USB met de webflashe
 **[https://mrbreaker666.github.io/ESP8266_ESP32CYD_PongClock/](https://mrbreaker666.github.io/ESP8266_ESP32CYD_PongClock/)**
 
 1. Open de link in **Chrome of Edge** op een pc of laptop (Firefox, Safari en telefoons kunnen het niet) en sluit het bord met een USB-datakabel aan.
-2. Klik op **Bord aansluiten en flashen** en kies de poort (meestal *USB-SERIAL CH340* of *CP2102*). Het bord wordt vanzelf herkend: een ESP32 krijgt de CYD-versie, een ESP8266 de Wemos-versie.
+2. Klik op **Bord aansluiten en flashen** en kies de poort (meestal *USB-SERIAL CH340* of *CP2102*). Het bord wordt vanzelf herkend: een ESP32 krijgt de CYD-versie, een ESP32-S3 de T-Deck-versie, een ESP8266 de Wemos-versie.
 3. Kies **Install Pong Klok** en zet bij de eerste keer **Erase device** aan. Flashen duurt een minuut of twee.
 4. Haal daarna eenmaal de stroom eraf en sluit het bord weer aan. Verbind met het WiFi-netwerk **PongClock-Setup** en stel je WiFi in (zie [Eerste keer starten](#eerste-keer-starten)).
 
@@ -95,6 +95,8 @@ Download het bestand voor jouw bord van de **[laatste release](https://github.co
 | `pongclock_cyd_vX.bin` | CYD | **update via WiFi** |
 | `pongclock_wemos_vX.bin` | Wemos D1 mini | **update via WiFi**, en ook via USB (vanaf adres 0x0) |
 | `pongclock_cyd_volledig_vX.bin` | CYD | alleen voor USB: bootloader, partitietabel en firmware in een bestand (vanaf adres 0x0). **Niet** voor de update via WiFi. |
+| `pongclock_tdeck_vX.bin` | T-Deck | **update via WiFi**, maar niet als de klok onder Launcher draait |
+| `pongclock_tdeck_volledig_vX.bin` | T-Deck | voor **Launcher** (SD-kaart > Install) en voor USB (vanaf adres 0x0). **Niet** voor de update via WiFi. |
 
 `vX` is het versienummer, bijvoorbeeld `pongclock_cyd_v15.76.bin`.
 
@@ -105,10 +107,17 @@ De webflasher en de release bevatten altijd de nieuwste versie: bij elke wijzigi
 1. Installeer in de Arduino IDE de bibliotheken **WiFiManager 2.0.17** (tzapu) en **PubSubClient 2.8**, en per bord:
    - **Wemos:** ESP8266-core **3.1.2**, bord *LOLIN(WEMOS) D1 R2 & mini*.
    - **CYD:** esp32-core **2.0.17** (3.x werkt niet), bord *ESP32 Dev Module*, Partition Scheme *Minimal SPIFFS (1.9MB APP with OTA)*, de bibliotheken **TFT_eSPI** en **XPT2046_Touchscreen**, en [`hardware/cyd/User_Setup.h`](hardware/cyd/User_Setup.h) over de `User_Setup.h` van TFT_eSPI.
+   - **T-Deck:** als de CYD, maar bord *ESP32S3 Dev Module* met de instellingen uit [hardware/tdeck/LEESMIJ.md](hardware/tdeck/LEESMIJ.md).
 2. Open `firmware/pongclock_esp8266/pongclock_esp8266.ino` (de mapnaam moet gelijk blijven aan de sketchnaam) en upload via USB. **Haal na de eerste USB-flash eenmaal de stroom eraf** voordat je updates via de webpagina gebruikt.
 3. Een eigen .bin voor de update via WiFi: *Sketch > Export Compiled Binary*, of sleep de zip van GitHub op [`tools/maak_bin.bat`](tools/maak_bin.bat) (Linux: [`tools/maak_bin.sh`](tools/maak_bin.sh), zie [tools/README.md](tools/README.md)).
 
 Optioneel: `-DWM_NODEBUG` in de compileropties laat de debugteksten van WiFiManager weg (ruim 10 kB minder flash). Zonder USB-aansluiting op de Wemos kan het ook via TX/RX met een 3,3 V USB-seriële adapter: houd D3 (GPIO0) aan GND tijdens het opstarten en gebruik `esptool.py --baud 115200 write_flash 0x0 pongclock_wemos_vX.bin`.
+
+## T-Deck-versie (LilyGO T-Deck / T-Deck Plus, v15.93)
+
+Sinds v15.93 bouwt dezelfde sketch ook voor de **LilyGO T-Deck** (ESP32-S3, 2,8" scherm met capacitieve touch, toetsenbord en trackball). Hij gebruikt de CYD-code: alles wat hieronder over de CYD staat (Home Assistant-scherm, gebaren, kalibratie) geldt ook voor de T-Deck. Extra: toetsen **A**/**B** = knop A/B, **H** = Home Assistant-scherm, trackball links/rechts = A/B, klikken = BOOT-knop. Standaardnaam *Pong T-Deck*, `pongtdeck.local`, MQTT-voorvoegsel `pongtdeck_`. Met **Launcher** installeer je `pongclock_tdeck_volledig_vX.bin` vanaf de SD-kaart. Uitleg, bouwinstellingen en aannames: [hardware/tdeck/LEESMIJ.md](hardware/tdeck/LEESMIJ.md).
+
+**Nog niet op hardware getest** (de voorloper met dezelfde code draaide wel op een T-Deck). De touchrichting van de gewone T-Deck tegenover de Plus is een aanname.
 
 ## CYD-versie (ESP32-2432S028R)
 
@@ -281,10 +290,11 @@ Vul de MQTT-broker in op de webpagina. De klok meldt zichzelf aan via MQTT-disco
 ```
 firmware/pongclock_esp8266/   Arduino-sketch (.ino-bestanden worden samengevoegd: hoofdbestand eerst, dan alfabetisch)
 hardware/pcb/                 draagprint: generatorscript, voorbeeld, Gerbers
-hardware/cyd/                 User_Setup.h van TFT_eSPI voor de CYD
+hardware/cyd/                 User_Setup.h van TFT_eSPI voor de CYD en de T-Deck
+hardware/tdeck/               uitleg voor de LilyGO T-Deck (Launcher, bouwen, aannames)
 tools/maak_bin.bat, .sh      van de GitHub-zip een .bin maken voor de webupdate
 flasher/                      webflasher-pagina (GitHub Pages)
-tools/bouw_flasher.sh         bouwt beide borden + webflasher (gebruikt door de workflow)
+tools/bouw_flasher.sh         bouwt alle borden + webflasher (gebruikt door de workflow)
 tools/panel_test/             losse test voor de paneelbedrading
 docs/images/                  schermafbeeldingen uit de firmware
 CHANGELOG.md                  volledige geschiedenis (Nederlands)

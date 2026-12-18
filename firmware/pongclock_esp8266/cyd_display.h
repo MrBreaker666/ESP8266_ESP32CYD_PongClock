@@ -8,8 +8,108 @@
 // scherm staat, zodat we alleen LED's tekenen die echt veranderen.
 
 static TFT_eSPI tft;
+#if BOARD_TDECK
+// ---- T-Deck: capacitieve touch (GT911 via I2C) met dezelfde vorm als de XPT2046-bibliotheek ----
+// touched() en getPoint() werken zoals bij de CYD, zodat de rest van de code (ook het Home Assistant-scherm en
+// de kalibratie) niets hoeft te weten. De "ruwe" waarde is de schermpixel x 10 (liggend scherm, voor spiegelen
+// zie TOUCH_SWAP_LR en HD_TOUCH_FLIP_Y in config.h). De GT911 zelf staat rechtop (240 x 320): x en y wisselen.
+struct TS_Point {
+  int16_t x, y, z;
+  TS_Point(int16_t ax = 0, int16_t ay = 0, int16_t az = 0) : x(ax), y(ay), z(az) {}
+};
+class TDeckTouch {
+  uint8_t addr = 0;                         // 0x5D of 0x14 (hangt af van de INT-pin bij het opstarten)
+  bool down = false;
+  int16_t px = 0, py = 0;
+  unsigned long at = 0, polled = 0;
+  bool rd(uint16_t reg, uint8_t *b, uint8_t n) {
+    Wire.beginTransmission(addr);
+    Wire.write(reg >> 8); Wire.write(reg & 0xFF);
+    if (Wire.endTransmission() != 0) return false;
+    if (Wire.requestFrom(addr, n) != n) return false;
+    for (uint8_t i = 0; i < n; i++) b[i] = Wire.read();
+    return true;
+  }
+  void wr(uint16_t reg, uint8_t v) {
+    Wire.beginTransmission(addr);
+    Wire.write(reg >> 8); Wire.write(reg & 0xFF); Wire.write(v);
+    Wire.endTransmission();
+  }
+  void poll() {
+    unsigned long now = millis();
+    if (!addr || now - polled < 4) return;
+    polled = now;
+    uint8_t st;
+    if (!rd(0x814E, &st, 1)) return;
+    if (!(st & 0x80)) {                     // nog geen nieuwe meting: oude stand houden (even)
+      if (down && now - at > 120) down = false;
+      return;
+    }
+    uint8_t n = st & 0x0F, b[4];
+    if (n >= 1 && n <= 5 && rd(0x8150, b, 4)) {
+      int16_t rx = b[0] | (b[1] << 8), ry = b[2] | (b[3] << 8);
+      px = ry * 10; py = rx * 10;             // rechtop -> liggend
+      down = true; at = now;
+    } else down = false;
+    wr(0x814E, 0);                           // meting gelezen
+  }
+public:
+  bool begin() {
+    const uint8_t adr[2] = { 0x5D, 0x14 };
+    for (uint8_t a : adr) {
+      Wire.beginTransmission(a);
+      if (Wire.endTransmission() == 0) { addr = a; break; }
+    }
+    Serial.printf("touch: GT911 %s (0x%02X)\n", addr ? "gevonden" : "NIET gevonden", addr);
+    return addr != 0;
+  }
+  bool touched() { poll(); return down; }
+  TS_Point getPoint() { poll(); return TS_Point(px, py, down ? 1000 : 0); }
+};
+static TDeckTouch touchPanel;
+
+// ---- T-Deck: toetsenbord en trackball als knop A en B ----
+// Toets A (of a) = knop A, toets B (of b) = knop B, H = Home Assistant-scherm. Trackball naar links = knop A,
+// naar rechts = knop B; klikken op de trackball = BOOT-knop (zelfde GPIO0). Een toets telt als een korte tik
+// op de linker- of rechterhelft van het scherm (KEY_PRESS_MS), dus ook in de menu's werkt het zoals de touch.
+static volatile uint8_t tbLeft = 0, tbRight = 0;
+static volatile unsigned long tbAt = 0;
+static void IRAM_ATTR tb_left_isr()  { tbLeft++;  tbAt = millis(); }
+static void IRAM_ATTR tb_right_isr() { tbRight++; tbAt = millis(); }
+static unsigned long keyUntil = 0;
+static byte keySide = 0;
+static bool kbPresent = true;
+static bool keyHaReq = false;               // toets H: touch_update() opent het Home Assistant-scherm
+static void key_press(byte side) { keySide = side; keyUntil = millis() + KEY_PRESS_MS; }
+
+static void tdeck_keys() {
+  static unsigned long lastKb = 0;
+  static byte kbFails = 0;
+  unsigned long now = millis();
+  if (kbPresent && now - lastKb >= 30) {
+    lastKb = now;
+    if (Wire.requestFrom((uint8_t)KB_ADDR, (uint8_t)1) == 1) {
+      kbFails = 0;
+      char c = Wire.read();
+      if (c == 'a' || c == 'A') key_press(1);
+      else if (c == 'b' || c == 'B') key_press(2);
+      else if (c == 'h' || c == 'H') keyHaReq = true;
+      if (c) Serial.printf("toets: 0x%02X\n", (uint8_t)c);
+    } else if (++kbFails > 50) {             // geen toetsenbord: niet meer vragen
+      kbPresent = false;
+      Serial.println(F("toetsenbord: niet gevonden"));
+    }
+  }
+  if (tbLeft || tbRight) {
+    if (now - tbAt > 300) { tbLeft = tbRight = 0; }      // te weinig beweging: vergeten
+    else if (tbLeft >= TB_STEPS) { tbLeft = tbRight = 0; key_press(1); }
+    else if (tbRight >= TB_STEPS) { tbLeft = tbRight = 0; key_press(2); }
+  }
+}
+#else
 static SPIClass touchSpi(VSPI);
 static XPT2046_Touchscreen touchPanel(TOUCH_CS, TOUCH_IRQ);
+#endif
 static byte cyd_shown[NUM_DISPLAYS * 96];   // per adres: welke 4 LED's nu op het scherm aan staan
 static bool cyd_leds_on = true;             // HT1632_CMD_LEDON / LEDOFF
 static byte cyd_pwm = 15;                   // laatst gekozen helderheid 0-15
@@ -205,12 +305,39 @@ void cyd_set_frame(byte style) {
 // scherm, achtergrondverlichting en touch starten
 void ht1632_setup()
 {
+#if BOARD_TDECK
+  pinMode(PIN_POWERON, OUTPUT); digitalWrite(PIN_POWERON, HIGH);   // randapparatuur aan
+  pinMode(PIN_SD_CS, OUTPUT); digitalWrite(PIN_SD_CS, HIGH);       // SD-kaart en LoRa niet op de SPI-bus
+  pinMode(PIN_RADIO_CS, OUTPUT); digitalWrite(PIN_RADIO_CS, HIGH);
+  pinMode(TFT_MISO, INPUT_PULLUP);
+  delay(100);                               // scherm, touch en toetsenbord even laten opstarten
+#else
   // RGB-LED op de achterkant uit (actief laag)
   pinMode(PIN_RGB_R, OUTPUT); digitalWrite(PIN_RGB_R, HIGH);
   pinMode(PIN_RGB_G, OUTPUT); digitalWrite(PIN_RGB_G, HIGH);
   pinMode(PIN_RGB_B, OUTPUT); digitalWrite(PIN_RGB_B, HIGH);
+#endif
 
   tft.init();
+#if BOARD_TDECK && TDECK_LILYGO_INIT
+  // Init-reeks uit de T-Deck-voorbeelden van LilyGO (UnitTest.ino, lcd_st7789v): andere gamma en spanningen dan
+  // de standaard van TFT_eSPI. LilyGO: "T-Deck-Plus and T-Deck display panels are different".
+  {
+    static const uint8_t seq[] = {        // commando, aantal data (+0x80 = daarna 120 ms wachten), data
+      0x01, 0x80, 0x11, 0x80, 0x3A, 1, 0x05, 0x36, 1, 0x55,
+      0xB2, 5, 0x0C, 0x0C, 0x00, 0x33, 0x33, 0xB7, 1, 0x75, 0xBB, 1, 0x1A, 0xC0, 1, 0x2C, 0xC2, 1, 0x01,
+      0xC3, 1, 0x13, 0xC4, 1, 0x20, 0xC6, 1, 0x0F, 0xD0, 2, 0xA4, 0xA1, 0xD6, 1, 0xA1,
+      0xE0, 14, 0xD0, 0x0D, 0x14, 0x0D, 0x0D, 0x09, 0x38, 0x44, 0x4E, 0x3A, 0x17, 0x18, 0x2F, 0x30,
+      0xE1, 14, 0xD0, 0x09, 0x0F, 0x08, 0x07, 0x14, 0x37, 0x44, 0x4D, 0x38, 0x15, 0x16, 0x2C, 0x3E,
+      0x21, 0, 0x29, 0 };
+    for (size_t i = 0; i < sizeof(seq); ) {
+      uint8_t cmd = seq[i++], len = seq[i++];
+      tft.writecommand(cmd);
+      for (uint8_t j = 0; j < (len & 0x7F); j++) tft.writedata(seq[i++]);
+      if (len & 0x80) delay(120);
+    }
+  }
+#endif
   tft.setRotation(DISPLAY_ROTATION);
   tft.fillScreen(SCREEN_BG);
 #if ESP_ARDUINO_VERSION_MAJOR >= 3
@@ -224,9 +351,19 @@ void ht1632_setup()
   cyd_make_colors(cy.ledColor);             // LED-kleur uit de instellingen
   cyd_set_frame(wx._p[0]);                  // lijst uit de instellingen (settings_load() was al)
 
+#if BOARD_TDECK
+  Wire.begin(PIN_SDA, PIN_SCL);
+  pinMode(PIN_TOUCH_INT, INPUT);
+  touchPanel.begin();
+  const uint8_t tb[4] = { PIN_TB_UP, PIN_TB_DOWN, PIN_TB_LEFT, PIN_TB_RIGHT };
+  for (uint8_t p : tb) pinMode(p, INPUT_PULLUP);
+  attachInterrupt(PIN_TB_LEFT, tb_left_isr, FALLING);
+  attachInterrupt(PIN_TB_RIGHT, tb_right_isr, FALLING);
+#else
   touchSpi.begin(TOUCH_SCLK, TOUCH_MISO, TOUCH_MOSI, TOUCH_CS);
   touchPanel.begin(touchSpi);
   touchPanel.setRotation(DISPLAY_ROTATION);
+#endif
   pinMode(PIN_BOOT_BTN, INPUT_PULLUP);
 }
 
@@ -242,6 +379,11 @@ static int tc_y(int raw) { return constrain((long)(raw - tcY0) * 240 / (tcY1 - t
 
 // Touch ruw uitlezen: 0 = niet aangeraakt, 1 = linkerhelft (knop A), 2 = rechterhelft (knop B).
 static byte touch_read() {
+#if BOARD_TDECK
+  tdeck_keys();                             // toetsenbord en trackball: een korte "tik" links of rechts
+  if (keySide && (long)(keyUntil - millis()) > 0) return keySide;
+  keySide = 0;
+#endif
   if (!touchPanel.touched()) return 0;
   TS_Point p = touchPanel.getPoint();
   if (p.z < TOUCH_MIN_Z) return 0;
@@ -287,6 +429,9 @@ static byte touch_update(bool reader) {
   if (now - last >= 10) {
     last = now;
     byte raw = touch_read();
+#if BOARD_TDECK
+    if (keyHaReq) { keyHaReq = false; if (touchLongOk && !hdActive) touchLongReq = true; }
+#endif
     if (direct) {                                            // zoals vroeger: meteen doorgeven
       wasDirect = true;
       pulseSide = 0;

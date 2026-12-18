@@ -21,6 +21,9 @@ static void upload_firmware() {
     if (Update.isRunning()) Update.end();        // restant van een eerdere poging weggooien
     otaActive = false;
     if (!up.filename.endsWith(".bin")) { ota_fail("kies een .bin-bestand"); return; }
+#if BOARD_TDECK
+    if (plat_launcher()) { ota_fail("klok draait onder Launcher: bijwerken via Launcher (SD-kaart)"); return; }
+#endif
     Serial.printf("update: %s\n", up.filename.c_str());
     mqtt_stop();
     cls();
