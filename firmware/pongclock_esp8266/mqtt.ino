@@ -134,6 +134,10 @@ static void mqtt_discovery() {
   snprintf(x, sizeof(x), "\"state_topic\":\"%s/prefix\",\"icon\":\"mdi:identifier\",\"entity_category\":\"diagnostic\"", mqttId);
   mqtt_announce("sensor", "mqtt_voorvoegsel", "MQTT-voorvoegsel", x);
 
+  // firmwareversie als gewone sensor (niet diagnostisch), zodat hij op een dashboard kan
+  snprintf(x, sizeof(x), "\"state_topic\":\"%s/firmware\",\"icon\":\"mdi:chip\"", mqttId);
+  mqtt_announce("sensor", "firmware", "Firmware", x);
+
   snprintf(x, sizeof(x), "\"command_topic\":\"%s/ntp_sync/set\",\"icon\":\"mdi:sync\"", mqttId);
   mqtt_announce("button", "ntp_sync", "NTP sync", x);
 
@@ -240,6 +244,7 @@ static void mqtt_publish_zone() {
   }
   mqtt_publish("timezone", v);
   mqtt_publish("prefix", mqttId);
+  mqtt_publish("firmware", FW_VERSION);
 }
 
 // datum en tijd zoals de klok ze toont

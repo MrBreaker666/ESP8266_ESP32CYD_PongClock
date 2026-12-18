@@ -3,6 +3,11 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD**, **alleen Wemos** of (vanaf v15.93) **alleen T-Deck**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.94 (beide, ook T-Deck)
+
+- **Firmwareversie als sensor in Home Assistant.** De versie stond alleen in de apparaatinformatie (*Firmware: ESP v15.93*), en die kun je niet op een dashboard zetten. Nu meldt de klok ook een sensor **Firmware** aan (entiteit `sensor.<kloknaam>_firmware`, bijvoorbeeld `sensor.pong_klok_firmware` of `sensor.pong_cyd_firmware`) met dezelfde tekst: `ESP v15.94` (Wemos), `CYD v15.94` of `TDK v15.94` (T-Deck). Hij staat bij de gewone sensoren (niet bij Diagnose), dus ook in het automatische Overzicht, en je kunt hem als kaart of in een entiteitenlijst op elk dashboard zetten. De waarde wordt bij elke (her)verbinding met de broker opnieuw verstuurd, dus na een update zie je meteen de nieuwe versie.
+- **Niet getest op echte hardware.**
+
 ## Nieuw in v15.93 (alleen T-Deck)
 
 - **Nieuw board: LilyGO T-Deck en T-Deck Plus (ESP32-S3).** Dezelfde sketch bouwt nu ook voor de T-Deck: kies in de Arduino IDE *ESP32S3 Dev Module* (instellingen in [hardware/tdeck/LEESMIJ.md](hardware/tdeck/LEESMIJ.md)). De T-Deck gebruikt de CYD-code (scherm, Home Assistant-scherm, gebaren, kalibratie), met daarbij:
