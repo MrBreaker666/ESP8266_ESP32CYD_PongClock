@@ -268,20 +268,20 @@ static void page_script() {
         "function val(e){return e.type=='checkbox'?e.checked?'1':'0':e.value}"
         "function send(){var n=Object.keys(want)[0];if(busy||!n)return;var e=R.form.elements[n],v=want[n],c=new AbortController(),"
         "q=setTimeout(function(){c.abort()},10000),b={t:R.form.elements.t.value},isR=n.length<=3&&n.charAt(0)=='r';"
-        "if(isR){for(var i=0;i<=16;i++){b['r'+i]=R.form.elements['r'+i].checked?'1':'0';delete want['r'+i]}}else{delete want[n];b[n]=v}"
+        "if(isR){for(var i=0;i<=17;i++){b['r'+i]=R.form.elements['r'+i].checked?'1':'0';delete want['r'+i]}}else{delete want[n];b[n]=v}"
         "busy=1;"
         "fetch(n=='licht'?'/licht':'/klok',{method:'POST',body:new URLSearchParams(b),signal:c.signal})"
-        ".then(function(r){if(!r.ok)throw r.status;if(isR){for(var i=0;i<=16;i++)kv['r'+i]=b['r'+i]}else kv[n]=v;if(warn){warn.remove();warn=null}})"
-        ".catch(function(s){if(n in want)return;if(n!='licht'){if(isR){for(var i=0;i<=16;i++)R.form.elements['r'+i].checked=kv['r'+i]=='1'}else if(e.type=='checkbox')e.checked=kv[n]=='1';else e.value=kv[n]}"
+        ".then(function(r){if(!r.ok)throw r.status;if(isR){for(var i=0;i<=17;i++)kv['r'+i]=b['r'+i]}else kv[n]=v;if(warn){warn.remove();warn=null}})"
+        ".catch(function(s){if(n in want)return;if(n!='licht'){if(isR){for(var i=0;i<=17;i++)R.form.elements['r'+i].checked=kv['r'+i]=='1'}else if(e.type=='checkbox')e.checked=kv[n]=='1';else e.value=kv[n]}"
         "if(warn)warn.remove();var w=warn=d.createElement('p');w.className='m f toast';"
         "w.textContent=e.closest('label').querySelector('span').textContent.split(' (')[0]+' niet aangepast: '"
         "+(s==401||s==403?'ververs de pagina.':'klok niet bereikbaar.');"
         "w.onclick=function(){w.remove()};d.body.appendChild(w);setTimeout(function(){w.remove()},12000)})"
         ".then(function(){clearTimeout(q);busy=0;send()})}"
         "if(R){R.form.onsubmit=function(e){e.preventDefault()};"
-        "['modus','licht','ampm','random','randomuren','randommin','pongknipper','autodatum','nieuwjaar'" LIJST_JS "].forEach(function(n){var e=R.form.elements[n];kv[n]=val(e);"
+        "['modus','licht','ampm','random','randomuren','randommin','pongknipper','autodatum','anadigi','nieuwjaar'" LIJST_JS "].forEach(function(n){var e=R.form.elements[n];kv[n]=val(e);"
         "e.onchange=function(){want[n]=val(e);send()}});"
-        "for(var i=0;i<=16;i++){(function(i){var e=R.form.elements['r'+i];if(!e)return;kv['r'+i]=e.checked?'1':'0';"
+        "for(var i=0;i<=17;i++){(function(i){var e=R.form.elements['r'+i];if(!e)return;kv['r'+i]=e.checked?'1':'0';"
         "e.onchange=function(){want['r'+i]=e.checked?'1':'0';send()}})(i)}}"));
   // Slaapstand: elke wijziging gaat meteen naar de klok (het hele blok). Een verzoek tegelijk, de laatste telt.
   // Bij een fout (bijv. Van en Tot gelijk) komen de oude waarden terug.
@@ -479,6 +479,7 @@ static void handle_root() {
   out(F("<small>Minstens één modus. Alleen aangevinkte modi komen in de random-wisseling.</small>"));
   check_field(F("Pong knipper op score"), F("pongknipper"), ex.pongBlink);
   check_field(F("Datum automatisch tonen (om de 10-15 min)"), F("autodatum"), ex.autoDate);
+  check_field(F("Analoog: digitale klok erbij"), F("anadigi"), ana_digital());
   check_field(F("Nieuwjaarsmelding (1 jan: vuurwerk en tekst)"), F("nieuwjaar"), !ex.nyOff);
   out(F("<button class='g' form='fdatum'>Toon datum</button> <button class='g' form='fny'>Test nieuwjaar</button></form>"));
   out(F("<form id='fdatum' method='post' action='/datum'><input type='hidden' name='t' value='")); out(webToken); out(F("'></form>"));
@@ -833,6 +834,7 @@ static void post_klok() {
   long rmin = web.arg("randommin").length() ? parse_int(web.arg("randommin").c_str(), 0, 59, -1) : -1;
   long p = parse_int(web.arg("pongknipper").c_str(), 0, 1, -1);
   long d = parse_int(web.arg("autodatum").c_str(), 0, 1, -1);
+  long ad = parse_int(web.arg("anadigi").c_str(), 0, 1, -1);
   long ny = parse_int(web.arg("nieuwjaar").c_str(), 0, 1, -1);
   long fr = parse_int(web.arg("lijst").c_str(), 0, FRAME_COUNT - 1, -1);
 #if BOARD_CYD
@@ -856,7 +858,7 @@ static void post_klok() {
     char key[4]; snprintf(key, sizeof(key), "r%d", i);
     if (web.hasArg(key)) { anyR = true; break; }
   }
-  if (m < 0 && a < 0 && r < 0 && rh < 0 && rmin < 0 && p < 0 && d < 0 && ny < 0 && fr < 0 && !hasT && lc < 0 && !anyTk && !anyR) { web.send_P(400, PSTR("text/plain"), PSTR("ongeldig")); return; }
+  if (m < 0 && a < 0 && r < 0 && rh < 0 && rmin < 0 && p < 0 && d < 0 && ad < 0 && ny < 0 && fr < 0 && !hasT && lc < 0 && !anyTk && !anyR) { web.send_P(400, PSTR("text/plain"), PSTR("ongeldig")); return; }
   int current = pendingMode >= 0 ? pendingMode : clock_mode <= NUM_DISPLAY_MODES ? clock_mode : cfg.mode;
   if (r >= 0) apply_random(r);
   if (rh >= 0 || rmin >= 0) {
@@ -883,6 +885,7 @@ static void post_klok() {
   }
   if (p >= 0) apply_pong_blink(p);
   if (d >= 0) apply_auto_date(d);
+  if (ad >= 0) apply_analog_digital(ad);
   if (ny >= 0) apply_ny(ny);
   if (fr >= 0) apply_frame(fr);
 #if BOARD_CYD

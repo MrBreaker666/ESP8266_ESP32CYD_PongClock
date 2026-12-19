@@ -12,7 +12,7 @@ Een LED-matrixklok met WiFi voor de **Wemos D1 mini (ESP8266)** en twee **Sure E
 
 ## Functies
 
-- **17 weergavemodi plus een setupmenu:** Normaal, Pong, Cijfers, Woorden (woordklok), Schuif, Hussel (jumble), Invader, Matrix, Domino, Pac-Man, Snake, Kerst, MQTT-waarden, Weer, Life, Lava en Tetris. Een willekeurige stand kan automatisch wisselen.
+- **18 weergavemodi plus een setupmenu:** Normaal, Pong, Cijfers, Woorden (woordklok), Schuif, Hussel (jumble), Invader, Matrix, Domino, Pac-Man, Snake, Kerst, MQTT-waarden, Weer, Life, Lava, Tetris en Analoog. Een willekeurige stand kan automatisch wisselen.
 - **WiFi instellen via een portal** (WiFiManager): geen WiFi-gegevens in de code.
 - **Tijd via NTP** met alle tijdzones (142 keuzes, tzdata 2026.6) en automatisch zomer-/wintertijd; een DS3231 kan als reserve dienen.
 - **Webinterface** op `http://pongklok.local` (gebruiker `admin`, wachtwoord = je portalwachtwoord): instellingen, meldingen, speciale dagen, timer, back-up en **firmware bijwerken via WiFi**.
@@ -22,6 +22,7 @@ Een LED-matrixklok met WiFi voor de **Wemos D1 mini (ESP8266)** en twee **Sure E
 - **Weer-modus:** icoon, klok en temperatuur. Bron: je eigen Home Assistant/MQTT-topics of het internet (wttr.in).
 - **Life** (Game of Life) en **Lava** (lavalamp), waarbij de tijd leesbaar blijft.
 - **Tetris:** een zelfspelend Tetris-veld in een kader naast de tijd. Elke minuut is een spel dat op de echte manier eindigt: vlak voor de minuutwissel haalt de stapel de bovenkant (game over, het veld knippert), daarna verschijnt de nieuwe tijd en begint een nieuw spel.
+- **Analoog:** een ronde wijzerplaat met uur- en minuutwijzer, met daarnaast de afkorting van de dag en de datum. Een digitale klok erbij zet je aan of uit op de webpagina of in Home Assistant. Op de CYD en T-Deck is de wijzerplaat groot (het hele scherm), op de Wemos 15 x 15 LED's.
 - Instellingen staan in EEPROM; werkt zonder internet, behalve tijd en weer.
 
 ## Webinterface
