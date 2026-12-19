@@ -3,6 +3,15 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD**, **alleen Wemos** of (vanaf v15.93) **alleen T-Deck**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.97 (beide, ook T-Deck)
+
+- **Nieuwe modus Analoog** (modusnummer 17, Setup is nu 18): een ronde wijzerplaat met een uur- en een minuutwijzer, met daarnaast de afkorting van de dag en de datum (dag-maand, bijvoorbeeld *za 19-12*). Het beeld verandert alleen als de minuut verandert. Knop A = modusmenu, knop B = datum, net als bij de andere modi. De modus staat in de keuzelijst Modus, in het modusmenu op de klok, in Home Assistant (`select.<kloknaam>_modus`, optie *Analoog*) en bij *Meedoen met random* (standaard niet aangevinkt).
+  - **Wemos (Sure-paneel, 48x16):** links een wijzerplaat van 15 x 15 LED's (een ring met de twee wijzers; een secondewijzer past daar niet in), rechts in 32 kolommen de dag boven en de datum onder.
+  - **CYD en T-Deck:** een grote wijzerplaat links op het scherm (ring, minuutstreepjes en dikke uurstreepjes, in de gekozen LED-kleur), rechts de dag en de datum in grote letters. De lijst om de klok en de tekst boven de klok worden in deze modus niet getekend. Zodra er iets anders op het scherm komt (datum, melding, timer, menu, helderheidsbalk), staat het LED-paneel er weer; daarna komt de wijzerplaat terug.
+- **Digitale klok erbij, aan of uit.** Op de webpagina onder *Klok > Weergave*: **Analoog: digitale klok erbij**, en in Home Assistant de schakelaar **Analoog met digitale klok** (entiteit `switch.<kloknaam>_analoog_met_digitale_klok`, bijvoorbeeld `switch.pong_klok_analoog_met_digitale_klok`; topics `<mqtt-id>/analoog_digitaal` en `<mqtt-id>/analoog_digitaal/set`). Standaard uit. Staat hij aan, dan staat de tijd ook in cijfers (uu:mm, of in de 12-uursstand zonder voorloopnul) naast de wijzerplaat: op de Wemos boven, met dag en datum eronder in het kleine lettertype; op de CYD/T-Deck boven de dag en de datum. Een wijziging is meteen te zien en wordt bewaard (zit niet in de back-up, net als de lijst om de klok).
+- Het random-masker heeft nu 18 bits (Analoog = bit 17); de tekst *Random-modi* in Home Assistant mag daardoor 160 tekens lang zijn (was 120). Bestaande instellingen blijven geldig.
+- **Niet getest op echte hardware.**
+
 ## Nieuw in v15.96 (alleen CYD en T-Deck)
 
 - **LED-kleur "Rood (Sure-paneel)".** In de keuzelijst LED-kleur (Klok > Weergave) heet rood nu *Rood (Sure-paneel)*, net als *Groen (Sure-paneel)*, en de kleur lijkt meer op de rode LED's van de Sure 2416-panelen. Die stralen rond 625-630 nm; dat rood is dieper dan het rood dat een scherm kan maken, dus de beste benadering is zuiver rood (RGB 255, 0, 0). Het oude rood (255, 16, 0) had een klein beetje groen erin en was daardoor iets oranjer. De gekozen kleur blijft bewaard (zelfde plek in de lijst); stond hij op rood, dan zie je na de update het nieuwe rood.
