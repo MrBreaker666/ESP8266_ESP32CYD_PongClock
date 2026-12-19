@@ -233,6 +233,8 @@ Elke entiteit komt op een tegel met naam en toestand. **Tik** doet wat in de kol
 rechtsonder heeft een eigen scherm. **Vasthouden** (0,8 s) op een tegel zonder eigen scherm opent het *infoscherm*: toestand,
 sinds wanneer, de entiteit, en een knop met de actie van een tik (als die er is). Een tik op een tegel zonder actie (een sensor of
 een soort die de klok niet kent) opent ook het infoscherm.
+Staat er op een pagina maar één tegel met een eigen scherm (geen lamp) en geen knoppen, dan opent dat scherm meteen als je
+de pagina kiest; **<** gaat dan terug naar het menu (v15.98).
 
 | Soort | Tegel toont | Tik | Eigen scherm | Hoe ver |
 |---|---|---|---|---|

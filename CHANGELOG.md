@@ -3,6 +3,14 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD**, **alleen Wemos** of (vanaf v15.93) **alleen T-Deck**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.98 (alleen CYD en T-Deck)
+
+- **Detailscherm meteen open op een pagina met één tegel.** Heeft een pagina van het Home Assistant-scherm maar één entiteit en geen knoppen, en opent een tik op die tegel een eigen scherm, dan zie je dat scherm nu direct als je de pagina kiest, zonder de tussentegel. Voorbeeld: `# Thermostaat` met alleen `climate.woonkamer` opent meteen het scherm met de temperatuur, - 0,5 / + 0,5 en Uit/Aan. Dit geldt voor thermostaten (`climate`, `water_heater`), getallen (`number`, `input_number`), gordijnen en kranen (`cover`, `valve`), mediaspelers, sloten, alarmpanelen en tellers.
+- **<** linksboven gaat op zo'n pagina terug naar het menu met pagina's (er is geen tegelpagina meer om naar terug te gaan).
+- Niet bij een pagina met één lamp (daar zet een tik de lamp aan/uit) of één sensor (daar is de tegel zelf de informatie); die tonen nog gewoon de tegel. Wil je de tegel toch zien, zet dan een tweede entiteit op de pagina.
+- Het scherm wordt na het ophalen van de toestand één keer helemaal opnieuw getekend, zodat naam, knoppen (bijv. stapgrootte en Min/Max bij een getal) en de schuifbalk bij een gordijn kloppen.
+- **Niet getest op echte hardware.**
+
 ## Nieuw in v15.96 (alleen CYD en T-Deck)
 
 - **LED-kleur "Rood (Sure-paneel)".** In de keuzelijst LED-kleur (Klok > Weergave) heet rood nu *Rood (Sure-paneel)*, net als *Groen (Sure-paneel)*, en de kleur lijkt meer op de rode LED's van de Sure 2416-panelen. Die stralen rond 625-630 nm; dat rood is dieper dan het rood dat een scherm kan maken, dus de beste benadering is zuiver rood (RGB 255, 0, 0). Het oude rood (255, 16, 0) had een klein beetje groen erin en was daardoor iets oranjer. De gekozen kleur blijft bewaard (zelfde plek in de lijst); stond hij op rood, dan zie je na de update het nieuwe rood.
