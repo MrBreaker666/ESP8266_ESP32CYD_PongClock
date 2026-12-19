@@ -791,6 +791,7 @@ static byte hdScreen = HD_MENU;
 static byte hdPage = 0;          // gekozen pagina
 static byte hdScroll = 0;        // welk scherm van de pagina (per 8 tegels)
 static byte hdSel = 0;           // tegel van het detailscherm
+static bool hdDirect = false;    // pagina met één tegel die meteen zijn detailscherm toont (< gaat dan naar het menu)
 static char hdCode[9];           // alarmcode die getypt wordt
 static unsigned long hdFlash = 0; // tegel even oplichten na tikken
 static int hdFlashTile = -1;
@@ -1505,9 +1506,15 @@ static bool hd_handle_touch(byte ev, int x, int y) {
     for (byte i = 0; i < hdPageCount; i++) {
       int bx = 4 + (i % 2) * 158, by = HD_BAR + 4 + (i / 2) * 41;
       if (in_rect(x, y, bx, by, 154, 37)) {
-        hdPage = i; hdScroll = 0; hdScreen = HD_PAGE;
+        hdPage = i; hdScroll = 0; hdScreen = HD_PAGE; hdDirect = false;
         if (hd_keys_only(hdPages[i])) hdEntN = 0;              // knoppenpagina: geen toestanden ophalen
         else hd_load_tiles();
+        // pagina met maar één tegel, zonder knoppen, waarvan een tik het detailscherm opent (thermostaat, getal,
+        // gordijn, ...): dat scherm meteen tonen, zonder tussentegel. Lampen niet: daar is een tik aan/uit.
+        HdPage &p = hdPages[i];
+        if (p.count == 1 && !p.keyCount && hdEntN == 1 && hd_has_detail(hdEnt[0]) && !hd_dom(hdEnt[0], "light")) {
+          hdSel = 0; hdCode[0] = 0; hdScreen = HD_DETAIL; hdDirect = true;
+        }
         hd_draw();
         return true;
       }
@@ -1546,7 +1553,12 @@ static bool hd_handle_touch(byte ev, int x, int y) {
   }
   // detail
   if (ev != 1) return true;
-  if (y < HD_BAR && x < 110) { hdScreen = HD_PAGE; hd_draw(); return true; }
+  if (y < HD_BAR && x < 110) {
+    if (hdDirect) { hdScreen = HD_MENU; hdEntN = 0; hdDirect = false; }   // er is geen tegelpagina: terug naar het menu
+    else hdScreen = HD_PAGE;
+    hd_draw();
+    return true;
+  }
   for (byte i = 0; i < hdBtnN; i++) {
     HdBtn &b = hdBtn[i];
     if (in_rect(x, y, b.x, b.y, b.w, b.h)) {
@@ -1628,8 +1640,10 @@ static void hd_run() {
         if (pick < 0 && millis() - hdEnt[i].at >= HD_POLL_MS) pick = i;
       }
       if (pick >= 0) {
+        bool first = !hdEnt[pick].at;
         hd_fetch(pick);
         if (hdScreen == HD_PAGE) hd_draw_tile(pick, false);
+        else if (pick == hdSel && first) hd_draw_detail();       // meteen geopend: naam, knoppen en grenzen nu pas bekend
         else if (pick == hdSel) hd_draw_detail_info();
         nextFetch = millis() + 60;
       }
