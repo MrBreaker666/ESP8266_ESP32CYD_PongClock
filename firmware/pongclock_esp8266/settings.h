@@ -60,7 +60,7 @@ struct Extra {
   uint16_t randomMins;             // random-interval in minuten (1..1440); nieuw in v15.19
   uint16_t randomMask;             // bit i = modus i mag in random (0..9); nieuw in v15.21
   uint8_t  nyOff;                  // 1 = nieuwjaarsmelding uit (0 = aan); nieuw in v15.38
-  uint8_t  randomHi;               // bit 0 = modus 16 (Tetris) in random; bits voor modi 0..15 staan in randomMask
+  uint8_t  randomHi;               // bit 0/1 = modus 16 (Tetris) / 17 (Analoog) in random; bits voor modi 0..15 staan in randomMask
   uint32_t checksum;
 };
 
@@ -73,11 +73,11 @@ static_assert(offsetof(Extra, iconStill) == 958 && offsetof(Extra, pongBlink) ==
               "opslagindeling gewijzigd: instellingen gaan verloren");
 static const uint32_t EXTRA_MAGIC = 0x504E4732UL;     // "PNG2"
 static Extra ex;
-// random-masker: 17 bits (modi 0..16); laag deel in randomMask, bit 16 in randomHi
-#define RANDOM_MASK_ALL 0x1FFFFUL
+// random-masker: 18 bits (modi 0..17); laag deel in randomMask, bit 16 en 17 in randomHi
+#define RANDOM_MASK_ALL 0x3FFFFUL
 #define RANDOM_MASK_DEFAULT 0x3FFUL
-static inline uint32_t rmask_get() { return ((uint32_t)(ex.randomHi & 1) << 16) | ex.randomMask; }
-static inline void rmask_set(uint32_t m) { ex.randomMask = (uint16_t)(m & 0xFFFF); ex.randomHi = (uint8_t)((m >> 16) & 1); }
+static inline uint32_t rmask_get() { return ((uint32_t)(ex.randomHi & 3) << 16) | ex.randomMask; }
+static inline void rmask_set(uint32_t m) { ex.randomMask = (uint16_t)(m & 0xFFFF); ex.randomHi = (uint8_t)((m >> 16) & 3); }
 #define EXTRA_ADDR   (sizeof(Settings))
 
 // ---- Nieuw in v13: de naam in een eigen blok, zodat de instellingen van v12 geldig blijven ----
@@ -121,6 +121,7 @@ struct WxBlock {
   uint32_t magic;
   uint8_t  source;
   uint8_t  _p[3];                  // _p[0]: lijst rond de klok op de CYD (FRAME_*), tot v15.57 altijd 0
+                                   // _p[1]: bit 0 = digitale klok in de modus Analoog (v15.97), tot dan altijd 0
   char     place[32];              // plaats voor de internetbron (naam of "breedte,lengte")
   char     tempTopic[64];          // MQTT: topic met de temperatuur
   char     condTopic[64];          // MQTT: topic met de weertoestand (bijv. rainy)
@@ -252,7 +253,7 @@ static void settings_load() {
     Serial.println("Geen geldige instellingen: standaardwaarden");
     settings_defaults();
   }
-  if (cfg.mode > 16) cfg.mode = 0;
+  if (cfg.mode > 17) cfg.mode = 0;          // 17 = Analoog (NUM_DISPLAY_MODES)
   if (cfg.randomOn > 1) cfg.randomOn = 0;
   cfg.tz[sizeof(cfg.tz) - 1] = cfg.ntp[sizeof(cfg.ntp) - 1] = cfg.portalPw[sizeof(cfg.portalPw) - 1] = 0;
 
@@ -309,6 +310,7 @@ static void settings_load() {
   wx.place[sizeof(wx.place) - 1] = wx.tempTopic[sizeof(wx.tempTopic) - 1] = 0;
   wx.condTopic[sizeof(wx.condTopic) - 1] = wx.tempKey[sizeof(wx.tempKey) - 1] = 0;
   if (wx.source > 1) wx.source = 1;
+  wx._p[1] &= 1;                       // alleen bit 0 (digitale klok bij Analoog) bestaat
 #if BOARD_CYD
   EEPROM.get(CYD_ADDR, cy);
   if (cy.magic != CYD_MAGIC || cy.checksum != fnv(&cy, offsetof(CydBlock, checksum))) {
@@ -355,6 +357,6 @@ static void settings_load() {
     if (ex._pad1 >= 1 && ex._pad1 <= 24) ex.randomMins = (uint16_t)ex._pad1 * 60;
     else ex.randomMins = 180;
   }
-  ex.randomHi &= 1;
+  ex.randomHi &= 3;
   if (rmask_get() == 0) rmask_set(RANDOM_MASK_DEFAULT);
 }

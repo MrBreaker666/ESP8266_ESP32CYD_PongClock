@@ -114,6 +114,14 @@ void apply_title(const char *in) {
 }
 #endif
 
+// modus Analoog: digitale klok erbij (bewaard in wx._p[1] bit 0, geldt voor alle borden)
+void apply_analog_digital(bool on) {
+  if (on == ana_digital()) return;
+  wx._p[1] = on ? (wx._p[1] | 1) : (wx._p[1] & ~1);
+  settings_save();
+  anaRedraw = true;                      // analoog.ino: scherm opnieuw opbouwen
+}
+
 void apply_auto_date(bool on) {
   if (on == (ex.autoDate != 0)) return;
   ex.autoDate = on;

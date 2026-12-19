@@ -15,7 +15,8 @@ const char *mqtt_prefix() {
 }
 // modus, helderheid, random, slaap, stijl, wekker, klaar, pongknipper, ntp laatste, ntp volgende, tijdzone, kloktijd,
 // speciale dagen, speciale dagen tonen, icoontjes, slaapsoort, autodatum, random-interval
-static int mqttSent[29] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
+// ..., analoog: digitale klok (29)
+static int mqttSent[30] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
 static const char *mqttEventResult = "-";     // antwoord op de laatste speciale dag uit Home Assistant
 static bool mqttEventDone = false;
 
@@ -76,7 +77,7 @@ static void mqtt_discovery() {
   mqtt_announce("number", "random_interval", "Random-interval", x);
 
   snprintf(x, sizeof(x), "\"command_topic\":\"%s/random_mask/set\",\"state_topic\":\"%s/random_mask\","
-           "\"icon\":\"mdi:dice-multiple\",\"max\":120", mqttId, mqttId);
+           "\"icon\":\"mdi:dice-multiple\",\"max\":160", mqttId, mqttId);
   mqtt_announce("text", "random_modi", "Random-modi", x);
 
   snprintf(x, sizeof(x), "\"command_topic\":\"%s/sleep/set\",\"state_topic\":\"%s/sleep\"", mqttId, mqttId);
@@ -87,6 +88,10 @@ static void mqtt_discovery() {
 
   snprintf(x, sizeof(x), "\"command_topic\":\"%s/auto_date/set\",\"state_topic\":\"%s/auto_date\"", mqttId, mqttId);
   mqtt_announce("switch", "datum_auto", "Datum automatisch tonen", x);
+
+  // v15.97: modus Analoog, digitale klok erbij aan/uit
+  snprintf(x, sizeof(x), "\"command_topic\":\"%s/analoog_digitaal/set\",\"state_topic\":\"%s/analoog_digitaal\",\"icon\":\"mdi:clock-digital\"", mqttId, mqttId);
+  mqtt_announce("switch", "analoog_digitaal", "Analoog met digitale klok", x);
 
   snprintf(x, sizeof(x), "\"command_topic\":\"%s/nieuwjaar/set\",\"state_topic\":\"%s/nieuwjaar\",\"icon\":\"mdi:firework\"", mqttId, mqttId);
   mqtt_announce("switch", "nieuwjaar", "Nieuwjaarsmelding", x);
@@ -298,15 +303,15 @@ static void mqtt_publish_events() {
 }
 
 static void mqtt_publish_states(bool force) {
-  int now[29] = { clock_mode <= NUM_DISPLAY_MODES ? clock_mode : mqttSent[0], brightness, random_mode, ex.sleepOn,
+  int now[30] = { clock_mode <= NUM_DISPLAY_MODES ? clock_mode : mqttSent[0], brightness, random_mode, ex.sleepOn,
                  ex.notifyStyle, (int)((timer_remaining() + 59) / 60), alarmOn, ex.pongBlink,
                   (int)ntp_last_time(), (int)ntp_next_time(),
                   (int)(fnv(cfg.tz, strlen(cfg.tz)) & 0x7FFFFFFF), time_valid() ? (int)(time(nullptr) / 60) : 0,
                   (int)(fnv((const char *)ex.events, sizeof(ex.events)) & 0x7FFFFFFF),
                   ex.eventsEvery, ex.iconStill, ex.sleepDim, ex.autoDate, (int)ex.randomMins, (int)(rmask_get() & RANDOM_MASK_ALL), vb.style, vb.speed,
-                  (vb.flags & 1) != 0, (vb.flags & 2) != 0, (vb.flags & 4) != 0, (vb.flags & 8) != 0, vb.every, (vb.flags & VB_RANDOM) != 0, !ex.nyOff, wx.source };
+                  (vb.flags & 1) != 0, (vb.flags & 2) != 0, (vb.flags & 4) != 0, (vb.flags & 8) != 0, vb.every, (vb.flags & VB_RANDOM) != 0, !ex.nyOff, wx.source, ana_digital() };
   char v[8];
-  for (int i = 0; i < 29; i++) {
+  for (int i = 0; i < 30; i++) {
     if (now[i] < 0 || (!force && now[i] == mqttSent[i])) continue;
     mqttSent[i] = now[i];
     if (i == 0) mqtt_publish("mode", MODE_NAMES[now[0]]);
@@ -331,7 +336,7 @@ static void mqtt_publish_states(bool force) {
     else if (i == 17) { snprintf(v, sizeof(v), "%d", now[17]); mqtt_publish("random_mins", v); }
     else if (i == 18) {
       // komma-gescheiden modussenamen
-      char list[120];
+      char list[160];
       int pos = 0;
       list[0] = 0;
       for (int k = 0; k <= NUM_DISPLAY_MODES; k++) {
@@ -350,6 +355,7 @@ static void mqtt_publish_states(bool force) {
     else if (i == 26) mqtt_publish("mqtt_random", now[26] ? "ON" : "OFF");
     else if (i == 27) mqtt_publish("nieuwjaar", now[27] ? "ON" : "OFF");
     else if (i == 28) mqtt_publish("weer_bron", WX_SOURCE_NAMES[now[28] ? 1 : 0]);
+    else if (i == 29) mqtt_publish("analoog_digitaal", now[29] ? "ON" : "OFF");
     else mqtt_publish(i == 2 ? "random" : "sleep", now[i] ? "ON" : "OFF");
   }
 #if BOARD_CYD
@@ -438,6 +444,7 @@ static void mqtt_message(char *topic, byte *payload, unsigned int len) {
   else if (!strcmp(what, "random/set") && (!strcmp(v, "ON") || !strcmp(v, "OFF"))) apply_random(v[1] == 'N');
   else if (!strcmp(what, "sleep/set") && (!strcmp(v, "ON") || !strcmp(v, "OFF"))) apply_sleep(v[1] == 'N');
   else if (!strcmp(what, "pong_blink/set") && (!strcmp(v, "ON") || !strcmp(v, "OFF"))) apply_pong_blink(v[1] == 'N');
+  else if (!strcmp(what, "analoog_digitaal/set") && (!strcmp(v, "ON") || !strcmp(v, "OFF"))) apply_analog_digital(v[1] == 'N');
   else if (!strcmp(what, "auto_date/set") && (!strcmp(v, "ON") || !strcmp(v, "OFF"))) apply_auto_date(v[1] == 'N');
   else if (!strcmp(what, "random_mins/set")) {
     long m = parse_int(v, 1, 1440, -1);
@@ -446,7 +453,7 @@ static void mqtt_message(char *topic, byte *payload, unsigned int len) {
   else if (!strcmp(what, "random_mask/set")) {
     // komma- of spatie-gescheiden modussenamen; leeg = alles
     uint32_t mask = 0;
-    char buf[128];
+    char buf[160];
     strlcpy(buf, v, sizeof(buf));
     char *save = nullptr;
     for (char *tok = strtok_r(buf, ",;", &save); tok; tok = strtok_r(nullptr, ",;", &save)) {
@@ -572,7 +579,7 @@ static void mqtt_connect() {
     mqtt.subscribe(mqtt_topic("notify"));
     static const char *const subs[] = { "mode/set", "brightness/set", "random/set", "sleep/set", "date/set",
                                         "style/set", "text/set", "timer/set", "timer_seconds/set",
-                                        "pong_blink/set", "auto_date/set", "random_mins/set", "random_mask/set", "ntp_sync/set", "restart/set", "event/set",
+                                        "pong_blink/set", "auto_date/set", "analoog_digitaal/set", "random_mins/set", "random_mask/set", "ntp_sync/set", "restart/set", "event/set",
                                         "events_every/set",
                                         "icons_move/set",
                                         "sleep_kind/set", "mqtt_style/set", "mqtt_speed/set", "mqtt_aan1/set", "mqtt_aan2/set", "mqtt_aan3/set", "mqtt_aan4/set", "mqtt_interval/set", "mqtt_random/set", "nieuwjaar/set", "nieuwjaar_test/set", "weer_bron/set",
