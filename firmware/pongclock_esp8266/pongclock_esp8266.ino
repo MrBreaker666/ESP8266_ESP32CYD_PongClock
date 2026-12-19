@@ -85,8 +85,8 @@ bool netBusy = false;                    // net_service() is bezig (webpagina, M
 #define FADEDELAY 30                     // Time to fade display to black
 #define NUM_MODES 9                      // Number of clock & display modes (conting zero as the first mode)
 #define NUM_SETTINGS_MODES 9             // Number settings modes = 7 (conting zero as the first mode)
-#define NUM_DISPLAY_MODES 16              // Number display modes = 7 (conting zero as the first mode)
-static_assert(NUM_DISPLAY_MODES == 16, "web.ino: live-JS randomlus (i<=16) aanpassen");
+#define NUM_DISPLAY_MODES 17              // klokmodi 0..17; Setup = NUM_DISPLAY_MODES + 1
+static_assert(NUM_DISPLAY_MODES == 17, "web.ino: live-JS randomlus (i<=17) aanpassen");
 #define BAT1_X 2                         // Pong left bat x pos (this is where the ball collision occurs, the bat is drawn 1 behind these coords)
 #define BAT2_X 45                        // Pong right bat x pos (this is where the ball collision occurs, the bat is drawn 1 behind these coords)
 #define plot(x,y,v)  ht1632_plot(x,y,v)  // Plot LED
@@ -146,7 +146,7 @@ Button buttonB(PIN_BTN_B);
 bool wifiSaved = false;                  // staan er WiFi-gegevens in flash?
 
 const char *const MODE_NAMES[] = {
-  "Normaal", "Pong", "Cijfers", "Woorden", "Schuif", "Hussel", "Invader", "Matrix", "Domino", "Pac-Man", "Snake", "Kerst", "MQTT", "Weer", "Life", "Lava", "Tetris", "Setup"};
+  "Normaal", "Pong", "Cijfers", "Woorden", "Schuif", "Hussel", "Invader", "Matrix", "Domino", "Pac-Man", "Snake", "Kerst", "MQTT", "Weer", "Life", "Lava", "Tetris", "Analoog", "Setup"};
 const char* const STYLE_NAMES[NOTIFY_STYLES] = {"Knipperen", "Rand", "Rand + knipperende tekst", "Knipperende rand"};
 
 // verzoeken van webpagina en MQTT, uitgevoerd door run_mode()
@@ -170,6 +170,8 @@ bool daylight_mode = 0;                // Define if DST is on or off. Default = 
 time_t change_mode_at = 0;               // tijdstip (epoch) waarop random van modus wisselt; 0 = nog niet gepland
 byte brightness = 15;                    // Screen brightness - default is 15 which is brightest.
 byte next_display_date;                  // Holds the minute at which the date is automatically next displayed
+bool anaRedraw = false;                  // modus Analoog: scherm opnieuw opbouwen (instelling gewijzigd)
+static inline bool ana_digital() { return wx._p[1] & 1; }   // modus Analoog: digitale klok erbij
 
 char days[7][4] = {
   " zo"," ma"," di"," wo"," do"," vr"," za"}; // dagafkorting voor normaal, schuif en hussel (0 = zondag); de spatie centreert de regel
@@ -294,7 +296,10 @@ void loop ()
   case 16:
     blokken();
     break;
-  case 17: 
+  case 17:
+    analog_clock();                      // analoog.ino
+    break;
+  case 18: 
     setup_menu(); 
     break;
   }
