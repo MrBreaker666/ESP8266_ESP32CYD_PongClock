@@ -12,7 +12,7 @@ Een LED-matrixklok met WiFi voor de **Wemos D1 mini (ESP8266)** en twee **Sure E
 
 ## Functies
 
-- **18 weergavemodi plus een setupmenu:** Normaal, Pong, Cijfers, Woorden (woordklok), Schuif, Hussel (jumble), Invader, Matrix, Domino, Pac-Man, Snake, Kerst, MQTT-waarden, Weer, Life, Lava, Tetris en Analoog. Een willekeurige stand kan automatisch wisselen.
+- **18 weergavemodi plus een setupmenu:** Normaal, Pong, Cijfers, Woorden (woordklok), Schuif, Hussel (jumble), Invader, Matrix, Domino, Pac-Man, Snake, Kerst, MQTT-waarden, Weer, Life, Lava, Tetris en Analoog, op alle borden. Een willekeurige stand kan automatisch wisselen. Zie [Weergavemodi](#weergavemodi).
 - **WiFi instellen via een portal** (WiFiManager): geen WiFi-gegevens in de code.
 - **Tijd via NTP** met alle tijdzones (142 keuzes, tzdata 2026.6) en automatisch zomer-/wintertijd; een DS3231 kan als reserve dienen.
 - **Webinterface** op `http://pongklok.local` (gebruiker `admin`, wachtwoord = je portalwachtwoord): instellingen, meldingen, speciale dagen, timer, back-up en **firmware bijwerken via WiFi**.
@@ -24,6 +24,39 @@ Een LED-matrixklok met WiFi voor de **Wemos D1 mini (ESP8266)** en twee **Sure E
 - **Tetris:** een zelfspelend Tetris-veld in een kader naast de tijd. Elke minuut is een spel dat op de echte manier eindigt: vlak voor de minuutwissel haalt de stapel de bovenkant (game over, het veld knippert), daarna verschijnt de nieuwe tijd en begint een nieuw spel.
 - **Analoog:** een ronde wijzerplaat met uur- en minuutwijzer, met daarnaast de afkorting van de dag en de datum. Een digitale klok erbij zet je aan of uit op de webpagina of in Home Assistant. Op de CYD en T-Deck is de wijzerplaat groot (het hele scherm), op de Wemos 15 x 15 LED's.
 - Instellingen staan in EEPROM; werkt zonder internet, behalve tijd en weer.
+
+## Weergavemodi
+
+Alle modi werken op **elk bord** (Wemos, CYD en T-Deck). Op de CYD en T-Deck tekent het scherm dezelfde 48x16 LED's (in de LED-kleur die je kiest), dus een modus ziet er hetzelfde uit als op de Wemos-panelen. De enige uitzondering is **Analoog**: die tekenen de CYD en T-Deck als grote wijzerplaat direct op het scherm. Kies een modus op de webpagina (Klok), in Home Assistant (`select.<kloknaam>_modus`) of met knop A (modusmenu). De random-stand wisselt tussen de modi die je aanvinkt.
+
+| Modus | Wat je ziet | Borden | Plaatje |
+|---|---|---|---|
+| Normaal | uu:mm:ss in grote cijfers, dag en datum eronder | alle | [normaal](docs/images/modes/normaal.png) |
+| Pong | twee batjes spelen pong, de stand is de tijd; aan het eind van elke minuut mist een batje | alle | [pong](docs/images/modes/pong.png) |
+| Cijfers | de tijd in grote cijfers (10x14) met knipperende dubbele punt | alle | [cijfers](docs/images/modes/cijfers.png) |
+| Woorden | woordklok ("tien over half vijf"), maximaal 3 regels | alle | [woorden](docs/images/modes/woorden.png) |
+| Schuif | als Normaal, maar cijfers schuiven erin als ze veranderen | alle | [schuif](docs/images/modes/schuif.png) |
+| Hussel | tijd en datum, bij elke wissel husselen willekeurige letters op hun plek | alle | [hussel](docs/images/modes/hussel.png) |
+| Invader | tijd bovenin, onderin lopen de drie klassieke space invaders | alle | [invader](docs/images/modes/invader.png) |
+| Matrix | korte intro met Matrix-tekens, daarna digitale regen waaruit de tijd zich ontcijfert | alle | [matrix](docs/images/modes/matrix.png) |
+| Domino | drie dominostenen: uur (1-12), tientallen minuten en minuten | alle | [domino](docs/images/modes/domino.png) |
+| Pac-Man | kleine klok in een doolhof; Pac-Man eet voor elke minuut de oude tijd op, op het hele uur komt er een spookje | alle | [pacman](docs/images/modes/pacman.png) |
+| Snake | een slang zoekt appeltjes rond de klok en botst vlak voor de nieuwe minuut op zichzelf | alle | [snake](docs/images/modes/snake.png) |
+| Kerst | kerstboom met lichtjes, kleine klok, vallende sneeuw die blijft liggen en wegsmelt | alle | [kerst](docs/images/modes/kerst.png) |
+| MQTT | kleine klok plus tot 4 waarden die Home Assistant via MQTT instuurt (label + waarde) | alle | |
+| Weer | bewegend weericoontje, klok en temperatuur, uit Home Assistant/MQTT of wttr.in | alle | [weer](docs/images/modes/weer.png) |
+| Life | Game of Life over het hele scherm, de tijd blijft er leesbaar bovenop | alle | [life](docs/images/modes/life.png) |
+| Lava | lavalamp met vier blobs die samensmelten en uiteenvallen, tijd erbovenop | alle | [lava](docs/images/modes/lava.png) |
+| Tetris | zelfspelend Tetris naast de tijd; elke minuut is een spel dat eindigt in game over | alle | [tetris](docs/images/modes/tetris.png) |
+| Analoog (v15.97) | ronde wijzerplaat met uur- en minuutwijzer, dag en datum ernaast; digitale klok erbij optioneel (webpagina of `switch.<kloknaam>_analoog_met_digitale_klok`). Wemos: 15x15 LED's; CYD/T-Deck: grote wijzerplaat op het scherm | alle (CYD/T-Deck: groot) | [Wemos](docs/images/modes/analoog.png), [met digitale klok](docs/images/modes/analoog-digitaal.png), [CYD](docs/images/modes/analoog-cyd.png) |
+| Setup | instelmenu op de klok zelf: random, 12/24 uur, tijd, helderheid, zomertijd, WiFi, slaap, adres en knipperen | alle | |
+
+<p>
+<img src="docs/images/modes/analoog.png" width="48%" alt="Modus Analoog"> <img src="docs/images/modes/analoog-digitaal.png" width="48%" alt="Modus Analoog met digitale klok">
+</p>
+<img src="docs/images/modes/analoog-cyd.png" width="97%" alt="Modus Analoog op de CYD, zonder en met digitale klok">
+
+*De plaatjes hierboven zijn uit de firmware gerenderd in een simulator (amberkleurige leds), geen foto's. Het CYD-plaatje (onderaan) is een simulatie van het CYD-scherm, ook geen foto. Analoog staat nog niet in het overzichtsplaatje bovenaan deze pagina.*
 
 ## Webinterface
 
