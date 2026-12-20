@@ -5,7 +5,7 @@
 ## Which one is for you?
 
 - **CYD (ESP32-2432S028R): a Home Assistant remote control with a great clock.** A long touch (by default) switches from the clock to a touch screen with your own Home Assistant pages: tiles for lights, switches, scenes, media and sensors, rows of buttons that call any Home Assistant action, and detail screens for thermostats, covers (with a position slider) and number entities. Your existing dashboards can be imported from Home Assistant and picked page by page.
-- **Wemos D1 mini (ESP8266): a Home Assistant monitor with a great clock.** Two amber LED panels show the clock in 17 modes, plus values, weather and messages sent from Home Assistant. Over MQTT discovery the clock shows up in Home Assistant as a device, so you can see and control its mode, brightness, messages, timer and more from there.
+- **Wemos D1 mini (ESP8266): a Home Assistant monitor with a great clock.** Two amber LED panels show the clock in 18 modes, plus values, weather and messages sent from Home Assistant. Over MQTT discovery the clock shows up in Home Assistant as a device, so you can see and control its mode, brightness, messages, timer and more from there.
 
 | | CYD (ESP32-2432S028R) | Wemos D1 mini (ESP8266) |
 |---|---|---|
@@ -25,7 +25,7 @@ A WiFi-connected LED matrix clock for the **Wemos D1 mini (ESP8266)** with two *
 
 ## Features
 
-- **18 display modes plus a setup menu:** Normal, Pong, Digits, Words (Dutch word clock), Slide, Jumble, Invader, Matrix, Domino, Pac-Man, Snake, Christmas, MQTT values, Weather, Life, Lava, Tetris and Analog. A random mode can switch automatically.
+- **18 display modes plus a setup menu:** Normal, Pong, Digits, Words (Dutch word clock), Slide, Jumble, Invader, Matrix, Domino, Pac-Man, Snake, Christmas, MQTT values, Weather, Life, Lava, Tetris and Analog, on all boards. A random mode can switch automatically. See [Display modes](#display-modes).
 - **WiFi setup via captive portal** (WiFiManager): no WiFi credentials in the code.
 - **Time via NTP** with all time zones (142 choices, tzdata 2026.6) and automatic summer/winter time; optional DS3231 as a backup.
 - **Web interface** at `http://pongklok.local` (user `admin`, password = your portal password): settings, messages, special days, timer, backup/restore and **firmware update over WiFi**.
@@ -37,6 +37,39 @@ A WiFi-connected LED matrix clock for the **Wemos D1 mini (ESP8266)** with two *
 - **Tetris:** a self-playing Tetris field in a frame next to the time. Every minute is one game that ends like the real thing: the stack reaches the top just before the minute changes (game over, the field flashes), then the new time appears and a new game starts.
 - **Analog** (*Analoog*): a round clock face with hour and minute hands, next to the abbreviated day and the date. A digital clock alongside can be switched on or off in the web interface or in Home Assistant. On the CYD and T-Deck the face fills the screen; on the Wemos it is 15 x 15 LEDs.
 - Settings are stored in EEPROM; fully offline-capable apart from time and weather.
+
+## Display modes
+
+All modes run on **every board** (Wemos, CYD and T-Deck). On the CYD and T-Deck the screen draws the same 48x16 LEDs (in the LED colour you choose), so a mode looks the same as on the Wemos panels. The one exception is **Analog**, which the CYD and T-Deck draw as a large clock face straight on the screen. Choose a mode on the web page (Klok), in Home Assistant (`select.<clock_name>_modus`) or with button A (mode menu). The random mode switches between the modes you tick.
+
+| Mode (Dutch name) | What it shows | Boards | Picture |
+|---|---|---|---|
+| Normal (*Normaal*) | hh:mm:ss in large digits, day and date below | all | [normaal](docs/images/modes/normaal.png) |
+| Pong (*Pong*) | two bats play pong, the score is the time; a bat misses at the end of each minute | all | [pong](docs/images/modes/pong.png) |
+| Digits (*Cijfers*) | the time in big 10x14 digits with a blinking colon | all | [cijfers](docs/images/modes/cijfers.png) |
+| Words (*Woorden*) | Dutch word clock ("tien over half vijf"), up to 3 lines | all | [woorden](docs/images/modes/woorden.png) |
+| Slide (*Schuif*) | like Normal, digits slide in when they change | all | [schuif](docs/images/modes/schuif.png) |
+| Jumble (*Hussel*) | time and date, random letters shuffle into place at each change | all | [hussel](docs/images/modes/hussel.png) |
+| Invader (*Invader*) | time at the top, the three classic space invaders walk along the bottom | all | [invader](docs/images/modes/invader.png) |
+| Matrix (*Matrix*) | short intro with Matrix characters, then digital rain from which the time decodes | all | [matrix](docs/images/modes/matrix.png) |
+| Domino (*Domino*) | three domino tiles: hour (1-12), tens of minutes and minutes | all | [domino](docs/images/modes/domino.png) |
+| Pac-Man (*Pac-Man*) | small clock in a maze; Pac-Man eats the old time before each minute, on the hour he meets a ghost | all | [pacman](docs/images/modes/pacman.png) |
+| Snake (*Snake*) | a snake hunts apples around the clock and crashes into itself just before the new minute | all | [snake](docs/images/modes/snake.png) |
+| Christmas (*Kerst*) | Christmas tree with lights, small clock, falling snow that piles up and melts | all | [kerst](docs/images/modes/kerst.png) |
+| MQTT values (*MQTT*) | small clock plus up to 4 values sent from Home Assistant over MQTT (label + value) | all | |
+| Weather (*Weer*) | animated weather icon, clock and temperature, from Home Assistant/MQTT or wttr.in | all | [weer](docs/images/modes/weer.png) |
+| Life (*Life*) | Conway's Game of Life over the whole display, time always readable on top | all | [life](docs/images/modes/life.png) |
+| Lava (*Lava*) | lava lamp with four blobs that merge and split, time on top | all | [lava](docs/images/modes/lava.png) |
+| Tetris (*Tetris*) | self-playing Tetris next to the time; each minute is one game that ends in game over | all | [tetris](docs/images/modes/tetris.png) |
+| Analog (*Analoog*, v15.97) | round clock face with hour and minute hands, day and date beside it; digital clock optional (web or `switch.<clock_name>_analoog_met_digitale_klok`). Wemos: 15x15 LEDs; CYD/T-Deck: large face on the screen | all (CYD/T-Deck: large face) | [Wemos](docs/images/modes/analoog.png), [with digital clock](docs/images/modes/analoog-digitaal.png), [CYD](docs/images/modes/analoog-cyd.png) |
+| Setup (*Setup*) | setup menu on the clock itself: random mode, 12/24 h, time, brightness, summer time, WiFi, sleep, IP address and blinking | all | |
+
+<p>
+<img src="docs/images/modes/analoog.png" width="48%" alt="Analog mode"> <img src="docs/images/modes/analoog-digitaal.png" width="48%" alt="Analog mode with digital clock">
+</p>
+<img src="docs/images/modes/analoog-cyd.png" width="97%" alt="Analog mode on the CYD, without and with digital clock">
+
+*The pictures above are rendered from the firmware in a simulator (amber LEDs), not photographs. The CYD picture (bottom) is a simulation of the CYD screen, also not a photograph. Analog is not yet in the overview picture at the top of this page.*
 
 ## Web interface
 
