@@ -2682,18 +2682,13 @@ void set_brightness() {
 
   cls();
 
-  // in de gedimde slaapperiode stel je hier de dim-helderheid in (die zie je dan ook)
-  bool night = bright_night();
-  byte day = brightness;
-  if (night) brightness = ex.dimLevel;
-  brightPreview = true;
+  brightPreview = true;                  // ook in de slaapperiode toont het scherm de waarde van de balk
   ht1632_sendcmd(0, HT1632_CMD_PWM + brightness);
   ht1632_sendcmd(1, HT1632_CMD_PWM + brightness);
 
   //print "brightness"
   byte i = 0;
   char text[7] = "Licht";
-  if (night) strcpy(text, "Dim");
   while(text[i]) {
     ht1632_putchar((i*6)+6, 0, text[i]);
     i++;
@@ -2727,9 +2722,9 @@ void set_brightness() {
     delay(10);
   }
   brightPreview = false;
-  if (night) { ex.dimLevel = brightness; brightness = day; }
-  else cfg.brightness = brightness;
+  cfg.brightness = brightness;
   settings_save();
+  bright_set_done();                     // slaapperiode: niet meer dimmen tot hij voorbij is
   ht1632_sendcmd(0, HT1632_CMD_PWM + eff_brightness());
   ht1632_sendcmd(1, HT1632_CMD_PWM + eff_brightness());
 }

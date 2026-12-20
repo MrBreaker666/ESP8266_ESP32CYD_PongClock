@@ -6,7 +6,7 @@ Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ES
 ## Nieuw in v15.100 (beide, ook T-Deck)
 
 - **Helderheid volgt de balk weer, ook in de gedimde slaapperiode.** De klok stuurt elke seconde de helderheid opnieuw naar het scherm (zelfherstel). Daarbij gebruikte hij de helderheid van dat moment: in de slaapperiode met *gedimd* is dat *Helderheid bij gedimd*, niet de waarde van de balk. Gevolg: tijdens het vasthouden van de lichtknop (BOOT op de CYD, trackball op de T-Deck) of bij *Licht* in het instellingenmenu sprong het scherm elke seconde terug naar dim, en na loslaten bleef het dim. Zolang de balk staat, toont het scherm nu altijd precies de waarde van de balk.
-- **In de gedimde slaapperiode stelt de balk de dim-helderheid in.** Boven de balk staat dan *Dim* in plaats van *Licht*. Wat je instelt zie je meteen en blijft zo tot het einde van de slaapperiode; het wordt bewaard als *Helderheid bij gedimd* (webpagina, onderdeel *Slaapstand*). Buiten de slaapperiode stelt de balk zoals altijd de gewone helderheid in. Dit geldt voor de lichtknop (CYD en T-Deck) en voor *Licht* in het instellingenmenu (alle borden).
+- **In de slaapperiode blijft de klok op de helderheid die je instelt.** De balk stelt altijd de gewone helderheid in. Doe je dat tijdens de slaapperiode, dan dimt de klok die nacht niet meer (en toont hij bij *scherm uit* of *klok klein* gewoon de klok) tot de slaapperiode voorbij is; de volgende slaapperiode werkt weer zoals ingesteld. Dit geldt voor de lichtknop (CYD en T-Deck) en voor *Licht* in het instellingenmenu (alle borden).
 - **Niet getest op echte hardware.**
 
 ## Nieuw in v15.99 (beide, ook T-Deck)
