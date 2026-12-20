@@ -132,9 +132,9 @@ Download het bestand voor jouw bord van de **[laatste release](https://github.co
 | `pongclock_tdeck_vX.bin` | T-Deck | **update via WiFi**, maar niet als de klok onder Launcher draait |
 | `pongclock_tdeck_volledig_vX.bin` | T-Deck | voor **Launcher** (SD-kaart > Install) en voor USB (vanaf adres 0x0). **Niet** voor de update via WiFi. |
 
-`vX` is het versienummer, bijvoorbeeld `pongclock_cyd_v15.76.bin`.
+`vX` is het versienummer, bijvoorbeeld `pongclock_cyd_v16.0.bin`. Na v15.100 gaat de nummering verder bij v16.0 (daarna v16.1, v16.2, ...); dat is alleen een hernummering. Vanaf nu volgt na x.99 altijd (x+1).0, dus na v16.99 komt v17.0.
 
-De webflasher en de release bevatten altijd de nieuwste versie: bij elke wijziging op `main` bouwt GitHub de firmware voor beide borden zelf ([workflow](.github/workflows/firmware.yml)). Elke versie heeft een eigen release (bijv. `v15.76`); oudere versies vind je onder [Releases](https://github.com/MrBreaker666/ESP8266_ESP32CYD_PongClock/releases).
+De webflasher en de release bevatten altijd de nieuwste versie: bij elke wijziging op `main` bouwt GitHub de firmware voor beide borden zelf ([workflow](.github/workflows/firmware.yml)). Elke versie heeft een eigen release (bijv. `v16.0`); oudere versies vind je onder [Releases](https://github.com/MrBreaker666/ESP8266_ESP32CYD_PongClock/releases).
 
 ### 3. Zelf bouwen (alleen als je de code wilt aanpassen)
 

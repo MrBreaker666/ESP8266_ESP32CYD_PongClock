@@ -1,7 +1,14 @@
 # Changelog
 
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD**, **alleen Wemos** of (vanaf v15.93) **alleen T-Deck**.
+**Versienummers:** na x.99 volgt altijd (x+1).0, dus na v16.99 komt v17.0 (nooit 16.100). Na v15.100 is eenmalig doorgegaan bij v16.0.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
+
+## Nieuw in v16.0 (beide, ook T-Deck)
+
+- **Alleen een nieuw versienummer, geen functionele wijziging.** Na v15.100 gaat de nummering verder bij v16.0, daarna v16.1, v16.2, enzovoort. Een nummer als 15.100 leek op een decimaal getal (kleiner dan 15.99) en was daardoor verwarrend. De firmware is verder precies gelijk aan v15.100.
+- De release op GitHub heet `v16.0` en de bestanden heten bijvoorbeeld `pongclock_cyd_v16.0.bin`. De oudere versies hieronder houden hun nummer.
+- Niets in de firmware, de webflasher of de release-workflow vergelijkt versienummers als getal: de workflow maakt de release met het nummer uit `config.h` en zet die expliciet op *Latest*.
 
 ## Nieuw in v15.100 (beide, ook T-Deck)
 
