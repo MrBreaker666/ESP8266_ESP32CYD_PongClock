@@ -69,7 +69,7 @@ All modes run on **every board** (Wemos, CYD and T-Deck). On the CYD and T-Deck 
 </p>
 <img src="docs/images/modes/analoog-cyd.png" width="97%" alt="Analog mode on the CYD, without and with digital clock">
 
-*The pictures above are rendered from the firmware in a simulator (amber LEDs), not photographs. The CYD picture (bottom) is a simulation of the CYD screen, also not a photograph. Analog is not yet in the overview picture at the top of this page.*
+*The pictures above are rendered from the firmware in a simulator (amber LEDs), not photographs. The CYD picture (bottom) is a simulation of the CYD screen, also not a photograph.*
 
 ## Web interface
 
