@@ -22,12 +22,12 @@ Een LED-matrixklok met WiFi voor de **Wemos D1 mini (ESP8266)** en twee **Sure E
 - **Weer-modus:** icoon, klok en temperatuur. Bron: je eigen Home Assistant/MQTT-topics of het internet (wttr.in).
 - **Life** (Game of Life) en **Lava** (lavalamp), waarbij de tijd leesbaar blijft.
 - **Tetris:** een zelfspelend Tetris-veld in een kader naast de tijd. Elke minuut is een spel dat op de echte manier eindigt: vlak voor de minuutwissel haalt de stapel de bovenkant (game over, het veld knippert), daarna verschijnt de nieuwe tijd en begint een nieuw spel.
-- **Analoog:** een ronde wijzerplaat met uur- en minuutwijzer, met daarnaast de afkorting van de dag en de datum. Een digitale klok erbij zet je aan of uit op de webpagina of in Home Assistant. Op de CYD en T-Deck is de wijzerplaat groot (het hele scherm), op de Wemos 15 x 15 LED's.
+- **Analoog:** een ronde wijzerplaat met uur- en minuutwijzer, met daarnaast de afkorting van de dag en de datum. Een digitale klok erbij zet je aan of uit op de webpagina of in Home Assistant. Op elk bord is de wijzerplaat 15 x 15 LED's in het 48x16 Sure-paneel; op de CYD en T-Deck is dat het nagebootste paneel, met dezelfde lijst en titel als bij de andere modi.
 - Instellingen staan in EEPROM; werkt zonder internet, behalve tijd en weer.
 
 ## Weergavemodi
 
-Alle modi werken op **elk bord** (Wemos, CYD en T-Deck). Op de CYD en T-Deck tekent het scherm dezelfde 48x16 LED's (in de LED-kleur die je kiest), dus een modus ziet er hetzelfde uit als op de Wemos-panelen. De enige uitzondering is **Analoog**: die tekenen de CYD en T-Deck als grote wijzerplaat direct op het scherm. Kies een modus op de webpagina (Klok), in Home Assistant (`select.<kloknaam>_modus`) of met knop A (modusmenu). De random-stand wisselt tussen de modi die je aanvinkt.
+Alle modi werken op **elk bord** (Wemos, CYD en T-Deck). Op de CYD en T-Deck tekent het scherm dezelfde 48x16 LED's (in de LED-kleur die je kiest), dus een modus ziet er hetzelfde uit als op de Wemos-panelen. Kies een modus op de webpagina (Klok), in Home Assistant (`select.<kloknaam>_modus`) of met knop A (modusmenu). De random-stand wisselt tussen de modi die je aanvinkt.
 
 | Modus | Wat je ziet | Borden | Plaatje |
 |---|---|---|---|
@@ -48,15 +48,15 @@ Alle modi werken op **elk bord** (Wemos, CYD en T-Deck). Op de CYD en T-Deck tek
 | Life | Game of Life over het hele scherm, de tijd blijft er leesbaar bovenop | alle | [life](docs/images/modes/life.png) |
 | Lava | lavalamp met vier blobs die samensmelten en uiteenvallen, tijd erbovenop | alle | [lava](docs/images/modes/lava.png) |
 | Tetris | zelfspelend Tetris naast de tijd; elke minuut is een spel dat eindigt in game over | alle | [tetris](docs/images/modes/tetris.png) |
-| Analoog (v15.97) | ronde wijzerplaat met uur- en minuutwijzer, dag en datum ernaast; digitale klok erbij optioneel (webpagina of `switch.<kloknaam>_analoog_met_digitale_klok`). Wemos: 15x15 LED's; CYD/T-Deck: grote wijzerplaat op het scherm | alle (CYD/T-Deck: groot) | [Wemos](docs/images/modes/analoog.png), [met digitale klok](docs/images/modes/analoog-digitaal.png), [CYD](docs/images/modes/analoog-cyd.png) |
+| Analoog (v15.97) | ronde wijzerplaat met uur- en minuutwijzer, dag en datum ernaast; digitale klok erbij optioneel (webpagina of `switch.<kloknaam>_analoog_met_digitale_klok`). 15x15 LED's in het Sure-paneel, op elk bord | alle | [Wemos](docs/images/modes/analoog.png), [met digitale klok](docs/images/modes/analoog-digitaal.png), [CYD](docs/images/modes/analoog-cyd.png) |
 | Setup | instelmenu op de klok zelf: random, 12/24 uur, tijd, helderheid, zomertijd, WiFi, slaap, adres en knipperen | alle | |
 
 <p>
 <img src="docs/images/modes/analoog.png" width="48%" alt="Modus Analoog"> <img src="docs/images/modes/analoog-digitaal.png" width="48%" alt="Modus Analoog met digitale klok">
 </p>
-<img src="docs/images/modes/analoog-cyd.png" width="97%" alt="Modus Analoog op de CYD, zonder en met digitale klok">
+<img src="docs/images/modes/analoog-cyd.png" width="97%" alt="Modus Analoog op de CYD: hetzelfde 48x16 Sure-paneel met lijst en titel, zonder en met digitale klok">
 
-*De plaatjes hierboven zijn uit de firmware gerenderd in een simulator (amberkleurige leds), geen foto's. Het CYD-plaatje (onderaan) is een simulatie van het CYD-scherm, ook geen foto.*
+*De plaatjes hierboven zijn uit de firmware gerenderd in een simulator (amberkleurige leds), geen foto's. Het CYD-plaatje (onderaan) is een simulatie van het CYD-scherm (dunne lijst, titel *Retro Games Clock*), ook geen foto.*
 
 ## Webinterface
 

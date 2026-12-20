@@ -35,12 +35,12 @@ A WiFi-connected LED matrix clock for the **Wemos D1 mini (ESP8266)** with two *
 - **Weather mode:** icon, clock and temperature. Source is your own Home Assistant/MQTT topics or the internet (wttr.in).
 - **Life** (Conway's Game of Life) and **Lava** (lava lamp) modes with the time always readable.
 - **Tetris:** a self-playing Tetris field in a frame next to the time. Every minute is one game that ends like the real thing: the stack reaches the top just before the minute changes (game over, the field flashes), then the new time appears and a new game starts.
-- **Analog** (*Analoog*): a round clock face with hour and minute hands, next to the abbreviated day and the date. A digital clock alongside can be switched on or off in the web interface or in Home Assistant. On the CYD and T-Deck the face fills the screen; on the Wemos it is 15 x 15 LEDs.
+- **Analog** (*Analoog*): a round clock face with hour and minute hands, next to the abbreviated day and the date. A digital clock alongside can be switched on or off in the web interface or in Home Assistant. On every board the face is 15 x 15 LEDs inside the 48x16 Sure panel; on the CYD and T-Deck that is the emulated panel, with the same frame and title as in the other modes.
 - Settings are stored in EEPROM; fully offline-capable apart from time and weather.
 
 ## Display modes
 
-All modes run on **every board** (Wemos, CYD and T-Deck). On the CYD and T-Deck the screen draws the same 48x16 LEDs (in the LED colour you choose), so a mode looks the same as on the Wemos panels. The one exception is **Analog**, which the CYD and T-Deck draw as a large clock face straight on the screen. Choose a mode on the web page (Klok), in Home Assistant (`select.<clock_name>_modus`) or with button A (mode menu). The random mode switches between the modes you tick.
+All modes run on **every board** (Wemos, CYD and T-Deck). On the CYD and T-Deck the screen draws the same 48x16 LEDs (in the LED colour you choose), so a mode looks the same as on the Wemos panels. Choose a mode on the web page (Klok), in Home Assistant (`select.<clock_name>_modus`) or with button A (mode menu). The random mode switches between the modes you tick.
 
 | Mode (Dutch name) | What it shows | Boards | Picture |
 |---|---|---|---|
@@ -61,15 +61,15 @@ All modes run on **every board** (Wemos, CYD and T-Deck). On the CYD and T-Deck 
 | Life (*Life*) | Conway's Game of Life over the whole display, time always readable on top | all | [life](docs/images/modes/life.png) |
 | Lava (*Lava*) | lava lamp with four blobs that merge and split, time on top | all | [lava](docs/images/modes/lava.png) |
 | Tetris (*Tetris*) | self-playing Tetris next to the time; each minute is one game that ends in game over | all | [tetris](docs/images/modes/tetris.png) |
-| Analog (*Analoog*, v15.97) | round clock face with hour and minute hands, day and date beside it; digital clock optional (web or `switch.<clock_name>_analoog_met_digitale_klok`). Wemos: 15x15 LEDs; CYD/T-Deck: large face on the screen | all (CYD/T-Deck: large face) | [Wemos](docs/images/modes/analoog.png), [with digital clock](docs/images/modes/analoog-digitaal.png), [CYD](docs/images/modes/analoog-cyd.png) |
+| Analog (*Analoog*, v15.97) | round clock face with hour and minute hands, day and date beside it; digital clock optional (web or `switch.<clock_name>_analoog_met_digitale_klok`). 15x15 LEDs in the Sure panel, on every board | all | [Wemos](docs/images/modes/analoog.png), [with digital clock](docs/images/modes/analoog-digitaal.png), [CYD](docs/images/modes/analoog-cyd.png) |
 | Setup (*Setup*) | setup menu on the clock itself: random mode, 12/24 h, time, brightness, summer time, WiFi, sleep, IP address and blinking | all | |
 
 <p>
 <img src="docs/images/modes/analoog.png" width="48%" alt="Analog mode"> <img src="docs/images/modes/analoog-digitaal.png" width="48%" alt="Analog mode with digital clock">
 </p>
-<img src="docs/images/modes/analoog-cyd.png" width="97%" alt="Analog mode on the CYD, without and with digital clock">
+<img src="docs/images/modes/analoog-cyd.png" width="97%" alt="Analog mode on the CYD: the same 48x16 Sure panel with frame and title, without and with digital clock">
 
-*The pictures above are rendered from the firmware in a simulator (amber LEDs), not photographs. The CYD picture (bottom) is a simulation of the CYD screen, also not a photograph.*
+*The pictures above are rendered from the firmware in a simulator (amber LEDs), not photographs. The CYD picture (bottom) is a simulation of the CYD screen (thin frame, title *Retro Games Clock*), also not a photograph.*
 
 ## Web interface
 

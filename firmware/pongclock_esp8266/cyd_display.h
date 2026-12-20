@@ -118,8 +118,6 @@ static byte cyd_pwm = 15;                   // laatst gekozen helderheid 0-15
 static uint16_t cyd_on[48], cyd_off[48];
 static uint16_t cyd_accent = 0xFC00;       // hoofdkleur, voor lijst en tekst
 static bool hdActive = false;              // Home Assistant-scherm open: de klok tekent dan niet (zie hadash.ino)
-static bool cydAna = false;                // modus Analoog: de wijzerplaat staat op het scherm in plaats van de LED's
-static void cyd_redraw_all();
 
 static void cyd_rgb_hue(int h, uint8_t &r, uint8_t &g, uint8_t &b) {   // h = 0..359, volle verzadiging
   int x = (h % 60) * 255 / 60;
@@ -193,7 +191,6 @@ static void ht1632_senddata (byte d, byte address, byte data)
   byte i = d * 96 + address;
   byte diff = (cyd_shown[i] ^ data) & 0x0F;
   if (!diff) return;
-  if (cydAna) { cydAna = false; cyd_redraw_all(); }   // iets anders tekent LED's (datum, melding, menu): LED-paneel terug
   byte x = d * 24 + (address >> 2);
   byte y0 = (address & 3) * 4;
   for (byte k = 0; k < 4; k++) {
@@ -282,90 +279,8 @@ static void cyd_draw_title() {
   tft.drawString(t, 160, space / 2 + 1);
 }
 
-// ---- modus Analoog (analoog.ino): grote wijzerplaat links, dag en datum (en eventueel de tijd in cijfers) rechts ----
-#define ANA_CX   112                       // midden van de wijzerplaat
-#define ANA_CY   120
-#define ANA_R    104                       // straal van de buitenste ring
-#define ANA_COLX 226                       // tekstkolom rechts: van hier tot de rand
-#define ANA_COLC 273                       // midden van de tekstkolom
-
-static void cyd_ana_hands() {
-  tft.fillCircle(ANA_CX, ANA_CY, ANA_R - 19, SCREEN_BG);  // binnen de streepjes: oude wijzers weg
-  int h = rtc[2], m = rtc[1];
-  float am = m * 6.0f * DEG_TO_RAD, ah = ((h % 12) * 30.0f + m * 0.5f) * DEG_TO_RAD;
-  float lh = ANA_R * 0.52f, lm = ANA_R * 0.80f;
-  tft.drawWedgeLine(ANA_CX, ANA_CY, ANA_CX + sinf(ah) * lh, ANA_CY - cosf(ah) * lh, 5.0f, 2.0f, cyd_accent, SCREEN_BG);
-  tft.drawWedgeLine(ANA_CX, ANA_CY, ANA_CX + sinf(am) * lm, ANA_CY - cosf(am) * lm, 3.5f, 1.5f, cyd_accent, SCREEN_BG);
-  tft.fillCircle(ANA_CX, ANA_CY, 7, cyd_accent);
-  tft.fillCircle(ANA_CX, ANA_CY, 2, SCREEN_BG);
-}
-
-static void cyd_ana_text() {
-  tft.fillRect(ANA_COLX, 0, 320 - ANA_COLX, 240, SCREEN_BG);
-  byte dow = rtc[3];
-  char day[3] = { (char)toupper(days[dow][1]), (char)toupper(days[dow][2]), 0 };
-  char date[8];
-  snprintf(date, sizeof(date), "%02d-%02d", rtc[4], rtc[5]);
-  tft.setTextFont(1);
-  tft.setTextDatum(MC_DATUM);
-  tft.setTextColor(cyd_accent, SCREEN_BG);
-  if (ana_digital()) {
-    byte h = rtc[2];
-    if (ampm) { h %= 12; if (h == 0) h = 12; }
-    char t[8];
-    if (ampm) snprintf(t, sizeof(t), "%d:%02d", h, rtc[1]);
-    else snprintf(t, sizeof(t), "%02d:%02d", h, rtc[1]);
-    tft.setTextSize(3);                                   // 18 x 24 per teken: "09:51" is 90 breed
-    tft.drawString(t, ANA_COLC, 64);
-    tft.drawFastHLine(ANA_COLX + 14, 94, 320 - ANA_COLX - 28, cyd_off[24]);
-    tft.setTextSize(4);
-    tft.drawString(day, ANA_COLC, 130);
-    tft.setTextSize(3);
-    tft.drawString(date, ANA_COLC, 176);
-  } else {
-    tft.setTextSize(4);                                   // 24 x 32 per teken
-    tft.drawString(day, ANA_COLC, 96);
-    tft.setTextSize(3);
-    tft.drawString(date, ANA_COLC, 146);
-  }
-}
-
-static void cyd_ana_full() {
-  tft.fillScreen(SCREEN_BG);
-  for (int i = 0; i < 3; i++) tft.drawCircle(ANA_CX, ANA_CY, ANA_R - i, cyd_accent);   // ring
-  for (int i = 0; i < 60; i++) {
-    float a = i * 6.0f * DEG_TO_RAD, sx = sinf(a), cx = -cosf(a);
-    if (i % 5) tft.fillCircle(ANA_CX + lroundf(sx * (ANA_R - 9)), ANA_CY + lroundf(cx * (ANA_R - 9)), 1, cyd_accent);
-    else tft.drawWideLine(ANA_CX + sx * (ANA_R - 17), ANA_CY + cx * (ANA_R - 17), ANA_CX + sx * (ANA_R - 6),
-                          ANA_CY + cx * (ANA_R - 6), (i % 15) ? 3.0f : 5.0f, cyd_accent, SCREEN_BG);
-  }
-  cyd_ana_hands();
-  cyd_ana_text();
-}
-
-// Vanuit analog_clock(), elke ronde: de wijzerplaat neerzetten (als het LED-paneel er nog stond) of bijwerken
-// (een nieuwe minuut). Niet zolang het Home Assistant-scherm open is: bij het sluiten tekent cyd_redraw_all() alles.
-void cyd_ana_show(bool changed) {
-  if (hdActive) return;
-  if (!cydAna) {
-    cls();                                  // LED-beeld leeg, zodat er na de wijzerplaat niets ouds terugkomt
-    cydAna = true;
-    cyd_ana_full();
-    return;
-  }
-  if (changed) { cyd_ana_hands(); cyd_ana_text(); }
-}
-
-// modus Analoog stopt: terug naar het (lege) LED-paneel
-void cyd_ana_leave() {
-  if (!cydAna) return;
-  cydAna = false;
-  if (!hdActive) cyd_redraw_all();
-}
-
-// hele scherm opnieuw: achtergrond, lijst en alle LED's zoals ze nu staan (of de wijzerplaat, in de modus Analoog)
+// hele scherm opnieuw: achtergrond, lijst en alle LED's zoals ze nu staan
 static void cyd_redraw_all() {
-  if (cydAna) { cyd_ana_full(); return; }
   tft.fillScreen(SCREEN_BG);
   cyd_draw_frame(cyd_frame);
   cyd_draw_title();

@@ -1,7 +1,7 @@
 // ---- Instellingen voor de Pong Clock: ESP8266 (Wemos D1 mini), ESP32 (CYD) en ESP32-S3 (LilyGO T-Deck) ----
 
 // Versie op het opstartscherm en in de Serial-log (max. 11 tekens)
-#define FW_NUMBER     "v15.98"               // staat ook achter de naam op de webpagina
+#define FW_NUMBER     "v15.99"               // staat ook achter de naam op de webpagina
 #if defined(ESP32) && defined(CONFIG_IDF_TARGET_ESP32S3)
 #define FW_VERSION    "TDK " FW_NUMBER
 #elif defined(ESP32)

@@ -3,6 +3,13 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD**, **alleen Wemos** of (vanaf v15.93) **alleen T-Deck**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.99 (beide, ook T-Deck)
+
+- **Modus Analoog staat op de CYD en T-Deck nu in het Sure-paneel**, precies zoals op de Wemos: links een wijzerplaat van 15 x 15 LED's (ring met uur- en minuutwijzer), rechts de dag boven en de datum onder, of met *Analoog: digitale klok erbij* de tijd uu:mm boven en dag en datum in het kleine lettertype eronder. De lijst om de klok en de tekst boven de klok blijven gewoon staan, net als bij de andere modi.
+- De grote wijzerplaat over het hele scherm die v15.97 op de CYD en T-Deck tekende, is helemaal weg. Dat was fout: de klok is een Sure-paneel-thema en alles hoort binnen het nagebootste LED-paneel te blijven.
+- Op de Wemos verandert er niets.
+- **Niet getest op echte hardware.**
+
 ## Nieuw in v15.98 (alleen CYD en T-Deck)
 
 - **Detailscherm meteen open op een pagina met één tegel.** Heeft een pagina van het Home Assistant-scherm maar één entiteit en geen knoppen, en opent een tik op die tegel een eigen scherm, dan zie je dat scherm nu direct als je de pagina kiest, zonder de tussentegel. Voorbeeld: `# Thermostaat` met alleen `climate.woonkamer` opent meteen het scherm met de temperatuur, - 0,5 / + 0,5 en Uit/Aan. Dit geldt voor thermostaten (`climate`, `water_heater`), getallen (`number`, `input_number`), gordijnen en kranen (`cover`, `valve`), mediaspelers, sloten, alarmpanelen en tellers.
