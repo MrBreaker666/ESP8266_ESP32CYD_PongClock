@@ -1794,6 +1794,7 @@ static void helder_run() {
   static byte saved[NUM_DISPLAYS * 96];                        // beeld van de klok, om terug te zetten
   memcpy(saved, ht1632_shadowram, sizeof(saved));
   byte before = brightness;
+  brightPreview = true;                                        // ook het zelfherstel elke seconde toont de balk
   brightness = 0;                                              // van laag naar hoog
   helder_draw();
   unsigned long nextStep = millis() + HELDER_STEP_MS, released = 0;
@@ -1816,9 +1817,12 @@ static void helder_run() {
   memcpy(ht1632_shadowram, saved, sizeof(saved));              // klok terug zoals hij was
   for (byte d = 0; d < NUM_DISPLAYS; d++)
     for (byte i = 0; i < 96; i++) ht1632_senddata(d, i, ht1632_shadowram[96 * d + i] & 0x0F);
-  if (brightness != before) apply_brightness(brightness);      // opslaan (en PWM: rekening met slaapstand)
-  else { ht1632_sendcmd(0, HT1632_CMD_PWM + eff_brightness()); ht1632_sendcmd(1, HT1632_CMD_PWM + eff_brightness()); }
+  brightPreview = false;
+  if (brightness != before) apply_brightness(brightness);      // opslaan
+  bright_set_done();                                           // slaapperiode: niet meer dimmen tot hij voorbij is
   Serial.printf("helderheid: %d\n", brightness);
+  ht1632_sendcmd(0, HT1632_CMD_PWM + eff_brightness());
+  ht1632_sendcmd(1, HT1632_CMD_PWM + eff_brightness());
   helderActive = false;
 }
 

@@ -3,6 +3,12 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD**, **alleen Wemos** of (vanaf v15.93) **alleen T-Deck**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.100 (beide, ook T-Deck)
+
+- **Helderheid volgt de balk weer, ook in de gedimde slaapperiode.** De klok stuurt elke seconde de helderheid opnieuw naar het scherm (zelfherstel). Daarbij gebruikte hij de helderheid van dat moment: in de slaapperiode met *gedimd* is dat *Helderheid bij gedimd*, niet de waarde van de balk. Gevolg: tijdens het vasthouden van de lichtknop (BOOT op de CYD, trackball op de T-Deck) of bij *Licht* in het instellingenmenu sprong het scherm elke seconde terug naar dim, en na loslaten bleef het dim. Zolang de balk staat, toont het scherm nu altijd precies de waarde van de balk.
+- **In de slaapperiode blijft de klok op de helderheid die je instelt.** De balk stelt altijd de gewone helderheid in. Doe je dat tijdens de slaapperiode, dan dimt de klok die nacht niet meer (en toont hij bij *scherm uit* of *klok klein* gewoon de klok) tot de slaapperiode voorbij is; de volgende slaapperiode werkt weer zoals ingesteld. Dit geldt voor de lichtknop (CYD en T-Deck) en voor *Licht* in het instellingenmenu (alle borden).
+- **Niet getest op echte hardware.**
+
 ## Nieuw in v15.99 (beide, ook T-Deck)
 
 - **Modus Analoog staat op de CYD en T-Deck nu in het Sure-paneel**, precies zoals op de Wemos: links een wijzerplaat van 15 x 15 LED's (ring met uur- en minuutwijzer), rechts de dag boven en de datum onder, of met *Analoog: digitale klok erbij* de tijd uu:mm boven en dag en datum in het kleine lettertype eronder. De lijst om de klok en de tekst boven de klok blijven gewoon staan, net als bij de andere modi.

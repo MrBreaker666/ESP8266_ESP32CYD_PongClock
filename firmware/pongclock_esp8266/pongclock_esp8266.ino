@@ -156,6 +156,7 @@ bool pendingDate = false, pendingRefresh = false, pendingPortal = false, pending
 bool notifyPending = false;
 bool skipPongIntro = false;              // na een melding enz. gaat Pong direct verder
 bool sleepWake = false;                  // met een knop wakker gemaakt tijdens de slaapstand
+bool brightPreview = false;              // helderheid wordt net met de balk ingesteld: toon precies die waarde
 unsigned long restartAt = 0;
 bool timerOn = false, alarmOn = false;   // timer: loopt / tijd is om
 unsigned long timerStartMs = 0, timerDurMs = 0;
@@ -2681,6 +2682,10 @@ void set_brightness() {
 
   cls();
 
+  brightPreview = true;                  // ook in de slaapperiode toont het scherm de waarde van de balk
+  ht1632_sendcmd(0, HT1632_CMD_PWM + brightness);
+  ht1632_sendcmd(1, HT1632_CMD_PWM + brightness);
+
   //print "brightness"
   byte i = 0;
   char text[7] = "Licht";
@@ -2716,8 +2721,12 @@ void set_brightness() {
     get_time();
     delay(10);
   }
+  brightPreview = false;
   cfg.brightness = brightness;
   settings_save();
+  bright_set_done();                     // slaapperiode: niet meer dimmen tot hij voorbij is
+  ht1632_sendcmd(0, HT1632_CMD_PWM + eff_brightness());
+  ht1632_sendcmd(1, HT1632_CMD_PWM + eff_brightness());
 }
 
 

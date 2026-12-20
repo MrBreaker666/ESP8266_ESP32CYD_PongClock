@@ -177,10 +177,17 @@ bool sleep_quiet() { return sleep_active() && ex.sleepDim != SLEEP_DIM; }
 // eigen slaapscherm (scherm uit of klok klein; niet gedimd, en niet met een knop wakker gemaakt)
 bool sleep_dark() { return sleep_active() && ex.sleepDim != SLEEP_DIM && !sleepWake; }
 
+// Helderheid net met de balk ingesteld (lichtknop of "Licht" in het menu): in de slaapperiode blijft de klok
+// dan op die helderheid tot de slaapperiode voorbij is (niet dimmen, geen eigen slaapscherm).
+void bright_set_done() {
+  if (sleep_active()) sleepWake = true;
+}
+
 byte eff_brightness() {
+  if (brightPreview) return brightness; // balk loopt: ook het zelfherstel (keepalive) toont de balkwaarde
   if (alarmOn) return brightness;       // de timer moet opvallen
   if (sleep_active()) {
-    if (ex.sleepDim == SLEEP_DIM) return ex.dimLevel;
+    if (ex.sleepDim == SLEEP_DIM) return sleepWake ? brightness : ex.dimLevel;  // wakker: helderheid ingesteld
     if (ex.sleepDim == SLEEP_SMALL && !sleepWake) return 0;     // zo min mogelijk licht
 #if BOARD_CYD
     if (ex.sleepDim == SLEEP_OFF && !sleepWake) return 0;       // TFT: achtergrondlicht omlaag bij "scherm uit"
