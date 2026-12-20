@@ -1779,10 +1779,11 @@ void cyd_delay(uint32_t ms) {
 // vanaf 0); laat je los, dan blijft hij op die stand staan. Even later (HELDER_SHOW_MS) verdwijnt de balk,
 // wordt de helderheid opgeslagen en staat de klok er weer.
 static bool helderActive = false;
+static bool helderNight = false;                               // gedimde slaapperiode: balk = dim-helderheid
 
 static void helder_draw() {
   cls();
-  const char text[] = "Licht";
+  const char *text = helderNight ? "Dim" : "Licht";
   for (byte i = 0; text[i]; i++) ht1632_putchar((i * 6) + 6, 0, text[i]);
   levelbar(1, 8, brightness * 3, 6);                           // zelfde balk als in het instellingenmenu
   ht1632_sendcmd(0, HT1632_CMD_PWM + brightness);               // meteen zien hoe licht het wordt
@@ -1794,6 +1795,8 @@ static void helder_run() {
   static byte saved[NUM_DISPLAYS * 96];                        // beeld van de klok, om terug te zetten
   memcpy(saved, ht1632_shadowram, sizeof(saved));
   byte before = brightness;
+  helderNight = bright_night();
+  brightPreview = true;                                        // ook het zelfherstel elke seconde toont de balk
   brightness = 0;                                              // van laag naar hoog
   helder_draw();
   unsigned long nextStep = millis() + HELDER_STEP_MS, released = 0;
@@ -1816,9 +1819,18 @@ static void helder_run() {
   memcpy(ht1632_shadowram, saved, sizeof(saved));              // klok terug zoals hij was
   for (byte d = 0; d < NUM_DISPLAYS; d++)
     for (byte i = 0; i < 96; i++) ht1632_senddata(d, i, ht1632_shadowram[96 * d + i] & 0x0F);
-  if (brightness != before) apply_brightness(brightness);      // opslaan (en PWM: rekening met slaapstand)
-  else { ht1632_sendcmd(0, HT1632_CMD_PWM + eff_brightness()); ht1632_sendcmd(1, HT1632_CMD_PWM + eff_brightness()); }
-  Serial.printf("helderheid: %d\n", brightness);
+  brightPreview = false;
+  if (helderNight) {                                           // gedimde slaapperiode: dim-helderheid opslaan
+    byte set = brightness;
+    brightness = before;
+    if (ex.dimLevel != set) { ex.dimLevel = set; settings_save(); }
+    Serial.printf("dim-helderheid: %d\n", ex.dimLevel);
+  } else {
+    if (brightness != before) apply_brightness(brightness);    // opslaan
+    Serial.printf("helderheid: %d\n", brightness);
+  }
+  ht1632_sendcmd(0, HT1632_CMD_PWM + eff_brightness());
+  ht1632_sendcmd(1, HT1632_CMD_PWM + eff_brightness());
   helderActive = false;
 }
 

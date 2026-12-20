@@ -177,7 +177,12 @@ bool sleep_quiet() { return sleep_active() && ex.sleepDim != SLEEP_DIM; }
 // eigen slaapscherm (scherm uit of klok klein; niet gedimd, en niet met een knop wakker gemaakt)
 bool sleep_dark() { return sleep_active() && ex.sleepDim != SLEEP_DIM && !sleepWake; }
 
+// Gedimde slaapperiode actief: dan stellen de lichtknop (BOOT/trackball) en "Licht" in het menu de
+// dim-helderheid in (die je dan ook ziet), anders de gewone helderheid.
+bool bright_night() { return !alarmOn && sleep_active() && ex.sleepDim == SLEEP_DIM; }
+
 byte eff_brightness() {
+  if (brightPreview) return brightness; // balk loopt: ook het zelfherstel (keepalive) toont de balkwaarde
   if (alarmOn) return brightness;       // de timer moet opvallen
   if (sleep_active()) {
     if (ex.sleepDim == SLEEP_DIM) return ex.dimLevel;

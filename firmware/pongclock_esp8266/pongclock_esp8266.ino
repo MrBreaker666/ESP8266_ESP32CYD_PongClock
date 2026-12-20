@@ -156,6 +156,7 @@ bool pendingDate = false, pendingRefresh = false, pendingPortal = false, pending
 bool notifyPending = false;
 bool skipPongIntro = false;              // na een melding enz. gaat Pong direct verder
 bool sleepWake = false;                  // met een knop wakker gemaakt tijdens de slaapstand
+bool brightPreview = false;              // helderheid wordt net met de balk ingesteld: toon precies die waarde
 unsigned long restartAt = 0;
 bool timerOn = false, alarmOn = false;   // timer: loopt / tijd is om
 unsigned long timerStartMs = 0, timerDurMs = 0;
@@ -2681,9 +2682,18 @@ void set_brightness() {
 
   cls();
 
+  // in de gedimde slaapperiode stel je hier de dim-helderheid in (die zie je dan ook)
+  bool night = bright_night();
+  byte day = brightness;
+  if (night) brightness = ex.dimLevel;
+  brightPreview = true;
+  ht1632_sendcmd(0, HT1632_CMD_PWM + brightness);
+  ht1632_sendcmd(1, HT1632_CMD_PWM + brightness);
+
   //print "brightness"
   byte i = 0;
   char text[7] = "Licht";
+  if (night) strcpy(text, "Dim");
   while(text[i]) {
     ht1632_putchar((i*6)+6, 0, text[i]);
     i++;
@@ -2716,8 +2726,12 @@ void set_brightness() {
     get_time();
     delay(10);
   }
-  cfg.brightness = brightness;
+  brightPreview = false;
+  if (night) { ex.dimLevel = brightness; brightness = day; }
+  else cfg.brightness = brightness;
   settings_save();
+  ht1632_sendcmd(0, HT1632_CMD_PWM + eff_brightness());
+  ht1632_sendcmd(1, HT1632_CMD_PWM + eff_brightness());
 }
 
 
