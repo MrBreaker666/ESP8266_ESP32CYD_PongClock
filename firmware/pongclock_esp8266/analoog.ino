@@ -1,18 +1,15 @@
 // Modus Analoog (v15.97): een ronde wijzerplaat met uur- en minuutwijzer, met daarnaast de afkorting van de dag en
 // de datum (dag-maand). Met de instelling "Analoog: digitale klok erbij" (webpagina en Home Assistant) staat de tijd
 // er ook in cijfers bij.
-//  - Wemos (48x16 LED's): wijzerplaat van 15x15 links (een ring met straal 7), rechts 32 kolommen tekst. Zonder
-//    digitale klok: dag (5x7) boven, datum (5x7) onder. Met digitale klok: uu:mm (5x7) boven, dag en datum in het
-//    kleine lettertype (3x5) onder. Een secondewijzer past niet op 15x15 punten.
-//  - CYD en T-Deck: een grote wijzerplaat links op het scherm, getekend in de LED-kleur, rechts dezelfde tekst
-//    (zie cyd_ana_* in cyd_display.h). Zodra iets anders LED's tekent (datum, melding, menu), schakelt het scherm
-//    vanzelf terug naar het LED-paneel; daarna bouwt deze modus de wijzerplaat opnieuw op.
+// Alle borden tekenen dit op het 48x16 LED-paneel (op de CYD en T-Deck dus in het nagebootste Sure-paneel, met
+// dezelfde lijst en titel als de andere modi): wijzerplaat van 15x15 links (een ring met straal 7), rechts 32
+// kolommen tekst. Zonder digitale klok: dag (5x7) boven, datum (5x7) onder. Met digitale klok: uu:mm (5x7) boven,
+// dag en datum in het kleine lettertype (3x5) onder. Een secondewijzer past niet op 15x15 punten.
 // Het beeld verandert alleen als de minuut verandert. Knop A = modusmenu, knop B = datum, zoals bij de andere modi.
 
 #define ANA_C   7               // midden van de wijzerplaat (x en y) op het LED-paneel
 #define ANA_TX  16              // eerste kolom van de tekst rechts
 
-#if !BOARD_CYD
 static void ana_line(int x0, int y0, int x1, int y1) {     // rechte lijn (Bresenham)
   int dx = abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -abs(y1 - y0), sy = y0 < y1 ? 1 : -1, err = dx + dy;
   while (true) {
@@ -80,7 +77,6 @@ static void ana_led_text(byte h, byte m) {
     ana_put2(x0 + 16, 8, month, false);
   }
 }
-#endif
 
 void analog_clock() {
   Serial.println(F("modus: analoog"));
@@ -96,20 +92,12 @@ void analog_clock() {
     if (check_show_date()) shown = -1;                     // scherm is gewist: opnieuw tekenen
     if (anaRedraw) { anaRedraw = false; shown = -1; }
     int now = rtc[2] * 60 + rtc[1];
-#if BOARD_CYD
-    cyd_ana_show(now != shown);                            // tekent alles opnieuw als het LED-paneel er stond
-    shown = now;
-#else
     if (now != shown) {
       shown = now;
       ana_led_face(rtc[2], rtc[1]);
       ana_led_text(rtc[2], rtc[1]);
     }
-#endif
     delay(50);
   }
   fade_down();
-#if BOARD_CYD
-  cyd_ana_leave();
-#endif
 }
