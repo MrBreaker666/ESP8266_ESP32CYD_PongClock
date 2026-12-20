@@ -133,7 +133,7 @@ No Arduino IDE needed: flash the first time over USB with the web flasher, then 
 | `pongclock_tdeck_vX.bin` | T-Deck | update over WiFi, but not while the clock runs under Launcher |
 | `pongclock_tdeck_volledig_vX.bin` | T-Deck | for **Launcher** (SD card > Install) and USB (offset 0x0). **Not** for WiFi updates. |
 
-`vX` is the version number, e.g. `pongclock_cyd_v15.76.bin`.
+`vX` is the version number, e.g. `pongclock_cyd_v16.0.bin`. After v15.100 the numbering continued at v16.0 (then v16.1, v16.2, ...); that was only a renumbering.
 
 GitHub Actions rebuilds both boards on every change to `main` ([workflow](.github/workflows/firmware.yml)), so the web flasher and the latest release always hold the newest version.
 

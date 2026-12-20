@@ -3,6 +3,12 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD**, **alleen Wemos** of (vanaf v15.93) **alleen T-Deck**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v16.0 (beide, ook T-Deck)
+
+- **Alleen een nieuw versienummer, geen functionele wijziging.** Na v15.100 gaat de nummering verder bij v16.0, daarna v16.1, v16.2, enzovoort. Een nummer als 15.100 leek op een decimaal getal (kleiner dan 15.99) en was daardoor verwarrend. De firmware is verder precies gelijk aan v15.100.
+- De release op GitHub heet `v16.0` en de bestanden heten bijvoorbeeld `pongclock_cyd_v16.0.bin`. De oudere versies hieronder houden hun nummer.
+- Niets in de firmware, de webflasher of de release-workflow vergelijkt versienummers als getal: de workflow maakt de release met het nummer uit `config.h` en zet die expliciet op *Latest*.
+
 ## Nieuw in v15.100 (beide, ook T-Deck)
 
 - **Helderheid volgt de balk weer, ook in de gedimde slaapperiode.** De klok stuurt elke seconde de helderheid opnieuw naar het scherm (zelfherstel). Daarbij gebruikte hij de helderheid van dat moment: in de slaapperiode met *gedimd* is dat *Helderheid bij gedimd*, niet de waarde van de balk. Gevolg: tijdens het vasthouden van de lichtknop (BOOT op de CYD, trackball op de T-Deck) of bij *Licht* in het instellingenmenu sprong het scherm elke seconde terug naar dim, en na loslaten bleef het dim. Zolang de balk staat, toont het scherm nu altijd precies de waarde van de balk.

@@ -65,8 +65,8 @@ update via de webinterface niet.
    - **2** = Wemos
    - **3** = CYD en Wemos
    - **4** = LilyGO T-Deck (maakt ook `pongclock_tdeck_volledig_vX.bin` voor Launcher, zie [hardware/tdeck/LEESMIJ.md](../hardware/tdeck/LEESMIJ.md))
-5. Wacht een paar minuten. Daarna staat naast de zip bijvoorbeeld `pongclock_cyd_v15.63.bin` of
-   `pongclock_wemos_v15.63.bin`.
+5. Wacht een paar minuten. Daarna staat naast de zip bijvoorbeeld `pongclock_cyd_v16.0.bin` of
+   `pongclock_wemos_v16.0.bin`.
 6. Open de webinterface van de klok, ga naar **Systeem > Firmware bijwerken**, kies de .bin en druk op
    **Update**. Een balk laat de voortgang zien en daarna herstart de klok.
 
