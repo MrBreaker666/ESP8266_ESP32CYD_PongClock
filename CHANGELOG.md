@@ -1,6 +1,7 @@
 # Changelog
 
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD**, **alleen Wemos** of (vanaf v15.93) **alleen T-Deck**.
+**Versienummers:** na x.99 volgt altijd (x+1).0, dus na v16.99 komt v17.0 (nooit 16.100). Na v15.100 is eenmalig doorgegaan bij v16.0.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
 ## Nieuw in v16.0 (beide, ook T-Deck)
