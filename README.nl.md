@@ -56,7 +56,7 @@ Alle modi werken op **elk bord** (Wemos, CYD en T-Deck). Op de CYD en T-Deck tek
 </p>
 <img src="docs/images/modes/analoog-cyd.png" width="97%" alt="Modus Analoog op de CYD, zonder en met digitale klok">
 
-*De plaatjes hierboven zijn uit de firmware gerenderd in een simulator (amberkleurige leds), geen foto's. Het CYD-plaatje (onderaan) is een simulatie van het CYD-scherm, ook geen foto. Analoog staat nog niet in het overzichtsplaatje bovenaan deze pagina.*
+*De plaatjes hierboven zijn uit de firmware gerenderd in een simulator (amberkleurige leds), geen foto's. Het CYD-plaatje (onderaan) is een simulatie van het CYD-scherm, ook geen foto.*
 
 ## Webinterface
 
